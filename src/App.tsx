@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, MouseEvent } from "react";
 import { TelegraphLogin } from "./components/auth/TelegraphLogin";
 import { InboxM01Page } from "./components/inbox/InboxM01Page";
 
@@ -20,7 +21,7 @@ export function App() {
     };
   }, []);
 
-  const handleGlobalBackgroundClick = (event: React.MouseEvent<HTMLDivElement>) => {
+  const handleGlobalBackgroundClick = (event: MouseEvent<HTMLDivElement>) => {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
 
@@ -78,7 +79,7 @@ export function App() {
               <span
                 key={index}
                 className={`m01-click-spark-ray m01-click-spark-ray--${index % 2 === 0 ? "blue" : "yellow"}`}
-                style={{ "--spark-angle": `${index * 45}deg` } as React.CSSProperties}
+                style={{ "--spark-angle": `${index * 45}deg` } as CSSProperties}
               />
             ))}
             <span className="m01-click-spark-core" />
