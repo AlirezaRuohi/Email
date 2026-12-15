@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AppHeader } from "../shared/AppHeader";
 import { InboxSidebar } from "./InboxSidebar";
 import { MessageList } from "./MessageList";
 import { MessageReader } from "./MessageReader";
@@ -140,15 +139,12 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
 
   return (
     <div dir="rtl" className={`m01-shell ${isNightShift ? "utl-night" : ""}`}>
-      <AppHeader
-        searchQuery={globalSearch}
-        onSearchChange={setGlobalSearch}
-        onUiClick={() => playUiButtonClick("default")}
-      />
-
       <main className="m01-workspace">
         <InboxSidebar
           userName={userName}
+          searchQuery={globalSearch}
+          onSearchChange={setGlobalSearch}
+          onUiClick={() => playUiButtonClick("default")}
           isNightShift={isNightShift}
           onToggleNightShift={onToggleNightShift}
           onToggleMute={toggleMute}

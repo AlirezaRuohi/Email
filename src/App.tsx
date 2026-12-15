@@ -34,7 +34,7 @@ export function App() {
     );
     if (
       !isBackground ||
-      target.closest("button, a, input, textarea, select, [role='button'], [data-no-click-spark], .utl-card-wrapper, .m01-header, .m01-sidebar, .m01-message-list, .m01-message-reader")
+      target.closest("button, a, input, textarea, select, [role='button'], [data-no-click-spark], .utl-card-wrapper, .m01-sidebar, .m01-message-list, .m01-message-reader")
     ) {
       return;
     }

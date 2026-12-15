@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import {
   Plus, Mail, Inbox, Send, FileText, Archive, Trash2, Ban, Clock3,
   Star, Bell, Users, ContactRound, Tags, CalendarDays, ListTodo,
   CalendarClock, Settings, Settings2, SlidersHorizontal, ShieldCheck,
   Filter, PenLine, ChevronDown, ChevronUp, LogOut, FolderOpen,
-  Import, Download, BriefcaseBusiness, Volume2, VolumeX, Moon, Sun, type LucideIcon,
+  Import, Download, BriefcaseBusiness, Volume2, VolumeX, Moon, Sun, Search, type LucideIcon,
 } from "lucide-react";
 import type { MailFolder } from "../../types/mail";
 import { playActivitySound } from "../../utils/soundEffects";
@@ -29,6 +29,9 @@ type NavGroup = {
 
 interface InboxSidebarProps {
   userName: string;
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
+  onUiClick: () => void;
   isNightShift: boolean;
   onToggleNightShift: () => void;
   onToggleMute: () => void;
@@ -188,6 +191,9 @@ function BranchTree({
 
 export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   userName,
+  searchQuery,
+  onSearchChange,
+  onUiClick,
   isNightShift,
   onToggleNightShift,
   onToggleMute,
@@ -203,7 +209,19 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   const [openId, setOpenId] = useState<NavGroup["id"] | null>("messages");
   const [activeRoute, setActiveRoute] = useState<string>(activeFolder);
   const [logoError, setLogoError] = useState(false);
+  const searchRef = useRef<HTMLInputElement | null>(null);
   const userInitials = userName.trim().slice(0, 2) || "مح";
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const handleEntryClick = (group: NavGroup, entry: NavEntry) => {
     playActivitySound("nav-switch", isMuted);
@@ -242,6 +260,40 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
 
   return (
     <aside className="m01-sidebar">
+      <div className="m01-sidebar-brand">
+        <div className="m01-brand-emblem">
+          {!logoError ? (
+            <img src="/images/telegraph/logo.png" alt="لوگوی دانشگاه علوم و فنون مازندران" className="m01-brand-logo-img" onError={() => setLogoError(true)} />
+          ) : <ShieldCheck size={20} color="#2563EB" />}
+        </div>
+        <div className="m01-brand-texts">
+          <strong className="m01-brand-title">دانشگاه علوم و فنون مازندران</strong>
+          <span dir="ltr" className="m01-brand-sub">USTMB · Mazandaran University</span>
+        </div>
+      </div>
+
+      <form
+        className="m01-sidebar-search"
+        role="search"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onUiClick();
+          searchRef.current?.focus();
+        }}
+      >
+        <Search size={16} className="m01-search-icon" aria-hidden="true" />
+        <input
+          ref={searchRef}
+          type="text"
+          value={searchQuery}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="جست‌وجوی سراسری..."
+          className="m01-search-input"
+          aria-label="جست‌وجو در پیام‌ها و مخاطبان"
+        />
+        <button type="submit" className="m01-search-btn">جست‌وجو</button>
+      </form>
+
       <button
         type="button"
         onClick={() => {
@@ -367,23 +419,12 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
       </motion.nav>
 
       <footer className="m01-sidebar-footer">
-        <div className="m01-sidebar-brand">
-          <div className="m01-brand-emblem">
-            {!logoError ? (
-              <img src="/images/telegraph/logo.png" alt="لوگوی دانشگاه علوم و فنون مازندران" className="m01-brand-logo-img" onError={() => setLogoError(true)} />
-            ) : <ShieldCheck size={20} color="#2563EB" />}
-          </div>
-          <div className="m01-brand-texts">
-            <strong className="m01-brand-title">دانشگاه علوم و فنون مازندران</strong>
-            <span dir="ltr" className="m01-brand-sub">USTMB · Mazandaran University</span>
-          </div>
-        </div>
         <div className="m01-sidebar-account-row">
           <div className="m01-user-pill">
             <span className="m01-user-avatar">{userInitials}</span>
             <span className="m01-user-name">{userName}</span>
           </div>
-          <div className="m01-header-actions">
+          <div className="m01-sidebar-actions">
             <button type="button" onClick={() => playActivitySound("nav-switch", isMuted)} title="اعلان‌ها" aria-label="اعلان‌ها" className="m01-icon-btn">
               <Bell size={16} /><span className="m01-bell-dot" />
             </button>
