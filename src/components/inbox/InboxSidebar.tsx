@@ -5,7 +5,7 @@ import {
   Star, Bell, Users, ContactRound, Tags, CalendarDays, ListTodo,
   CalendarClock, Settings, Settings2, SlidersHorizontal, ShieldCheck,
   Filter, PenLine, ChevronDown, ChevronUp, LogOut, FolderOpen,
-  Import, Download, BriefcaseBusiness, type LucideIcon,
+  Import, Download, BriefcaseBusiness, Volume2, VolumeX, Moon, Sun, type LucideIcon,
 } from "lucide-react";
 import type { MailFolder } from "../../types/mail";
 import { playActivitySound } from "../../utils/soundEffects";
@@ -28,6 +28,10 @@ type NavGroup = {
 };
 
 interface InboxSidebarProps {
+  userName: string;
+  isNightShift: boolean;
+  onToggleNightShift: () => void;
+  onToggleMute: () => void;
   activeFolder: MailFolder;
   onSelectFolder: (folder: MailFolder) => void;
   onComposeClick: () => void;
@@ -183,6 +187,10 @@ function BranchTree({
 }
 
 export const InboxSidebar: React.FC<InboxSidebarProps> = ({
+  userName,
+  isNightShift,
+  onToggleNightShift,
+  onToggleMute,
   activeFolder,
   onSelectFolder,
   onComposeClick,
@@ -194,6 +202,8 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   const reduceMotion = usePrefersReducedMotion();
   const [openId, setOpenId] = useState<NavGroup["id"] | null>("messages");
   const [activeRoute, setActiveRoute] = useState<string>(activeFolder);
+  const [logoError, setLogoError] = useState(false);
+  const userInitials = userName.trim().slice(0, 2) || "مح";
 
   const handleEntryClick = (group: NavGroup, entry: NavEntry) => {
     playActivitySound("nav-switch", isMuted);
@@ -356,17 +366,39 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
         })}
       </motion.nav>
 
-      <button
-        type="button"
-        onClick={() => {
-          playActivitySound("archive-item", isMuted);
-          onLogout();
-        }}
-        className="m01-logout-btn"
-      >
-        <LogOut size={16} />
-        <span>خروج از سامانه</span>
-      </button>
+      <footer className="m01-sidebar-footer">
+        <div className="m01-sidebar-brand">
+          <div className="m01-brand-emblem">
+            {!logoError ? (
+              <img src="/images/telegraph/logo.png" alt="لوگوی دانشگاه علوم و فنون مازندران" className="m01-brand-logo-img" onError={() => setLogoError(true)} />
+            ) : <ShieldCheck size={20} color="#2563EB" />}
+          </div>
+          <div className="m01-brand-texts">
+            <strong className="m01-brand-title">دانشگاه علوم و فنون مازندران</strong>
+            <span dir="ltr" className="m01-brand-sub">USTMB · Mazandaran University</span>
+          </div>
+        </div>
+        <div className="m01-sidebar-account-row">
+          <div className="m01-user-pill">
+            <span className="m01-user-avatar">{userInitials}</span>
+            <span className="m01-user-name">{userName}</span>
+          </div>
+          <div className="m01-header-actions">
+            <button type="button" onClick={() => playActivitySound("nav-switch", isMuted)} title="اعلان‌ها" aria-label="اعلان‌ها" className="m01-icon-btn">
+              <Bell size={16} /><span className="m01-bell-dot" />
+            </button>
+            <button type="button" onClick={() => { playActivitySound("nav-switch", isMuted); onToggleNightShift(); }} title={isNightShift ? "حالت روز" : "حالت شب"} aria-label={isNightShift ? "حالت روز" : "حالت شب"} className="m01-icon-btn">
+              {isNightShift ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+            <button type="button" onClick={() => { onToggleMute(); playActivitySound("nav-switch", isMuted); }} title={isMuted ? "روشن کردن صدا" : "قطع صدا"} aria-label={isMuted ? "روشن کردن صدا" : "قطع صدا"} className={`m01-icon-btn ${isMuted ? "m01-icon-btn--muted" : ""}`}>
+              {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            </button>
+          </div>
+        </div>
+        <button type="button" onClick={() => { playActivitySound("archive-item", isMuted); onLogout(); }} className="m01-logout-btn">
+          <LogOut size={16} /><span>خروج از سامانه</span>
+        </button>
+      </footer>
     </aside>
   );
 };
