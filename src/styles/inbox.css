@@ -1930,6 +1930,11 @@
   transform: translate3d(-44px, 0, 0);
 }
 
+.m01-msg-card--reveal-pending.m01-msg-card--from-center {
+  transform: translate3d(0, 18px, 0) scale(0.9);
+  transform-origin: center;
+}
+
 .m01-msg-card--revealed {
   opacity: 1;
   filter: blur(0);
