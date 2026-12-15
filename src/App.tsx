@@ -49,7 +49,7 @@ export function App() {
     const timer = window.setTimeout(() => {
       setSparks((current) => current.filter((spark) => spark.id !== id));
       timersRef.current.delete(id);
-    }, 260);
+    }, 800);
     timersRef.current.set(id, timer);
   };
 
