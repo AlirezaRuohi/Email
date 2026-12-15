@@ -23,7 +23,7 @@ const WordTargetText: React.FC<{
   enabled: boolean;
 }> = ({ text, className, enabled }) => {
   const [activeWord, setActiveWord] = React.useState<number | null>(null);
-  const parts = text.split(/(\\s+)/);
+  const parts = text.split(/(\s+)/);
 
   if (!enabled) return <p className={className}>{text}</p>;
 
@@ -31,7 +31,7 @@ const WordTargetText: React.FC<{
   return (
     <p className={`${className} m01-word-target-line`}>
       {parts.map((part, index) => {
-        if (/^\\s+$/.test(part)) return <React.Fragment key={index}>{part}</React.Fragment>;
+        if (/^\s+$/.test(part)) return <React.Fragment key={index}>{part}</React.Fragment>;
         const currentIndex = wordIndex++;
         return (
           <span
