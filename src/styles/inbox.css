@@ -1581,34 +1581,77 @@
 }
 
 
-/* Word target cursor: optional reading aid inside the letter body only. */
-.m01-word-target-line {
+/* Mekai-inspired Target Cursor: spinning corner reticle that snaps around words. */
+.m01-target-cursor-line {
+  position: relative;
   cursor: crosshair;
 }
 
-.m01-word-target {
+.m01-target-cursor-word {
   position: relative;
-  display: inline;
-  border-radius: 4px;
-  transition:
-    color 120ms ease,
-    background-color 120ms ease,
-    box-shadow 120ms ease;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
+  cursor: crosshair;
 }
 
-.m01-word-target.is-targeted {
-  color: #263D9B;
-  background: rgba(91, 118, 232, 0.13);
-  box-shadow: 0 0 0 2px rgba(91, 118, 232, 0.28);
-  border-radius: 4px;
+.m01-target-cursor-reticle {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  display: block;
+  pointer-events: none;
+  color: #5B76E8;
+  background:
+    linear-gradient(currentColor, currentColor) left top / 9px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) left top / 2px 9px no-repeat,
+    linear-gradient(currentColor, currentColor) right top / 9px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) right top / 2px 9px no-repeat,
+    linear-gradient(currentColor, currentColor) left bottom / 9px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) left bottom / 2px 9px no-repeat,
+    linear-gradient(currentColor, currentColor) right bottom / 9px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) right bottom / 2px 9px no-repeat;
+  opacity: 0;
+  will-change: transform, width, height, opacity;
 }
 
-.utl-night .m01-word-target.is-targeted {
-  color: #C5D0FF;
-  background: rgba(130, 149, 255, 0.18);
-  box-shadow: 0 0 0 2px rgba(130, 149, 255, 0.42);
+.m01-target-cursor-reticle.is-visible {
+  opacity: 1;
+}
+
+.m01-target-cursor-reticle:not(.is-targeted) {
+  animation: m01-target-cursor-spin 4s linear infinite;
+}
+
+.m01-target-cursor-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 7px rgba(91, 118, 232, 0.45);
+}
+
+.m01-target-cursor-reticle.is-targeted .m01-target-cursor-dot {
+  width: 3px;
+  height: 3px;
+  opacity: 0.8;
+}
+
+@keyframes m01-target-cursor-spin {
+  from { rotate: 0deg; }
+  to { rotate: 360deg; }
+}
+
+.utl-night .m01-target-cursor-reticle {
+  color: #91A3FF;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m01-target-cursor-reticle:not(.is-targeted) {
+    animation: none;
+  }
 }
 
 /* General preferences panel */
