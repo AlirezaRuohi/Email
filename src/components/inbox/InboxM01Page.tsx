@@ -44,9 +44,9 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   const [isReaderSettingsOpen, setIsReaderSettingsOpen] = useState(false);
   const [wordTargetEnabled, setWordTargetEnabled] = useState<boolean>(() => {
     try {
-      return window.localStorage.getItem("email-word-target-enabled") === "true";
+      return window.localStorage.getItem("email-word-target-enabled") !== "false";
     } catch {
-      return false;
+      return true;
     }
   });
   const { isMuted, toggleMute, playUiButtonClick } = useTelegraphAudio();
