@@ -1,0 +1,360 @@
+import React, { useRef, useState, useLayoutEffect } from "react";
+import { motion, Reorder } from "framer-motion";
+import { Search, Star, Check, Pin } from "lucide-react";
+import type {
+  FavoriteContact,
+  MailCategory,
+  MailMessage,
+} from "../../types/mail";
+import { FavoriteContacts } from "./FavoriteContacts";
+import { playActivitySound } from "../../utils/soundEffects";
+
+interface MessageListProps {
+  contacts: FavoriteContact[];
+  selectedContactEmail: string | null;
+  onSelectContact: (email: string | null) => void;
+  messages: MailMessage[];
+  selectedMessageId: string;
+  onSelectMessage: (id: string) => void;
+  onToggleStar: (id: string, e: React.MouseEvent) => void;
+  onReorderMessages: (draggedId: string, targetId: string) => void;
+  activeCategory: MailCategory;
+  onSelectCategory: (cat: MailCategory) => void;
+  localSearch: string;
+  onLocalSearchChange: (val: string) => void;
+  isMuted?: boolean;
+}
+
+const CATEGORIES: { id: MailCategory; label: string }[] = [
+  { id: "all", label: "همه مکاتبات (9)" },
+  { id: "educational", label: "آموزشی (4)" },
+  { id: "research", label: "پژوهشی (3)" },
+  { id: "admin", label: "اداری (2)" },
+];
+
+interface SelectedCardShapeProps {
+  width: number;
+  height: number;
+}
+
+const SelectedCardShape: React.FC<SelectedCardShapeProps> = ({
+  width,
+  height,
+}) => {
+  if (width <= 0 || height <= 0) return null;
+
+  const s = 1.25;
+  const R = 15;
+  const W = width;
+  const H = height;
+
+  const d = [
+    `M ${s + R} ${s}`,
+    `L ${W - 44} ${s}`,
+    `Q ${W - 36} ${s} ${W - 36} ${s + 8}`,
+    `L ${W - 36} 15`,
+    `A 21 21 0 0 0 ${W - 15} 36`,
+    `L ${W - s - 8} 36`,
+    `Q ${W - s} 36 ${W - s} 44`,
+    `L ${W - s} ${H - s - R}`,
+    `A ${R} ${R} 0 0 1 ${W - s - R} ${H - s}`,
+    `L ${s + R} ${H - s}`,
+    `A ${R} ${R} 0 0 1 ${s} ${H - s - R}`,
+    `L ${s} ${s + R}`,
+    `A ${R} ${R} 0 0 1 ${s + R} ${s}`,
+    "Z",
+  ].join(" ");
+
+  return (
+    <svg
+      aria-hidden="true"
+      width={W}
+      height={H + 6}
+      viewBox={`0 0 ${W} ${H + 6}`}
+      className="m01-selected-shape-svg"
+    >
+      <path
+        d={d}
+        transform="translate(0, 5)"
+        className="m01-selected-shape-shadow"
+      />
+      <path d={d} className="m01-selected-shape-body" />
+    </svg>
+  );
+};
+
+interface MessageCardItemProps {
+  msg: MailMessage;
+  isSelected: boolean;
+  isDragging: boolean;
+  onDragStartItem: (id: string) => void;
+  onDragEndItem: () => void;
+  onSelectMessage: (id: string) => void;
+  onToggleStar: (id: string, e: React.MouseEvent) => void;
+  isDraggingRef: React.MutableRefObject<boolean>;
+  isMuted: boolean;
+}
+
+const MessageCardItem: React.FC<MessageCardItemProps> = ({
+  msg,
+  isSelected,
+  isDragging,
+  onDragStartItem,
+  onDragEndItem,
+  onSelectMessage,
+  onToggleStar,
+  isDraggingRef,
+  isMuted,
+}) => {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [cardSize, setCardSize] = useState<{ w: number; h: number }>({
+    w: 0,
+    h: 0,
+  });
+
+  useLayoutEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      const w = Math.round(rect.width * 100) / 100 || el.offsetWidth;
+      const h = Math.round(rect.height * 100) / 100 || el.offsetHeight;
+      setCardSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+    };
+
+    measure();
+
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver(measure);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+  }, [isSelected]);
+
+  const hasMeasuredShape = isSelected && cardSize.w > 0 && cardSize.h > 0;
+
+  return (
+    <Reorder.Item
+      as="div"
+      value={msg}
+      ref={cardRef}
+      layout="position"
+      transition={{
+        layout: { type: "spring", stiffness: 520, damping: 36, mass: 0.7 },
+      }}
+      whileDrag={{
+        scale: 1.015,
+      }}
+      onDragStart={() => onDragStartItem(msg.id)}
+      onDragEnd={onDragEndItem}
+      onClick={() => {
+        if (isDraggingRef.current) return;
+        playActivitySound("select-card", isMuted);
+        onSelectMessage(msg.id);
+      }}
+      style={{
+        zIndex: isDragging ? 999 : isSelected ? 2 : 1,
+      }}
+      className={`m01-msg-card ${
+        isSelected ? "m01-msg-card--selected" : ""
+      } ${hasMeasuredShape ? "m01-msg-card--shaped" : ""} ${
+        isDragging ? "m01-msg-card--dragging" : ""
+      }`}
+    >
+      {hasMeasuredShape && (
+        <SelectedCardShape width={cardSize.w} height={cardSize.h} />
+      )}
+
+      {isSelected && (
+        <div className="m01-corner-check-badge">
+          <Check size={15} strokeWidth={3.2} color="#FFFFFF" />
+        </div>
+      )}
+
+      <div className="m01-msg-card-right">
+        {!isSelected && (
+          <span className="m01-msg-checkbox" aria-hidden="true" />
+        )}
+        <div className="m01-msg-avatar">{msg.senderInitials}</div>
+        <div className="m01-msg-texts">
+          <div className="m01-msg-sender">{msg.senderName}</div>
+          <div className="m01-msg-subject">{msg.subject}</div>
+          <div className="m01-msg-preview">{msg.preview}</div>
+        </div>
+      </div>
+
+      <div className="m01-msg-card-left">
+        <span className="m01-msg-time">{msg.timestamp}</span>
+        <div className="m01-msg-tags">
+          {msg.isHighPriority ? (
+            <span className="m01-tag-priority">
+              <Pin size={10} />
+              <span>{msg.categoryLabel} • اولویت بالا</span>
+            </span>
+          ) : (
+            <span className="m01-tag-normal">{msg.categoryLabel}</span>
+          )}
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.8 }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              playActivitySound(msg.isStarred ? "star-off" : "star-on", isMuted);
+              onToggleStar(msg.id, e);
+            }}
+            aria-label="ستاره‌دار کردن"
+            className="m01-star-btn"
+          >
+            <Star
+              size={16}
+              fill={msg.isStarred ? "#FFD400" : "none"}
+              color={msg.isStarred ? "#111111" : "#6B7280"}
+            />
+          </motion.button>
+        </div>
+      </div>
+    </Reorder.Item>
+  );
+};
+
+export const MessageList: React.FC<MessageListProps> = ({
+  contacts,
+  selectedContactEmail,
+  onSelectContact,
+  messages,
+  selectedMessageId,
+  onSelectMessage,
+  onToggleStar,
+  onReorderMessages,
+  activeCategory,
+  onSelectCategory,
+  localSearch,
+  onLocalSearchChange,
+  isMuted = false,
+}) => {
+  const isDraggingRef = useRef(false);
+  const draggingIdRef = useRef<string | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+
+  const handleDragStartItem = (id: string) => {
+    isDraggingRef.current = true;
+    draggingIdRef.current = id;
+    setDraggingId(id);
+    playActivitySound("select-card", isMuted);
+  };
+
+  const handleDragEndItem = () => {
+    draggingIdRef.current = null;
+    setDraggingId(null);
+    setTimeout(() => {
+      isDraggingRef.current = false;
+    }, 50);
+  };
+
+  const handleReorder = (newOrder: MailMessage[]) => {
+    if (newOrder.length !== messages.length) return;
+
+    const activeId = draggingIdRef.current;
+    if (activeId) {
+      const oldIndex = messages.findIndex((m) => m.id === activeId);
+      const newIndex = newOrder.findIndex((m) => m.id === activeId);
+      if (
+        oldIndex !== -1 &&
+        newIndex !== -1 &&
+        oldIndex !== newIndex &&
+        messages[newIndex]
+      ) {
+        playActivitySound("reorder-swap", isMuted);
+        onReorderMessages(activeId, messages[newIndex].id);
+        return;
+      }
+    }
+
+    for (let i = 0; i < newOrder.length; i++) {
+      if (newOrder[i].id !== messages[i].id) {
+        playActivitySound("reorder-swap", isMuted);
+        onReorderMessages(newOrder[i].id, messages[i].id);
+        break;
+      }
+    }
+  };
+
+  return (
+    <section className="m01-list-column">
+      <FavoriteContacts
+        contacts={contacts}
+        selectedContactEmail={selectedContactEmail}
+        onSelectContact={(email) => {
+          playActivitySound("select-card", isMuted);
+          onSelectContact(email);
+        }}
+      />
+
+      <div className="m01-inbox-title-row">
+        <h2 className="m01-inbox-title">صندوق ورودی</h2>
+        <span className="m01-inbox-red-badge">۱۶</span>
+      </div>
+
+      <div className="m01-tabs-row">
+        {CATEGORIES.map((tab) => {
+          const isActive = activeCategory === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                playActivitySound("tab-switch", isMuted);
+                onSelectCategory(tab.id);
+              }}
+              className={`m01-tab-btn ${isActive ? "m01-tab-btn--active" : ""}`}
+            >
+              {tab.label}
+              {isActive && (
+                <motion.span
+                  layoutId="m01-tab-underline"
+                  transition={{ type: "spring", stiffness: 460, damping: 32 }}
+                  className="m01-tab-indicator"
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="m01-local-search">
+        <Search size={15} className="m01-local-search-icon" />
+        <input
+          type="text"
+          value={localSearch}
+          onChange={(e) => onLocalSearchChange(e.target.value)}
+          placeholder="جست‌وجو در صندوق..."
+          className="m01-local-search-input"
+        />
+      </div>
+
+      <Reorder.Group
+        as="div"
+        axis="y"
+        values={messages}
+        onReorder={handleReorder}
+        className="m01-cards-stack m01-custom-scroll"
+      >
+        {messages.map((msg) => (
+          <MessageCardItem
+            key={msg.id}
+            msg={msg}
+            isSelected={msg.id === selectedMessageId}
+            isDragging={draggingId === msg.id}
+            onDragStartItem={handleDragStartItem}
+            onDragEndItem={handleDragEndItem}
+            onSelectMessage={onSelectMessage}
+            onToggleStar={onToggleStar}
+            isDraggingRef={isDraggingRef}
+            isMuted={isMuted}
+          />
+        ))}
+      </Reorder.Group>
+    </section>
+  );
+};

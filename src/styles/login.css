@@ -1,0 +1,1100 @@
+@import './tokens.css';
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Vazirmatn:wght@400;500;700;800;900&display=swap');
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  background-color: #FAF8F2;
+  color: #111111;
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+::selection {
+  background-color: #FFD400;
+  color: #111111;
+}
+
+/* کانتینر اصلی تمام‌صفحه */
+.utl-root {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  background-color: #FAF8F2;
+  color: #111111;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.utl-page-lean-wrapper {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* بافت نقطه‌ای کاغذی در پس‌زمینه */
+.utl-dot-pattern {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image: radial-gradient(#111111 1.3px, transparent 1.3px);
+  background-size: 28px 28px;
+}
+
+/* ================= صحنه دسکتاپ (1024px به بالا با ابعاد اصلی 1:1) ================= */
+.utl-stage-wrapper {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.utl-stage {
+  position: relative;
+  width: 1440px;
+  height: 900px;
+  flex-shrink: 0;
+}
+
+.utl-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* تصویر اصلی تیرهای برق */
+.utl-pole-left {
+  position: absolute;
+  left: -185px;
+  top: 141px;
+  width: 560px;
+  height: 747px;
+  object-fit: contain;
+  transition: filter 0.25s ease;
+}
+
+.utl-pole-right {
+  position: absolute;
+  right: -185px;
+  top: 141px;
+  width: 560px;
+  height: 747px;
+  object-fit: contain;
+  transition: filter 0.25s ease;
+}
+
+.utl-svg-canvas {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* کبوتر */
+.utl-bird-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 58px;
+  height: 58px;
+  margin-left: -27px;
+  margin-top: -42px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.utl-bird-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.22s ease, filter 0.25s ease;
+}
+
+.utl-bird-face-left {
+  transform: scaleX(1);
+}
+
+.utl-bird-face-right {
+  transform: scaleX(-1);
+}
+
+/* کاراکتر دانشجو (چپ) */
+.utl-student-container {
+  position: absolute;
+  left: 105px;
+  top: 566px;
+  width: 290px;
+  height: 290px;
+}
+
+.utl-character-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+  transition: filter 0.25s ease;
+}
+
+/* کاراکتر بازرس (راست) */
+.utl-inspector-container {
+  position: absolute;
+  right: 105px;
+  top: 574px;
+  width: 290px;
+  height: 290px;
+}
+
+/* تنظیم دقیق موقعیت کاراکترها در دسکتاپ 1024px تا 1220px با حفظ اندازه اصلی 1:1 */
+@media (min-width: 1024px) and (max-width: 1220px) {
+  .utl-student-container {
+    left: 185px;
+  }
+
+  .utl-inspector-container {
+    right: 185px;
+  }
+
+  .utl-card-wrapper {
+    max-width: 410px;
+  }
+}
+
+/* ================= نمایشگر لحظه‌ای تک‌حرف دریافتی جلوی بازرس ================= */
+.utl-inspector-char-pop {
+  position: absolute;
+  top: 62px;
+  left: 24px;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #FFD400;
+  border: 2.5px solid #111111;
+  box-shadow: 3px 3px 0px #111111;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  font-weight: 900;
+  color: #111111;
+  direction: ltr;
+  z-index: 15;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.utl-inspector-char-pop--masked {
+  background-color: #FFFFFF;
+  color: #2563EB;
+  font-size: 18px;
+}
+
+.utl-inspector-char-pop--revealed {
+  background-color: #FFFFFF;
+  color: #15803D;
+}
+
+/* ================= کارت لاگین مرکزی ================= */
+.utl-main {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4.5rem 1rem 2.75rem;
+}
+
+.utl-card-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+}
+
+/* لوگوی دایره‌ای دانشگاه روی لبه بالایی هدر */
+.utl-card-logo-badge {
+  position: absolute;
+  top: -34px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  border: 2.5px solid #111111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 22;
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.utl-card-logo-img {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+}
+
+/* سه خط جرقه زرد در گوشه بالا-راست کارت */
+.utl-corner-sparks {
+  position: absolute;
+  top: -24px;
+  right: -24px;
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.utl-card {
+  width: 100%;
+  background-color: #FFFFFF;
+  border: 3px solid #111111;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 8px 8px 0px #111111;
+  overflow: hidden;
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* ================= مُهر جوهری بازرس ================= */
+.utl-stamp {
+  position: absolute;
+  top: 156px;
+  left: -12px;
+  z-index: 25;
+  pointer-events: none;
+  padding: 4px;
+  background-color: rgba(255, 255, 255, 0.96);
+  border: 3px solid currentColor;
+  box-shadow: 4px 4px 0px #111111;
+  transform-origin: center center;
+}
+
+.utl-stamp-inner {
+  padding: 5px 12px;
+  border: 1.5px dashed currentColor;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.25;
+}
+
+.utl-stamp--verified {
+  color: #15803D;
+}
+
+.utl-stamp--denied {
+  color: #B91C1C;
+}
+
+.utl-stamp-fa {
+  font-size: 0.9rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+
+/* ================= هدر زرد بالای کارت ================= */
+.utl-card-banner {
+  position: relative;
+  background-color: #FFD400;
+  min-height: 158px;
+  padding: 3.6rem 1.5rem 1.35rem;
+  border-bottom: 2.5px solid #111111;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+/* دکمه صدا (سمت چپ) و دکمه تم شب و روز (سمت راست) در بالای هدر */
+.utl-sound-badge,
+.utl-theme-btn {
+  position: absolute;
+  top: 0.85rem;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  padding: 0.25rem 0.58rem;
+  background-color: #FFFFFF;
+  color: #111111;
+  border: 2px solid #111111;
+  box-shadow: 2px 2px 0px #111111;
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.35;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.12s ease, transform 0.1s ease, box-shadow 0.1s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.utl-sound-badge {
+  left: 0.9rem;
+}
+
+.utl-theme-btn {
+  right: 0.9rem;
+  background-color: #FAF8F2;
+}
+
+.utl-sound-badge:hover {
+  background-color: #FAF8F2;
+}
+
+.utl-theme-btn:hover {
+  background-color: #FFFFFF;
+}
+
+.utl-sound-badge:active,
+.utl-theme-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.utl-card-title {
+  margin: 0;
+  font-size: 1.24rem;
+  font-weight: 900;
+  color: #111111;
+  line-height: 1.45;
+}
+
+.utl-card-subtitle {
+  margin: 0.35rem 0 0;
+  font-size: 0.74rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(17, 17, 17, 0.85);
+}
+
+/* ================= نوار کاغذی کد مورس زنده (Live Morse Ticker) ================= */
+.utl-morse-ticker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 1.25rem;
+  background-color: #FAF8F2;
+  border-bottom: 2.5px solid #111111;
+  font-size: 0.72rem;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.utl-ticker-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  font-weight: 800;
+  font-size: 0.72rem;
+  color: #111111;
+}
+
+.utl-ticker-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #D4D4D4;
+  border: 1.5px solid #111111;
+  transition: background-color 0.08s ease, transform 0.08s ease;
+}
+
+.utl-ticker-led--active {
+  background-color: #FFD400;
+  transform: scale(1.2);
+}
+
+.utl-ticker-stream {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  text-align: left;
+  font-family: 'JetBrains Mono', 'Vazirmatn', monospace;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #111111;
+}
+
+.utl-ticker-encrypted {
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  color: #2563EB;
+  font-weight: 800;
+}
+
+.utl-ticker-revealed {
+  color: #15803D;
+  font-weight: 800;
+}
+
+.utl-form {
+  padding: 1.25rem 1.5rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.utl-form-heading {
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  padding-bottom: 0.1rem;
+}
+
+/* ================= فیلد شناور (Floating Input) ================= */
+.utl-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.utl-floating-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background-color: #FAF8F2;
+  border: 2.5px solid #111111;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.utl-floating-box--focused {
+  background-color: #FFFFFF;
+  box-shadow: 3px 3px 0px #111111;
+}
+
+.utl-floating-box--warning {
+  border-color: #B91C1C;
+  background-color: #FEF2F2;
+  box-shadow: 3px 3px 0px #B91C1C;
+}
+
+.utl-floating-label {
+  position: absolute;
+  right: 2.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #6B7280;
+  background-color: transparent;
+  padding: 0 5px;
+  white-space: nowrap;
+  max-width: calc(100% - 3.2rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: top 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    right 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    font-size 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.18s ease,
+    background-color 0.18s ease;
+  z-index: 2;
+}
+
+.utl-floating-label--active {
+  top: 0;
+  right: 0.7rem;
+  transform: translateY(-50%);
+  font-size: 0.67rem;
+  font-weight: 800;
+  color: #111111;
+  background-color: #FFD400;
+  border: 1.5px solid #111111;
+}
+
+.utl-input-icon {
+  position: absolute;
+  right: 0.85rem;
+  width: 1rem;
+  height: 1rem;
+  color: #111111;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.utl-input {
+  width: 100%;
+  padding: 0.72rem 2.5rem 0.58rem 0.75rem;
+  font-size: 0.875rem;
+  font-family: 'JetBrains Mono', monospace;
+  background-color: transparent;
+  border: none;
+  color: #111111;
+  outline: none;
+  z-index: 1;
+}
+
+.utl-input--password {
+  padding-left: 2.6rem;
+}
+
+.utl-floating-underline {
+  position: absolute;
+  bottom: -2.5px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background-color: #2563EB;
+  transform-origin: center;
+  pointer-events: none;
+  z-index: 3;
+  transition: background-color 0.18s ease;
+}
+
+.utl-floating-underline--warning {
+  background-color: #B91C1C;
+}
+
+/* ================= آلرت یکپارچه نئوبروتالیستی ================= */
+.utl-lang-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+  padding: 0.35rem 0.6rem;
+  background-color: #FFD400;
+  color: #111111;
+  border: 2px solid #111111;
+  box-shadow: 3px 3px 0px #111111;
+  font-size: 0.71rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.utl-lang-alert--error {
+  background-color: #FEF2F2;
+  color: #991B1B;
+  border-color: #B91C1C;
+  box-shadow: 3px 3px 0px #B91C1C;
+}
+
+.utl-lang-alert-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.utl-lang-alert-content svg {
+  flex-shrink: 0;
+}
+
+.utl-lang-keycap {
+  padding: 1px 6px;
+  background-color: #FFFFFF;
+  border: 1.5px solid #111111;
+  box-shadow: 1.5px 1.5px 0px #111111;
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  font-size: 0.66rem;
+  font-weight: 900;
+  color: #B91C1C;
+  flex-shrink: 0;
+}
+
+/* دکمه نمایش و مخفی کردن رمز عبور */
+.utl-password-toggle {
+  position: absolute;
+  left: 0.55rem;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  background: transparent;
+  border: none;
+  color: #525252;
+  cursor: pointer;
+  touch-action: manipulation;
+  z-index: 3;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.utl-password-toggle:hover {
+  color: #111111;
+  background-color: rgba(17, 17, 17, 0.08);
+}
+
+.utl-password-toggle:focus-visible {
+  outline: 2px solid #111111;
+}
+
+.utl-options-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding-top: 0.15rem;
+}
+
+/* ================= چک‌باکس مسیر پیوسته مشکی و زرد ================= */
+.utl-checkbox-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  min-height: 28px;
+  touch-action: manipulation;
+}
+
+.utl-sr-checkbox {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.utl-stroke-checkbox-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  flex-shrink: 0;
+  border-radius: 3px;
+  background-color: transparent;
+  transition: background-color 0.2s ease, transform 0.12s ease;
+}
+
+.utl-stroke-checkbox-box--checked {
+  background-color: #FFD400;
+}
+
+.utl-checkbox-label:active .utl-stroke-checkbox-box {
+  transform: scale(0.94);
+}
+
+.utl-sr-checkbox:focus-visible + .utl-stroke-checkbox-box {
+  outline: 2px solid #111111;
+  outline-offset: 2px;
+}
+
+.utl-link-btn {
+  background: transparent;
+  border: none;
+  padding: 0.2rem 0;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #111111;
+  text-decoration: underline;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 0.15s ease;
+}
+
+.utl-link-btn:hover {
+  color: #2563EB;
+}
+
+/* باکس راهنمای فراموشی رمز عبور */
+.utl-reset-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  background-color: #FAF8F2;
+  border: 2px solid #111111;
+  box-shadow: 3px 3px 0px #111111;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #111111;
+}
+
+.utl-reset-close {
+  background: #FFD400;
+  border: 1.5px solid #111111;
+  color: #111111;
+  font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 900;
+  padding: 2px 7px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ================= حالت شیفت شب دانشگاه (Night Shift) ================= */
+.utl-root--night {
+  background-color: #101218;
+  background-image:
+    radial-gradient(circle at 50% 44%, rgba(255, 212, 0, 0.08) 0%, rgba(16, 18, 24, 0) 58%),
+    radial-gradient(circle at 18% 72%, rgba(96, 165, 250, 0.06) 0%, rgba(16, 18, 24, 0) 45%),
+    radial-gradient(circle at 82% 72%, rgba(74, 222, 128, 0.05) 0%, rgba(16, 18, 24, 0) 45%);
+  color: #F4F1EA;
+}
+
+.utl-root--night .utl-dot-pattern {
+  opacity: 0.15;
+  background-image: radial-gradient(#FFD400 1.2px, transparent 1.2px);
+}
+
+.utl-root--night .utl-pole-left,
+.utl-root--night .utl-pole-right,
+.utl-root--night .utl-character-img,
+.utl-root--night .utl-bird-img {
+  filter: brightness(0.84) contrast(1.08) saturate(0.92);
+}
+
+.utl-root--night .utl-card-logo-badge {
+  background-color: #FFFFFF;
+  border: 2.5px solid #FFD400;
+  box-shadow: 0 3px 0 #07080B, 0 0 14px rgba(255, 212, 0, 0.22);
+}
+
+.utl-root--night .utl-card {
+  background-color: #1A1D26;
+  border: 2.5px solid #3B4052;
+  box-shadow: 8px 8px 0px #07080B, 0 0 28px rgba(0, 0, 0, 0.45);
+}
+
+.utl-root--night .utl-card-banner {
+  background-color: #F5C800;
+  border-bottom: 2.5px solid #07080B;
+}
+
+.utl-root--night .utl-sound-badge {
+  background-color: #1A1D26;
+  color: #FFD400;
+  border-color: #111111;
+  box-shadow: 2px 2px 0px #111111;
+}
+
+.utl-root--night .utl-sound-badge:hover {
+  background-color: #242834;
+}
+
+.utl-root--night .utl-theme-btn {
+  background-color: #1A1D26;
+  color: #FDE047;
+  border-color: #111111;
+  box-shadow: 2px 2px 0px #111111;
+}
+
+.utl-root--night .utl-theme-btn:hover {
+  background-color: #242834;
+}
+
+.utl-root--night .utl-morse-ticker {
+  background-color: #111319;
+  border-bottom: 2px solid #2D3242;
+}
+
+.utl-root--night .utl-ticker-tag {
+  color: #E5E7EB;
+}
+
+.utl-root--night .utl-ticker-led {
+  background-color: #272B38;
+  border-color: #555D75;
+}
+
+.utl-root--night .utl-ticker-led--active {
+  background-color: #FFD400;
+  border-color: #FFD400;
+  box-shadow: 0 0 8px rgba(255, 212, 0, 0.65);
+}
+
+.utl-root--night .utl-ticker-stream {
+  color: #FFD400;
+}
+
+.utl-root--night .utl-ticker-encrypted {
+  color: #60A5FA;
+}
+
+.utl-root--night .utl-ticker-revealed {
+  color: #4ADE80;
+}
+
+.utl-root--night .utl-form-heading {
+  color: #F4F1EA;
+}
+
+.utl-root--night .utl-floating-box {
+  background-color: #111319;
+  border: 2px solid #353B4E;
+}
+
+.utl-root--night .utl-floating-box--focused {
+  background-color: #161922;
+  border-color: #FFD400;
+  box-shadow: 3px 3px 0px #FFD400;
+}
+
+.utl-root--night .utl-floating-box--warning {
+  border-color: #EF4444;
+  background-color: rgba(127, 29, 29, 0.3);
+  box-shadow: 3px 3px 0px #EF4444;
+}
+
+.utl-root--night .utl-floating-label {
+  color: #9CA3AF;
+}
+
+.utl-root--night .utl-floating-label--active {
+  color: #111111;
+  background-color: #FFD400;
+  border-color: #111111;
+}
+
+.utl-root--night .utl-floating-underline {
+  background-color: #FFD400;
+}
+
+.utl-root--night .utl-floating-underline--warning {
+  background-color: #EF4444;
+}
+
+.utl-root--night .utl-input {
+  color: #F4F1EA;
+}
+
+.utl-root--night .utl-input-icon {
+  color: #9CA3AF;
+}
+
+.utl-root--night .utl-floating-box--focused .utl-input-icon {
+  color: #FFD400;
+}
+
+.utl-root--night .utl-stroke-checkbox-box--checked {
+  background-color: rgba(255, 212, 0, 0.16);
+}
+
+.utl-root--night .utl-sr-checkbox:focus-visible + .utl-stroke-checkbox-box {
+  outline: 2px solid #FFD400;
+  outline-offset: 2px;
+}
+
+.utl-root--night .utl-password-toggle {
+  color: #9CA3AF;
+}
+
+.utl-root--night .utl-password-toggle:hover {
+  color: #FFD400;
+  background-color: rgba(255, 212, 0, 0.1);
+}
+
+.utl-root--night .utl-link-btn {
+  color: #D1D5DB;
+}
+
+.utl-root--night .utl-link-btn:hover {
+  color: #FFD400;
+}
+
+.utl-root--night .utl-reset-notice {
+  background-color: #111319;
+  border-color: #FFD400;
+  box-shadow: 3px 3px 0px #07080B;
+  color: #F4F1EA;
+}
+
+.utl-root--night .utl-inspector-char-pop {
+  background-color: #171A22;
+  color: #FFD400;
+  border: 2.5px solid #FFD400;
+  box-shadow: 3px 3px 0px #07080B;
+}
+
+.utl-root--night .utl-inspector-char-pop--revealed {
+  background-color: #132219;
+  color: #4ADE80;
+  border: 2.5px solid #4ADE80;
+  box-shadow: 3px 3px 0px #07080B;
+}
+
+.utl-root--night .utl-stamp {
+  background-color: rgba(26, 29, 38, 0.96);
+  box-shadow: 4px 4px 0px #07080B;
+}
+
+/* ============================================================================
+   مدل طراحی اختصاصی تبلت و موبایل (< 1024px)
+   ============================================================================ */
+@media (max-width: 1023px) {
+  .utl-root {
+    overflow-y: auto;
+  }
+
+  /* حذف کامل صحنه عریض 1440×900 در تبلت و موبایل */
+  .utl-stage-wrapper {
+    display: none !important;
+  }
+
+  .utl-main {
+    padding: 4.25rem 1.25rem 2.5rem;
+  }
+
+  .utl-card-wrapper {
+    max-width: 460px;
+  }
+
+  .utl-card {
+    border-radius: 20px;
+    box-shadow: 7px 7px 0px #111111;
+  }
+
+  .utl-root--night .utl-card {
+    box-shadow: 7px 7px 0px #07080B, 0 0 28px rgba(0, 0, 0, 0.5);
+  }
+
+  .utl-input {
+    font-size: 16px;
+  }
+}
+
+/* موبایل (< 600px) */
+@media (max-width: 599px) {
+  .utl-main {
+    padding: 3.75rem 0.85rem 2rem;
+  }
+
+  .utl-card-wrapper {
+    max-width: 410px;
+  }
+
+  .utl-card {
+    border-radius: 18px;
+    box-shadow: 5px 5px 0px #111111;
+  }
+
+  .utl-root--night .utl-card {
+    box-shadow: 5px 5px 0px #07080B, 0 0 22px rgba(0, 0, 0, 0.45);
+  }
+
+  .utl-card-logo-badge {
+    top: -30px;
+    width: 60px;
+    height: 60px;
+  }
+
+  .utl-corner-sparks {
+    top: -18px;
+    right: -10px;
+    width: 28px;
+    height: 28px;
+  }
+
+  .utl-card-banner {
+    min-height: 142px;
+    padding: 3.1rem 1rem 1.1rem;
+  }
+
+  .utl-sound-badge,
+  .utl-theme-btn {
+    top: 0.65rem;
+    padding: 0.22rem 0.48rem;
+    font-size: 0.67rem;
+    gap: 0.26rem;
+  }
+
+  .utl-sound-badge {
+    left: 0.65rem;
+  }
+
+  .utl-theme-btn {
+    right: 0.65rem;
+  }
+
+  .utl-card-title {
+    font-size: 1.08rem;
+  }
+
+  .utl-card-subtitle {
+    font-size: 0.68rem;
+  }
+
+  .utl-morse-ticker {
+    padding-left: 0.9rem;
+    padding-right: 0.9rem;
+  }
+
+  .utl-form {
+    padding: 1.1rem 1rem 1.2rem;
+    gap: 0.9rem;
+  }
+
+  .utl-stamp {
+    left: 8px;
+    top: 138px;
+  }
+
+  .utl-stamp-inner {
+    padding: 4px 10px;
+  }
+
+  .utl-stamp-fa {
+    font-size: 0.82rem;
+  }
+}
+
+/* گوشی‌های بسیار کوچک (320px تا 360px) */
+@media (max-width: 360px) {
+  .utl-main {
+    padding: 3.5rem 0.55rem 1.5rem;
+  }
+
+  .utl-sound-badge,
+  .utl-theme-btn {
+    padding: 0.2rem 0.38rem;
+    font-size: 0.62rem;
+  }
+
+  .utl-card-title {
+    font-size: 0.98rem;
+  }
+
+  .utl-form {
+    padding: 0.95rem 0.8rem 1.05rem;
+  }
+}
+
+/* وضعیت قفل فرم هنگام ارسال درخواست ورود */
+.utl-input:disabled {
+  opacity: 0.68;
+  cursor: not-allowed;
+  -webkit-text-fill-color: currentColor;
+}
+
+.utl-floating-box:has(.utl-input:disabled) {
+  opacity: 0.82;
+}
