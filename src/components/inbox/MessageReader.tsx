@@ -26,7 +26,7 @@ const WordTargetText: React.FC<{
     x: number; y: number; width: number; height: number; targeted: boolean; visible: boolean;
   }>({ x: 0, y: 0, width: 30, height: 30, targeted: false, visible: false });
   const lineRef = React.useRef<HTMLParagraphElement>(null);
-  const parts = text.split(/(\\s+)/);
+  const parts = text.split(/(\s+)/);
 
   const handlePointerMove = (event: React.PointerEvent<HTMLParagraphElement>) => {
     if (!enabled || event.pointerType === "touch" || !lineRef.current) return;
@@ -76,7 +76,7 @@ const WordTargetText: React.FC<{
       onPointerLeave={() => setCursor((current) => ({ ...current, visible: false, targeted: false }))}
     >
       {parts.map((part, index) => (
-        /^\\s+$/.test(part) ? (
+        /^\s+$/.test(part) ? (
           <React.Fragment key={index}>{part}</React.Fragment>
         ) : (
           <span
