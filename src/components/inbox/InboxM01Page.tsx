@@ -141,18 +141,18 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   return (
     <div dir="rtl" className={`m01-shell ${isNightShift ? "utl-night" : ""}`}>
       <AppHeader
-        userName={userName}
         searchQuery={globalSearch}
         onSearchChange={setGlobalSearch}
-        isNightShift={isNightShift}
-        onToggleNightShift={onToggleNightShift}
-        isMuted={isMuted}
-        onToggleMute={toggleMute}
         onUiClick={() => playUiButtonClick("default")}
       />
 
       <main className="m01-workspace">
         <InboxSidebar
+          userName={userName}
+          isNightShift={isNightShift}
+          onToggleNightShift={onToggleNightShift}
+          onToggleMute={toggleMute}
+          isMuted={isMuted}
           activeFolder={activeFolder}
           onSelectFolder={(folder) => {
             playUiButtonClick("default");
