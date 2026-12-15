@@ -133,7 +133,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
     }
   }, [isSelected]);
 
-  const hasMeasuredShape = isSelected && cardSize.w > 0 && cardSize.h > 0;\n  const [hasRevealed, setHasRevealed] = useState(false);\n\n  useEffect(() => {\n    const element = cardRef.current;\n    if (!element) return;\n    if (typeof IntersectionObserver === "undefined") {\n      setHasRevealed(true);\n      return;\n    }\n    const scrollRoot = element.closest(".m01-cards-stack");\n    const observer = new IntersectionObserver((entries) => {\n      entries.forEach((entry) => {\n        if (entry.isIntersecting || entry.boundingClientRect.top < entry.rootBounds!.top) {\n          setHasRevealed(true);\n          observer.unobserve(element);\n        }\n      });\n    }, { root: scrollRoot, threshold: 0.08, rootMargin: "0px 0px -8% 0px" });\n    observer.observe(element);\n    return () => observer.disconnect();\n  }, []);
+  const hasMeasuredShape = isSelected && cardSize.w > 0 && cardSize.h > 0;\n  const [hasRevealed, setHasRevealed] = useState(false);\n\n  useEffect(() => {\n    const element = cardRef.current;\n    if (!element) return;\n    if (typeof IntersectionObserver === "undefined") {\n      setHasRevealed(true);\n      return;\n    }\n    const scrollRoot = element.closest(".m01-cards-stack");\n    const observer = new IntersectionObserver((entries) => {\n      entries.forEach((entry) => {\n        if (entry.isIntersecting || entry.boundingClientRect.top < (scrollRoot?.getBoundingClientRect().top ?? 0)) {\n          setHasRevealed(true);\n          observer.unobserve(element);\n        }\n      });\n    }, { root: scrollRoot, threshold: 0.08, rootMargin: "0px 0px -8% 0px" });\n    observer.observe(element);\n    return () => observer.disconnect();\n  }, []);
 
   return (
     <Reorder.Item
@@ -294,7 +294,7 @@ export const MessageList: React.FC<MessageListProps> = ({
 
       <div className="m01-inbox-title-row">
         <h2 className="m01-inbox-title">صندوق ورودی</h2>
-        <span className="m01-inbox-red-badge">۱۶</span>
+        <span className="m01-inbox-red-badge">{messages.filter((message) => message.isUnread).length}</span>
       </div>
 
       <div className="m01-tabs-row" role="tablist" aria-label="دسته‌بندی مکاتبات">
