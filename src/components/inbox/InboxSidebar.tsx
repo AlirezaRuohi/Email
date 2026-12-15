@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import React, { useEffect, useState } from "react";
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import {
   Plus, Mail, Inbox, Send, FileText, Archive, Trash2, Ban, Clock3,
   Star, Bell, Users, ContactRound, Tags, CalendarDays, ListTodo,
@@ -23,6 +23,7 @@ type NavGroup = {
   id: "messages" | "contacts" | "calendar" | "settings";
   label: string;
   icon: LucideIcon;
+  tone: string;
   entries: NavEntry[];
 };
 
@@ -36,11 +37,23 @@ interface InboxSidebarProps {
   onNavigate?: (section: string, item: string) => void;
 }
 
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+const FOLD = { duration: 0.32, ease: EASE_OUT };
+const ROW = 40;
+const TX = 20;
+const BEND = 7;
+const SVG_W = 28;
+
+const rowMiddle = (index: number) => index * ROW + ROW / 2;
+const branchPath = (y: number) =>
+  `M${TX} ${y - BEND} Q${TX} ${y} ${TX - BEND} ${y} H0`;
+
 const GROUPS: NavGroup[] = [
   {
     id: "messages",
     label: "مکاتبات",
     icon: Mail,
+    tone: "#5B76E8",
     entries: [
       { id: "inbox", label: "صندوق ورودی", icon: Inbox, folder: "inbox", count: 16, dot: true },
       { id: "drafts", label: "پیش‌نویس‌ها", icon: FileText, folder: "drafts", count: 3 },
@@ -58,6 +71,7 @@ const GROUPS: NavGroup[] = [
     id: "contacts",
     label: "مخاطبان",
     icon: Users,
+    tone: "#0F9F6E",
     entries: [
       { id: "all-contacts", label: "همه مخاطبان", icon: ContactRound },
       { id: "contact-groups", label: "گروه‌های مخاطبان", icon: Users },
@@ -71,6 +85,7 @@ const GROUPS: NavGroup[] = [
     id: "calendar",
     label: "تقویم",
     icon: CalendarDays,
+    tone: "#D4890B",
     entries: [
       { id: "my-calendar", label: "تقویم من", icon: CalendarDays },
       { id: "calendar-agenda", label: "دستورکار و رویدادها", icon: CalendarClock },
@@ -83,6 +98,7 @@ const GROUPS: NavGroup[] = [
     id: "settings",
     label: "تنظیمات",
     icon: Settings,
+    tone: "#8B5CF6",
     entries: [
       { id: "preferences", label: "ترجیحات عمومی", icon: SlidersHorizontal },
       { id: "accounts", label: "حساب‌ها و هویت‌ها", icon: Settings2 },
@@ -95,6 +111,74 @@ const GROUPS: NavGroup[] = [
   },
 ];
 
+function usePrefersReducedMotion() {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduce(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return reduce;
+}
+
+function BranchTree({
+  count,
+  activeIndex,
+  reduceMotion,
+}: {
+  count: number;
+  activeIndex: number;
+  reduceMotion: boolean;
+}) {
+  const last = Math.max(0, count - 1);
+  const tree = [
+    `M${TX} 0 V${rowMiddle(last) - BEND}`,
+    ...Array.from({ length: count }, (_, index) => branchPath(rowMiddle(index))),
+  ].join(" ");
+
+  const y = useMotionValue(activeIndex >= 0 ? rowMiddle(activeIndex) : rowMiddle(0));
+  const lit = useTransform(y, (value) => {
+    const tip = Math.max(BEND, value);
+    return `M${TX} 0 V${tip - BEND} Q${TX} ${tip} ${TX - BEND} ${tip} H0`;
+  });
+
+  useEffect(() => {
+    if (activeIndex < 0) return;
+    const target = rowMiddle(activeIndex);
+    if (reduceMotion) {
+      y.jump(target);
+      return;
+    }
+    const controls = animate(y, target, { type: "spring", stiffness: 420, damping: 34 });
+    return () => controls.stop();
+  }, [activeIndex, reduceMotion, y]);
+
+  return (
+    <svg
+      aria-hidden
+      className="m01-branch-svg"
+      width={SVG_W}
+      height={count * ROW}
+      fill="none"
+      strokeWidth={1.35}
+      strokeLinecap="round"
+    >
+      <path d={tree} className="m01-branch-tree" />
+      {activeIndex >= 0 && (
+        <motion.path
+          d={lit}
+          className="m01-branch-lit"
+          initial={reduceMotion ? false : { pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.4, ease: EASE_OUT, delay: 0.06 }}
+        />
+      )}
+    </svg>
+  );
+}
+
 export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   activeFolder,
   onSelectFolder,
@@ -104,12 +188,8 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   isMuted = false,
   onNavigate,
 }) => {
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({
-    messages: true,
-    contacts: false,
-    calendar: false,
-    settings: false,
-  });
+  const reduceMotion = usePrefersReducedMotion();
+  const [openId, setOpenId] = useState<NavGroup["id"] | null>("messages");
   const [activeRoute, setActiveRoute] = useState<string>(activeFolder);
 
   const handleEntryClick = (group: NavGroup, entry: NavEntry) => {
@@ -129,14 +209,6 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   const navContainerVariants = {
     hidden: {},
     visible: { transition: { staggerChildren: 0.075, delayChildren: 0.08 } },
-  };
-  const submenuContainerVariants = {
-    hidden: {},
-    visible: { transition: { staggerChildren: 0.045, delayChildren: 0.035 } },
-  };
-  const submenuItemVariants = {
-    hidden: { opacity: 0, x: 12, y: 4 },
-    visible: { opacity: 1, x: 0, y: 0 },
   };
 
   return (
@@ -162,23 +234,23 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
       >
         {GROUPS.map((group) => {
           const GroupIcon = group.icon;
-          const isExpanded = Boolean(expanded[group.id]);
+          const isExpanded = openId === group.id;
+          const activeIndex = group.entries.findIndex((entry) =>
+            entry.folder ? activeFolder === entry.folder : activeRoute === entry.id,
+          );
           return (
             <motion.section
               className="m01-nav-group"
               key={group.id}
               variants={mainGroupVariants}
-              transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.38, ease: EASE_OUT }}
             >
               <button
                 type="button"
                 aria-expanded={isExpanded}
                 onClick={() => {
                   playActivitySound(isExpanded ? "section-close" : "section-open", isMuted);
-                  setExpanded((previous) => ({
-                    ...previous,
-                    [group.id]: !previous[group.id],
-                  }));
+                  setOpenId(isExpanded ? null : group.id);
                 }}
                 className="m01-nav-group-header"
               >
@@ -192,24 +264,26 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
               <AnimatePresence initial={false}>
                 {isExpanded && (
                   <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.18 }}
+                    key="items"
                     className="m01-nav-children-wrap"
-                    style={{ transformOrigin: "top right" }}
+                    style={{ "--tone": group.tone, transformOrigin: "top right" } as React.CSSProperties}
+                    initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1, transition: FOLD }}
+                    exit={
+                      reduceMotion
+                        ? { opacity: 0, transition: { duration: 0.1 } }
+                        : { height: 0, opacity: 0, transition: FOLD }
+                    }
                   >
-                    <motion.div
-                      className="m01-nav-children"
-                      variants={submenuContainerVariants}
-                      initial="hidden"
-                      animate="visible"
-                    >
-                      {group.entries.map((entry) => {
+                    <BranchTree
+                      count={group.entries.length}
+                      activeIndex={activeIndex}
+                      reduceMotion={reduceMotion}
+                    />
+                    <div className="m01-nav-children">
+                      {group.entries.map((entry, index) => {
                         const EntryIcon = entry.icon;
-                        const selected = entry.folder
-                          ? activeFolder === entry.folder
-                          : activeRoute === entry.id;
+                        const selected = index === activeIndex;
                         const count = entry.id === "inbox" ? inboxCount : entry.count;
                         return (
                           <motion.button
@@ -220,18 +294,24 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                             className={`m01-nav-item m01-nav-item--child ${
                               selected ? "m01-nav-item--active" : ""
                             }`}
-                            variants={submenuItemVariants}
-                            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                            initial={
+                              reduceMotion
+                                ? false
+                                : { opacity: 0, y: -4, filter: "blur(4px)" }
+                            }
+                            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                            transition={{
+                              duration: 0.28,
+                              ease: EASE_OUT,
+                              delay: 0.05 + index * 0.04,
+                            }}
                           >
-                            {selected && (
-                              <motion.span
-                                layoutId="m01-active-nav-pill"
-                                transition={{ type: "spring", stiffness: 440, damping: 32 }}
-                                className="m01-nav-active-bg"
-                              />
-                            )}
                             <span className="m01-nav-right">
-                              {EntryIcon && <EntryIcon size={15} strokeWidth={2} />}
+                              {EntryIcon && (
+                                <span className="m01-nav-icon">
+                                  <EntryIcon size={16} strokeWidth={1.7} />
+                                </span>
+                              )}
                               <span>{entry.label}</span>
                               {entry.dot && <span className="m01-nav-gold-dot" />}
                             </span>
@@ -243,7 +323,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                           </motion.button>
                         );
                       })}
-                    </motion.div>
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
