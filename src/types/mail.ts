@@ -9,7 +9,8 @@ export type MailFolder =
   | "outbox"
   | "junk"
   | "trash"
-  | "templates";
+  | "templates"
+  | "reminders";
 export type SidebarSectionId = MailFolder;
 
 export interface FavoriteContact {
@@ -24,6 +25,17 @@ export interface FavoriteContact {
   unreadCount?: number;
   isOnline: boolean;
   online?: boolean;
+}
+
+export type OutboxState = "queued" | "scheduled" | "failed";
+
+export interface MailTemplate {
+  id: string;
+  title: string;
+  subject: string;
+  body: string;
+  categoryLabel: string;
+  usageCount: number;
 }
 
 export interface MailAttachment {
@@ -57,5 +69,9 @@ export interface MailMessage {
   isUnread: boolean;
   /** Physical folder; omitted messages are treated as inbox messages. */
   folder?: MailFolder;
+  toRecipients?: string[];
+  outboxState?: OutboxState;
+  scheduledFor?: string;
+  reminderAt?: string;
   attachments: MailAttachment[];
 }

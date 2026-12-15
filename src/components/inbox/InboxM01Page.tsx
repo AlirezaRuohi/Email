@@ -3,11 +3,20 @@ import { AnimatePresence, motion } from "framer-motion";
 import { InboxSidebar } from "./InboxSidebar";
 import { MessageList } from "./MessageList";
 import { MessageReader } from "./MessageReader";
-import { FAVORITE_CONTACTS, INITIAL_MESSAGES } from "../../data/mockMessages";
+import { TemplateGallery } from "./TemplateGallery";
+import { ComposeWindow } from "./ComposeWindow";
+import type { ComposeDraft, ComposeRequest } from "./ComposeWindow";
+import {
+  FAVORITE_CONTACTS,
+  INITIAL_MESSAGES,
+  FOLDER_MESSAGES,
+  INITIAL_TEMPLATES,
+} from "../../data/mockMessages";
 import type {
   MailCategory,
   MailFolder,
   MailMessage,
+  MailTemplate,
   SidebarSectionId,
 } from "../../types/mail";
 import { useTelegraphAudio } from "../../hooks/useTelegraphAudio";
@@ -20,13 +29,72 @@ interface InboxM01PageProps {
   onLogout: () => void;
 }
 
+let localMessageSeq = 0;
+
+const buildMessageFromDraft = (draft: ComposeDraft, folder: MailFolder): MailMessage => {
+  localMessageSeq += 1;
+  const recipients = draft.to
+    .split(/[,;\s]+/)
+    .map((address) => address.trim())
+    .filter(Boolean);
+  const ccRecipients = draft.cc
+    .split(/[,;\s]+/)
+    .map((address) => address.trim())
+    .filter(Boolean);
+  const scheduledLabel =
+    draft.schedule === "end-of-day"
+      ? "امروز انتهای وقت اداری"
+      : draft.schedule === "next-week"
+        ? "شنبه هفته آینده ۰۸:۰۰"
+        : undefined;
+  return {
+    id: `local-${localMessageSeq}`,
+    senderName: "محمد حسینی",
+    senderDepartment: "گروه مهندسی کامپیوتر",
+    senderDept: "گروه مهندسی کامپیوتر",
+    senderEmail: "m.hosseini@ustmb.ac.ir",
+    senderInitials: "مح",
+    letterCode:
+      folder === "outbox"
+        ? draft.schedule === "now"
+          ? "در صف ارسال"
+          : "زمان‌بندی‌شده"
+        : folder === "drafts"
+          ? "پیش‌نویس"
+          : "—",
+    subject: draft.subject || "(بدون موضوع)",
+    preview: draft.body.slice(0, 80) || "(بدون متن)",
+    greeting: "",
+    bodyGreeting: "",
+    bodyParagraphs: draft.body.split(/\n{2,}/).filter(Boolean),
+    signature: "",
+    bodySignOff: "",
+    timestamp: folder === "outbox" && scheduledLabel ? scheduledLabel : "همین حالا",
+    category: "admin",
+    categoryLabel: "اداری",
+    isHighPriority: draft.isHighPriority,
+    isStarred: false,
+    isUnread: false,
+    folder,
+    toRecipients: ccRecipients.length ? [...recipients, ...ccRecipients] : recipients,
+    outboxState:
+      folder === "outbox" ? (draft.schedule === "now" ? "queued" : "scheduled") : undefined,
+    scheduledFor: scheduledLabel,
+    attachments: [],
+  };
+};
+
 export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   userName = "محمد حسینی",
   isNightShift,
   onToggleNightShift,
   onLogout,
 }) => {
-  const [messages, setMessages] = useState<MailMessage[]>(INITIAL_MESSAGES);
+  const [messages, setMessages] = useState<MailMessage[]>([
+    ...INITIAL_MESSAGES,
+    ...FOLDER_MESSAGES,
+  ]);
+  const [templates, setTemplates] = useState<MailTemplate[]>(INITIAL_TEMPLATES);
   const [selectedMessageId, setSelectedMessageId] = useState<string>(
     INITIAL_MESSAGES[0].id,
   );
@@ -41,6 +109,8 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   const [localSearch, setLocalSearch] = useState("");
   const [toastText, setToastText] = useState<string | null>(null);
   const [isReaderSettingsOpen, setIsReaderSettingsOpen] = useState(false);
+  const [composeRequest, setComposeRequest] = useState<ComposeRequest | null>(null);
+  const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
   const [wordTargetEnabled, setWordTargetEnabled] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem("email-word-target-enabled") !== "false";
@@ -64,17 +134,39 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     setTimeout(() => setToastText(null), 2400);
   };
 
+  const patchMessage = (id: string, patch: Partial<MailMessage>) => {
+    setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+  };
+
+  const removeMessage = (id: string) => {
+    setMessages((prev) => prev.filter((m) => m.id !== id));
+  };
+
+  const handleSelectFolder = (folder: MailFolder | SidebarSectionId) => {
+    playUiButtonClick("default");
+    setActiveFolder(folder);
+    setSelectedMessageId("");
+  };
+
   const filteredMessages = useMemo(() => {
+    const folder = activeFolder as MailFolder;
     return messages.filter((msg) => {
-      if (activeFolder === "starred" && !msg.isStarred) return false;
-      if (activeFolder === "faculty" && !msg.isHighPriority) return false;
-      if (
-        activeFolder !== "starred" &&
-        activeFolder !== "faculty" &&
-        (msg.folder ?? "inbox") !== activeFolder
-      ) return false;
-      if (activeCategory !== "all" && msg.category !== activeCategory)
+      if (folder === "starred") {
+        if (!msg.isStarred) return false;
+      } else if (folder === "faculty") {
+        if (!msg.isHighPriority) return false;
+      } else if (folder === "reminders") {
+        if (msg.folder !== "reminders" && !msg.reminderAt) return false;
+      } else if ((msg.folder ?? "inbox") !== folder) {
         return false;
+      }
+      if (
+        folder === "inbox" &&
+        activeCategory !== "all" &&
+        msg.category !== activeCategory
+      ) {
+        return false;
+      }
       if (selectedContactEmail && msg.senderEmail !== selectedContactEmail)
         return false;
 
@@ -137,6 +229,225 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     );
   };
 
+  const handleSelectMessage = (id: string) => {
+    playUiButtonClick("default");
+    const message = messages.find((m) => m.id === id);
+    if (message?.folder === "drafts") {
+      openDraftComposer(id);
+      return;
+    }
+    setSelectedMessageId(id);
+    setMessages((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, isUnread: false } : m)),
+    );
+  };
+
+  const openDraftComposer = (id: string) => {
+    const message = messages.find((m) => m.id === id);
+    if (!message) return;
+    playUiButtonClick("default");
+    setEditingTemplateId(null);
+    setComposeRequest({
+      mode: "draft",
+      draftId: message.id,
+      draft: {
+        id: message.id,
+        to: message.toRecipients?.[0] ?? "",
+        cc: message.toRecipients?.[1] ?? "",
+        bcc: "",
+        subject: message.subject,
+        body: message.bodyParagraphs.join("\n\n"),
+        isHighPriority: !!message.isHighPriority,
+        schedule: "now",
+      },
+    });
+  };
+
+  const openReplyComposer = (mode: "reply" | "replyAll") => {
+    if (!activeMessage) return;
+    playUiButtonClick("default");
+    setEditingTemplateId(null);
+    setComposeRequest({
+      mode,
+      to: activeMessage.senderEmail,
+      cc: mode === "replyAll" ? activeMessage.toRecipients?.join(", ") : undefined,
+      subject: activeMessage.subject,
+      body: `${activeMessage.bodyParagraphs.join("\n\n")}`,
+    });
+  };
+
+  const openForwardComposer = () => {
+    if (!activeMessage) return;
+    playUiButtonClick("default");
+    setEditingTemplateId(null);
+    setComposeRequest({
+      mode: "forward",
+      subject: activeMessage.subject,
+      body: `${activeMessage.senderName}:\n${activeMessage.bodyParagraphs.join("\n\n")}`,
+    });
+  };
+
+  const handleDelete = (forever?: boolean) => {
+    if (!activeMessage) return;
+    playUiButtonClick("toggle");
+    if (forever) {
+      removeMessage(activeMessage.id);
+      triggerToast("نامه برای همیشه حذف شد");
+    } else {
+      patchMessage(activeMessage.id, { folder: "trash" });
+      triggerToast("نامه به زباله‌دان منتقل شد");
+    }
+  };
+
+  const handleJunk = () => {
+    if (!activeMessage) return;
+    playUiButtonClick("toggle");
+    patchMessage(activeMessage.id, { folder: "junk" });
+    triggerToast("نامه به هرزنامه منتقل شد");
+  };
+
+  const handleArchive = () => {
+    if (!activeMessage) return;
+    playUiButtonClick("toggle");
+    patchMessage(activeMessage.id, { folder: "archive" });
+    triggerToast("نامه بایگانی شد");
+  };
+
+  const handleRestore = () => {
+    if (!activeMessage) return;
+    playUiButtonClick("toggle");
+    if (activeMessage.folder === "reminders" || activeMessage.reminderAt) {
+      patchMessage(activeMessage.id, { folder: "inbox", reminderAt: undefined });
+      triggerToast("یادآور لغو شد");
+      return;
+    }
+    patchMessage(activeMessage.id, { folder: "inbox" });
+    triggerToast("نامه به صندوق ورودی بازگشت");
+  };
+
+  const handleSendNow = (id: string) => {
+    playUiButtonClick("default");
+    patchMessage(id, { folder: "sent", outboxState: undefined, scheduledFor: undefined, timestamp: "همین حالا" });
+    triggerToast("نامه ارسال شد");
+  };
+
+  const handleCancelScheduled = (id: string) => {
+    playUiButtonClick("toggle");
+    patchMessage(id, {
+      folder: "drafts",
+      outboxState: undefined,
+      scheduledFor: undefined,
+      letterCode: "پیش‌نویس",
+      timestamp: "همین حالا",
+    });
+    triggerToast("ارسال لغو و به پیش‌نویس‌ها منتقل شد");
+  };
+
+  const handleEmptyFolder = () => {
+    playUiButtonClick("toggle");
+    const folder = activeFolder as MailFolder;
+    setMessages((prev) => prev.filter((m) => m.folder !== folder));
+    setSelectedMessageId("");
+    triggerToast(folder === "trash" ? "زباله‌دان خالی شد" : "هرزنامه خالی شد");
+  };
+
+  const handleSendCompose = (draft: ComposeDraft) => {
+    if (!draft.to.trim()) {
+      triggerToast("نشانی گیرنده را وارد کنید");
+      return;
+    }
+    if (editingTemplateId) {
+      saveTemplateFromDraft(draft);
+      return;
+    }
+    setMessages((prev) => {
+      const next = [...prev];
+      if (draft.id) {
+        const index = next.findIndex((m) => m.id === draft.id);
+        if (index >= 0) next.splice(index, 1);
+      }
+      const folder: MailFolder = draft.schedule === "now" ? "sent" : "outbox";
+      const message = buildMessageFromDraft(draft, folder);
+      return [message, ...next];
+    });
+    setComposeRequest(null);
+    triggerToast(
+      draft.schedule === "now"
+        ? "نامه ارسال شد"
+        : "نامه در صف ارسال زمان‌بندی شد",
+    );
+  };
+
+  const handleSaveDraft = (draft: ComposeDraft) => {
+    if (editingTemplateId) {
+      saveTemplateFromDraft(draft);
+      return;
+    }
+    if (draft.id) {
+      patchMessage(draft.id, {
+        subject: draft.subject || "(بدون موضوع)",
+        preview: draft.body.slice(0, 80) || "(بدون متن)",
+        bodyParagraphs: draft.body.split(/\n{2,}/).filter(Boolean),
+        toRecipients: draft.to.split(/[,;\s]+/).filter(Boolean),
+        isHighPriority: draft.isHighPriority,
+      });
+    } else {
+      setMessages((prev) => [buildMessageFromDraft(draft, "drafts"), ...prev]);
+    }
+    setComposeRequest(null);
+    triggerToast("پیش‌نویس ذخیره شد");
+  };
+
+  const handleDiscardCompose = (draftId?: string) => {
+    if (draftId && !editingTemplateId) {
+      removeMessage(draftId);
+      triggerToast("پیش‌نویس دور انداخته شد");
+    }
+    setComposeRequest(null);
+    setEditingTemplateId(null);
+  };
+
+  const saveTemplateFromDraft = (draft: ComposeDraft) => {
+    const title = draft.subject || "قالب بی‌نام";
+    if (editingTemplateId === "new") {
+      const newTemplate: MailTemplate = {
+        id: `tpl-local-${Date.now()}`,
+        title,
+        subject: draft.subject,
+        body: draft.body,
+        categoryLabel: "اداری",
+        usageCount: 0,
+      };
+      setTemplates((prev) => [newTemplate, ...prev]);
+      triggerToast("قالب جدید ساخته شد");
+    } else {
+      setTemplates((prev) =>
+        prev.map((template) =>
+          template.id === editingTemplateId
+            ? { ...template, title, subject: draft.subject, body: draft.body }
+            : template,
+        ),
+      );
+      triggerToast("قالب به‌روزرسانی شد");
+    }
+    setEditingTemplateId(null);
+    setComposeRequest(null);
+  };
+
+  const folderCounts = useMemo(() => {
+    const counts: Partial<Record<MailFolder | "reminders", number>> = {};
+    const bump = (key: MailFolder | "reminders", by = 1) => {
+      counts[key] = (counts[key] ?? 0) + by;
+    };
+    messages.forEach((m) => {
+      if (m.folder === "inbox" && m.isUnread) bump("inbox");
+      else if (m.folder && m.folder !== "inbox") bump(m.folder);
+      if (m.reminderAt && m.folder !== "reminders") bump("reminders");
+    });
+    if (messages.some((m) => m.folder === "inbox" && m.isUnread === undefined)) bump("inbox");
+    return counts;
+  }, [messages]);
+
   return (
     <div dir="rtl" className={`m01-shell ${isNightShift ? "utl-night" : ""}`}>
       <main className="m01-workspace">
@@ -150,16 +461,18 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           onToggleMute={toggleMute}
           isMuted={isMuted}
           activeFolder={activeFolder}
-          onSelectFolder={(folder) => {
+          onSelectFolder={handleSelectFolder}
+          folderCounts={folderCounts}
+          onComposeClick={() => {
             playUiButtonClick("default");
-            setActiveFolder(folder);
+            setEditingTemplateId(null);
+            setComposeRequest({ mode: "new" });
           }}
-          onComposeClick={() => triggerToast("پنجره نگارش مکاتبه جدید باز شد")}
           onLogout={() => {
             playUiButtonClick("toggle");
             onLogout();
           }}
-          inboxCount={messages.filter((message) => (message.folder ?? "inbox") === "inbox").length}
+          inboxCount={folderCounts.inbox ?? 0}
           onNavigate={(section, item) => {
             if (section === "تنظیمات" && item === "ترجیحات عمومی") {
               playUiButtonClick("default");
@@ -170,43 +483,145 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           }}
         />
 
-        <MessageList
-          onReorderMessages={handleReorderMessages}
-          contacts={FAVORITE_CONTACTS}
-          selectedContactEmail={selectedContactEmail}
-          onSelectContact={(mail) => {
-            playUiButtonClick("default");
-            setSelectedContactEmail(mail);
-          }}
-          messages={filteredMessages}
-          selectedMessageId={activeMessage?.id ?? ""}
-          onSelectMessage={(id) => {
-            playUiButtonClick("default");
-            setSelectedMessageId(id);
-            setMessages((prev) =>
-              prev.map((m) => (m.id === id ? { ...m, isUnread: false } : m)),
-            );
-          }}
-          onToggleStar={handleToggleStar}
-          activeCategory={activeCategory}
-          onSelectCategory={(cat) => {
-            playUiButtonClick("default");
-            setActiveCategory(cat);
-          }}
-          localSearch={localSearch}
-          onLocalSearchChange={setLocalSearch}
-        />
+        {activeFolder === "templates" ? (
+          <TemplateGallery
+            templates={templates}
+            onUse={(template) => {
+              playUiButtonClick("default");
+              setTemplates((prev) =>
+                prev.map((t) =>
+                  t.id === template.id ? { ...t, usageCount: t.usageCount + 1 } : t,
+                ),
+              );
+              setEditingTemplateId(null);
+              setComposeRequest({
+                mode: "template",
+                subject: template.subject,
+                body: template.body,
+              });
+            }}
+            onEdit={(template) => {
+              playUiButtonClick("default");
+              setEditingTemplateId(template.id);
+              setComposeRequest({
+                mode: "draft",
+                draft: {
+                  to: "",
+                  cc: "",
+                  bcc: "",
+                  subject: template.subject,
+                  body: template.body,
+                  isHighPriority: false,
+                  schedule: "now",
+                },
+              });
+            }}
+            onDelete={(template) => {
+              playUiButtonClick("toggle");
+              setTemplates((prev) => prev.filter((t) => t.id !== template.id));
+              triggerToast(`قالب «${template.title}» حذف شد`);
+            }}
+            onCreate={() => {
+              playUiButtonClick("default");
+              setEditingTemplateId("new");
+              setComposeRequest({
+                mode: "draft",
+                draft: {
+                  to: "",
+                  cc: "",
+                  bcc: "",
+                  subject: "",
+                  body: "",
+                  isHighPriority: false,
+                  schedule: "now",
+                },
+              });
+            }}
+          />
+        ) : (
+          <>
+            <MessageList
+              onReorderMessages={handleReorderMessages}
+              contacts={FAVORITE_CONTACTS}
+              selectedContactEmail={selectedContactEmail}
+              onSelectContact={(mail) => {
+                playUiButtonClick("default");
+                setSelectedContactEmail(mail);
+              }}
+              messages={filteredMessages}
+              selectedMessageId={activeMessage?.id ?? ""}
+              onSelectMessage={handleSelectMessage}
+              onToggleStar={handleToggleStar}
+              activeCategory={activeCategory}
+              onSelectCategory={(cat) => {
+                playUiButtonClick("default");
+                setActiveCategory(cat);
+              }}
+              localSearch={localSearch}
+              onLocalSearchChange={setLocalSearch}
+              activeFolder={activeFolder as MailFolder}
+              onDeleteMessageForever={(id) => {
+                playUiButtonClick("toggle");
+                removeMessage(id);
+                triggerToast("نامه برای همیشه حذف شد");
+              }}
+              onRestoreMessage={(id) => {
+                playUiButtonClick("default");
+                const message = messages.find((m) => m.id === id);
+                patchMessage(id, {
+                  folder: "inbox",
+                  reminderAt: message?.folder === "reminders" ? undefined : message?.reminderAt,
+                });
+                triggerToast("نامه به صندوق ورودی بازگشت");
+              }}
+              onEditDraft={openDraftComposer}
+              onDeleteDraft={(id) => {
+                playUiButtonClick("toggle");
+                removeMessage(id);
+                triggerToast("پیش‌نویس دور انداخته شد");
+              }}
+              onSendNow={handleSendNow}
+              onCancelScheduled={handleCancelScheduled}
+              onRemoveReminder={(id) => {
+                playUiButtonClick("toggle");
+                const message = messages.find((m) => m.id === id);
+                patchMessage(id, {
+                  reminderAt: undefined,
+                  folder: message?.folder === "reminders" ? "inbox" : message?.folder,
+                });
+                triggerToast("یادآور لغو شد");
+              }}
+              onEmptyFolder={handleEmptyFolder}
+              onNewDraft={() => {
+                playUiButtonClick("default");
+                setEditingTemplateId(null);
+                setComposeRequest({ mode: "new" });
+              }}
+            />
 
-        {/* خط‌چین عمودی بین ستون پیام‌ها و پنل خواندن پیام */}
-        <div className="m01-dashed-divider" aria-hidden="true" />
+            {/* خط‌چین عمودی بین ستون پیام‌ها و پنل خواندن پیام */}
+            <div className="m01-dashed-divider" aria-hidden="true" />
 
-        <MessageReader
-          message={activeMessage}
-          onToggleStar={handleToggleStar}
-          onActionFeedback={triggerToast}
-          hasMessages={filteredMessages.length > 0}
-          wordTargetEnabled={wordTargetEnabled}
-        />
+            <MessageReader
+              message={activeMessage}
+              folder={activeFolder as MailFolder}
+              onToggleStar={handleToggleStar}
+              onActionFeedback={triggerToast}
+              hasMessages={filteredMessages.length > 0}
+              wordTargetEnabled={wordTargetEnabled}
+              onComposeClick={() => setComposeRequest({ mode: "new" })}
+              onReply={openReplyComposer}
+              onForward={openForwardComposer}
+              onDelete={handleDelete}
+              onJunk={handleJunk}
+              onRestore={handleRestore}
+              onArchive={handleArchive}
+              onSendNow={() => activeMessage && handleSendNow(activeMessage.id)}
+              onCancelScheduled={() => activeMessage && handleCancelScheduled(activeMessage.id)}
+              onEditDraft={() => activeMessage && openDraftComposer(activeMessage.id)}
+            />
+          </>
+        )}
       </main>
 
       <AnimatePresence>
@@ -219,6 +634,22 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           >
             {toastText}
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {composeRequest && (
+          <ComposeWindow
+            key="compose"
+            request={composeRequest}
+            onClose={() => {
+              setComposeRequest(null);
+              setEditingTemplateId(null);
+            }}
+            onSend={handleSendCompose}
+            onSaveDraft={handleSaveDraft}
+            onDiscard={handleDiscardCompose}
+          />
         )}
       </AnimatePresence>
 

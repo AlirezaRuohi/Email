@@ -11,9 +11,16 @@ import {
   ReplyAll,
   Forward,
   Printer,
-  Tag,
+  Trash2,
+  ShieldAlert,
+  ShieldCheck,
+  Archive,
+  ArchiveRestore,
+  Send,
+  Ban,
+  Pencil,
 } from "lucide-react";
-import type { MailMessage } from "../../types/mail";
+import type { MailFolder, MailMessage } from "../../types/mail";
 import { EmptyReaderState } from "./EmptyReaderState";
 
 
@@ -50,20 +57,40 @@ const WordTargetText: React.FC<{
 
 interface MessageReaderProps {
   message: MailMessage | undefined;
+  folder: MailFolder;
   onToggleStar: (id: string, e: React.MouseEvent) => void;
   onActionFeedback: (actionLabel: string) => void;
   onComposeClick?: () => void;
   hasMessages?: boolean;
   wordTargetEnabled?: boolean;
+  onReply: (mode: "reply" | "replyAll") => void;
+  onForward: () => void;
+  onDelete: (forever?: boolean) => void;
+  onJunk: () => void;
+  onRestore: () => void;
+  onArchive: () => void;
+  onSendNow: () => void;
+  onCancelScheduled: () => void;
+  onEditDraft: () => void;
 }
 
 export const MessageReader: React.FC<MessageReaderProps> = ({
   message,
+  folder,
   onToggleStar,
   onActionFeedback,
   onComposeClick,
   hasMessages = false,
   wordTargetEnabled = false,
+  onReply,
+  onForward,
+  onDelete,
+  onJunk,
+  onRestore,
+  onArchive,
+  onSendNow,
+  onCancelScheduled,
+  onEditDraft,
 }) => {
   if (!message) {
     return (
@@ -91,6 +118,12 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
             <div className="m01-reader-meta">
               شماره مکاتبه: {code} • {message.timestamp}
             </div>
+            {(folder === "sent" || folder === "outbox" || folder === "drafts") &&
+              (message.toRecipients?.length ?? 0) > 0 && (
+                <div className="m01-reader-meta m01-reader-recipients" dir="ltr">
+                  {`به: ${message.toRecipients?.join(", ")}`}
+                </div>
+              )}
           </div>
         </div>
 
@@ -206,32 +239,113 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
         </motion.div>
       </AnimatePresence>
 
-      {/* دکمه‌های اقدام پایین نامه */}
-      <div className="m01-reader-footer">
-        <button
-          type="button"
-          onClick={() => onActionFeedback("پاسخ به فرستنده")}
-          className="m01-footer-btn"
-        >
-          <Reply size={14} />
-          <span>پاسخ</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onActionFeedback("پاسخ به همه")}
-          className="m01-footer-btn"
-        >
-          <ReplyAll size={14} />
-          <span>پاسخ به همه</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onActionFeedback("ارجاع نامه")}
-          className="m01-footer-btn"
-        >
-          <Forward size={14} />
-          <span>ارجاع</span>
-        </button>
+      {/* دکمه‌های اقدام پایین نامه — بسته به پوشه‌ی جاری */}      <div className="m01-reader-footer">
+        {folder === "trash" && (
+          <>
+            <button type="button" onClick={onRestore} className="m01-footer-btn">
+              <ArchiveRestore size={14} />
+              <span>بازیابی به صندوق ورودی</span>
+            </button>
+            <button type="button" onClick={() => onDelete(true)} className="m01-footer-btn m01-footer-btn--danger">
+              <Trash2 size={14} />
+              <span>حذف همیشگی</span>
+            </button>
+          </>
+        )}
+        {folder === "junk" && (
+          <>
+            <button type="button" onClick={onRestore} className="m01-footer-btn">
+              <ShieldCheck size={14} />
+              <span>این هرزنامه نیست</span>
+            </button>
+            <button type="button" onClick={() => onDelete(true)} className="m01-footer-btn m01-footer-btn--danger">
+              <Trash2 size={14} />
+              <span>حذف همیشگی</span>
+            </button>
+          </>
+        )}
+        {folder === "drafts" && (
+          <>
+            <button type="button" onClick={onEditDraft} className="m01-footer-btn">
+              <Pencil size={14} />
+              <span>ادامه نگارش</span>
+            </button>
+            <button type="button" onClick={() => onDelete(true)} className="m01-footer-btn m01-footer-btn--danger">
+              <Trash2 size={14} />
+              <span>دور انداختن</span>
+            </button>
+          </>
+        )}
+        {folder === "outbox" && (
+          <>
+            <button type="button" onClick={onSendNow} className="m01-footer-btn">
+              <Send size={14} />
+              <span>ارسال فوری</span>
+            </button>
+            <button type="button" onClick={onCancelScheduled} className="m01-footer-btn m01-footer-btn--danger">
+              <Ban size={14} />
+              <span>لغو ارسال</span>
+            </button>
+          </>
+        )}
+        {(folder === "inbox" || folder === "starred" || folder === "faculty") && (
+          <>
+            <button type="button" onClick={() => onReply("reply")} className="m01-footer-btn">
+              <Reply size={14} />
+              <span>پاسخ</span>
+            </button>
+            <button type="button" onClick={() => onReply("replyAll")} className="m01-footer-btn">
+              <ReplyAll size={14} />
+              <span>پاسخ به همه</span>
+            </button>
+            <button type="button" onClick={onForward} className="m01-footer-btn">
+              <Forward size={14} />
+              <span>ارجاع</span>
+            </button>
+            <button type="button" onClick={onArchive} className="m01-footer-btn">
+              <Archive size={14} />
+              <span>بایگانی</span>
+            </button>
+            <button type="button" onClick={onJunk} className="m01-footer-btn">
+              <ShieldAlert size={14} />
+              <span>هرزنامه</span>
+            </button>
+            <button type="button" onClick={() => onDelete(false)} className="m01-footer-btn m01-footer-btn--danger">
+              <Trash2 size={14} />
+              <span>حذف</span>
+            </button>
+          </>
+        )}
+        {folder === "archive" && (
+          <>
+            <button type="button" onClick={onRestore} className="m01-footer-btn">
+              <ArchiveRestore size={14} />
+              <span>بازگردانی به صندوق ورودی</span>
+            </button>
+            <button type="button" onClick={() => onDelete(false)} className="m01-footer-btn m01-footer-btn--danger">
+              <Trash2 size={14} />
+              <span>حذف</span>
+            </button>
+          </>
+        )}
+        {(folder === "sent" || folder === "reminders") && (
+          <>
+            <button type="button" onClick={onForward} className="m01-footer-btn">
+              <Forward size={14} />
+              <span>ارجاع</span>
+            </button>
+            {folder === "reminders" && (
+              <button type="button" onClick={onRestore} className="m01-footer-btn">
+                <ArchiveRestore size={14} />
+                <span>لغو یادآور</span>
+              </button>
+            )}
+            <button type="button" onClick={() => onDelete(false)} className="m01-footer-btn m01-footer-btn--danger">
+              <Trash2 size={14} />
+              <span>حذف</span>
+            </button>
+          </>
+        )}
         <button
           type="button"
           onClick={() => window.print()}
@@ -239,14 +353,6 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
         >
           <Printer size={14} />
           <span>چاپ</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onActionFeedback("نشانه‌گذاری شد")}
-          className="m01-footer-btn"
-        >
-          <Tag size={14} />
-          <span>نشانه‌گذاری</span>
         </button>
       </div>
     </section>

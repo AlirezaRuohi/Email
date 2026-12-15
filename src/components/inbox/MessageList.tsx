@@ -1,6 +1,10 @@
 import React, { useRef, useState, useLayoutEffect, useEffect } from "react";
 import { motion, Reorder } from "framer-motion";
-import { Search, Star, Check, Pin } from "lucide-react";
+import {
+  Search, Star, Check, Pin, Trash2, Pencil, Send, Ban,
+  ArchiveRestore, ShieldCheck, Clock3, Plus,
+} from "lucide-react";
+import type { MailFolder } from "../../types/mail";
 import type {
   FavoriteContact,
   MailCategory,
@@ -24,7 +28,30 @@ interface MessageListProps {
   localSearch: string;
   onLocalSearchChange: (val: string) => void;
   isMuted?: boolean;
+  activeFolder: MailFolder;
+  onDeleteMessageForever: (id: string) => void;
+  onRestoreMessage: (id: string) => void;
+  onEditDraft: (id: string) => void;
+  onDeleteDraft: (id: string) => void;
+  onSendNow: (id: string) => void;
+  onCancelScheduled: (id: string) => void;
+  onRemoveReminder: (id: string) => void;
+  onEmptyFolder: () => void;
+  onNewDraft: () => void;
 }
+
+const FOLDER_META: Record<string, { title: string; empty: string }> = {
+  inbox: { title: "صندوق ورودی", empty: "نامه‌ای در صندوق ورودی نیست" },
+  drafts: { title: "پیش‌نویس‌ها", empty: "پیش‌نویسی ذخیره نشده است" },
+  sent: { title: "ارسال‌شده‌ها", empty: "نامه‌ای ارسال نکرده‌اید" },
+  outbox: { title: "صندوق خروجی", empty: "صف ارسال خالی است" },
+  junk: { title: "هرزنامه", empty: "هیچ نامه‌ی هرزنامه‌ای یافت نشد" },
+  trash: { title: "زباله‌دان", empty: "زباله‌دان خالی است" },
+  archive: { title: "بایگانی", empty: "بایگانی خالی است" },
+  starred: { title: "ستاره‌دار", empty: "نامه‌ی ستاره‌داری نیست" },
+  faculty: { title: "ارشد و دکتری", empty: "نامه‌ای یافت نشد" },
+  reminders: { title: "یادآورها", empty: "یادآوری تنظیم نشده است" },
+};
 
 const CATEGORY_LABELS: { id: MailCategory; label: string }[] = [
   { id: "all", label: "همه مکاتبات" },
@@ -95,6 +122,14 @@ interface MessageCardItemProps {
   isDraggingRef: React.MutableRefObject<boolean>;
   isMuted: boolean;
   revealDirection: "left" | "right" | "center";
+  folder: MailFolder;
+  onDeleteMessageForever: (id: string) => void;
+  onRestoreMessage: (id: string) => void;
+  onEditDraft: (id: string) => void;
+  onDeleteDraft: (id: string) => void;
+  onSendNow: (id: string) => void;
+  onCancelScheduled: (id: string) => void;
+  onRemoveReminder: (id: string) => void;
 }
 
 const MessageCardItem: React.FC<MessageCardItemProps> = ({
@@ -108,6 +143,14 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   isDraggingRef,
   isMuted,
   revealDirection,
+  folder,
+  onDeleteMessageForever,
+  onRestoreMessage,
+  onEditDraft,
+  onDeleteDraft,
+  onSendNow,
+  onCancelScheduled,
+  onRemoveReminder,
 }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [cardSize, setCardSize] = useState<{ w: number; h: number }>({
@@ -203,7 +246,12 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
         )}
         <div className="m01-msg-avatar">{msg.senderInitials}</div>
         <div className="m01-msg-texts">
-          <div className="m01-msg-sender">{msg.senderName}</div>
+          <div className="m01-msg-sender">
+            {(msg.folder === "sent" || msg.folder === "outbox" || msg.folder === "drafts") &&
+              (msg.toRecipients?.length ?? 0) > 0
+              ? `به: ${msg.toRecipients?.join("، ")}`
+              : msg.senderName}
+          </div>
           <div className="m01-msg-subject">{msg.subject}</div>
           <div className="m01-msg-preview">{msg.preview}</div>
         </div>
@@ -211,6 +259,15 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
 
       <div className="m01-msg-card-left">
         <span className="m01-msg-time">{msg.timestamp}</span>
+        {msg.folder === "outbox" && (
+          <span className={`m01-outbox-pill m01-outbox-pill--${msg.outboxState ?? "queued"}`}>
+            {msg.outboxState === "failed"
+              ? "ارسال ناموفق"
+              : msg.outboxState === "scheduled"
+                ? `زمان‌بندی‌شده ${msg.scheduledFor ?? ""}`
+                : "در صف ارسال"}
+          </span>
+        )}
         <div className="m01-msg-tags">
           {msg.isHighPriority ? (
             <span className="m01-tag-priority">
@@ -238,6 +295,48 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
             />
           </motion.button>
         </div>
+        <div className="m01-msg-row-actions" onClick={(e) => e.stopPropagation()}>
+          {(folder === "trash" || folder === "junk") && (
+            <>
+              <button type="button" className="m01-row-action" title="بازیابی" aria-label="بازیابی نامه" onClick={() => onRestoreMessage(msg.id)}>
+                <ArchiveRestore size={14} />
+              </button>
+              <button type="button" className="m01-row-action m01-row-action--danger" title="حذف همیشگی" aria-label="حذف همیشگی" onClick={() => onDeleteMessageForever(msg.id)}>
+                <Trash2 size={14} />
+              </button>
+            </>
+          )}
+          {folder === "junk" && (
+            <button type="button" className="m01-row-action" title="این هرزنامه نیست" aria-label="این هرزنامه نیست" onClick={() => onRestoreMessage(msg.id)}>
+              <ShieldCheck size={14} />
+            </button>
+          )}
+          {folder === "drafts" && (
+            <>
+              <button type="button" className="m01-row-action" title="ادامه نگارش" aria-label="ادامه نگارش" onClick={() => onEditDraft(msg.id)}>
+                <Pencil size={14} />
+              </button>
+              <button type="button" className="m01-row-action m01-row-action--danger" title="دور انداختن" aria-label="دور انداختن پیش‌نویس" onClick={() => onDeleteDraft(msg.id)}>
+                <Trash2 size={14} />
+              </button>
+            </>
+          )}
+          {folder === "outbox" && (
+            <>
+              <button type="button" className="m01-row-action" title="ارسال فوری" aria-label="ارسال فوری" onClick={() => onSendNow(msg.id)}>
+                <Send size={14} />
+              </button>
+              <button type="button" className="m01-row-action m01-row-action--danger" title="لغو ارسال" aria-label="لغو ارسال" onClick={() => onCancelScheduled(msg.id)}>
+                <Ban size={14} />
+              </button>
+            </>
+          )}
+          {folder === "reminders" && (
+            <button type="button" className="m01-row-action" title="لغو یادآور" aria-label="لغو یادآور" onClick={() => onRemoveReminder(msg.id)}>
+              <Clock3 size={14} />
+            </button>
+          )}
+        </div>
       </div>
     </Reorder.Item>
   );
@@ -257,6 +356,16 @@ export const MessageList: React.FC<MessageListProps> = ({
   localSearch,
   onLocalSearchChange,
   isMuted = false,
+  activeFolder,
+  onDeleteMessageForever,
+  onRestoreMessage,
+  onEditDraft,
+  onDeleteDraft,
+  onSendNow,
+  onCancelScheduled,
+  onRemoveReminder,
+  onEmptyFolder,
+  onNewDraft,
 }) => {
   const categories = CATEGORY_LABELS.map((tab) => ({
     ...tab,
@@ -321,26 +430,51 @@ export const MessageList: React.FC<MessageListProps> = ({
       />
 
       <div className="m01-inbox-title-row">
-        <h2 className="m01-inbox-title">صندوق ورودی</h2>
-        <span className="m01-inbox-red-badge">{messages.filter((message) => message.isUnread).length}</span>
+        <h2 className="m01-inbox-title">{FOLDER_META[activeFolder]?.title ?? "مکاتبات"}</h2>
+        {activeFolder === "inbox" ? (
+          <span className="m01-inbox-red-badge">
+            {messages.filter((message) => message.isUnread).length.toLocaleString("fa-IR")}
+          </span>
+        ) : (
+          <span className={`m01-inbox-count-badge ${activeFolder === "trash" || activeFolder === "junk" ? "m01-inbox-count-badge--muted" : ""}`}>
+            {messages.length.toLocaleString("fa-IR")}
+          </span>
+        )}
+        {activeFolder === "trash" && (
+          <span className="m01-folder-note">نامه‌های زباله‌دان پس از ۳۰ روز خودکار پاک می‌شوند</span>
+        )}
+        {activeFolder === "drafts" && (
+          <button type="button" className="m01-folder-action" onClick={onNewDraft}>
+            <Plus size={13} />
+            <span>نگارش جدید</span>
+          </button>
+        )}
+        {(activeFolder === "trash" || activeFolder === "junk") && messages.length > 0 && (
+          <button type="button" className="m01-folder-action m01-folder-action--danger" onClick={onEmptyFolder}>
+            <Trash2 size={13} />
+            <span>{activeFolder === "trash" ? "خالی کردن زباله‌دان" : "خالی کردن هرزنامه"}</span>
+          </button>
+        )}
       </div>
 
-      <div className="m01-tabs-row" role="tablist" aria-label="دسته‌بندی مکاتبات">
-        {categories.map((tab) => {
-          const isActive = activeCategory === tab.id;
-          return (
-            <PluckedTab
-              key={tab.id}
-              label={`${tab.label} (${tab.count})`}
-              isActive={isActive}
-              onSelect={() => {
-                playActivitySound("tab-switch", isMuted);
-                onSelectCategory(tab.id);
-              }}
-            />
-          );
-        })}
-      </div>
+      {(activeFolder === "inbox" || activeFolder === "starred" || activeFolder === "faculty") && (
+        <div className="m01-tabs-row" role="tablist" aria-label="دسته‌بندی مکاتبات">
+          {categories.map((tab) => {
+            const isActive = activeCategory === tab.id;
+            return (
+              <PluckedTab
+                key={tab.id}
+                label={`${tab.label} (${tab.count})`}
+                isActive={isActive}
+                onSelect={() => {
+                  playActivitySound("tab-switch", isMuted);
+                  onSelectCategory(tab.id);
+                }}
+              />
+            );
+          })}
+        </div>
+      )}
 
       <div className="m01-local-search">
         <Search size={15} className="m01-local-search-icon" />
@@ -352,6 +486,12 @@ export const MessageList: React.FC<MessageListProps> = ({
           className="m01-local-search-input"
         />
       </div>
+
+      {messages.length === 0 && (
+        <div className="m01-folder-empty">
+          <span>{FOLDER_META[activeFolder]?.empty ?? "موردی یافت نشد"}</span>
+        </div>
+      )}
 
       <Reorder.Group
         as="div"
@@ -375,6 +515,14 @@ export const MessageList: React.FC<MessageListProps> = ({
             isDraggingRef={isDraggingRef}
             isMuted={isMuted}
             revealDirection={index % 3 === 0 ? "right" : index % 3 === 1 ? "left" : "center"}
+            folder={activeFolder}
+            onDeleteMessageForever={onDeleteMessageForever}
+            onRestoreMessage={onRestoreMessage}
+            onEditDraft={onEditDraft}
+            onDeleteDraft={onDeleteDraft}
+            onSendNow={onSendNow}
+            onCancelScheduled={onCancelScheduled}
+            onRemoveReminder={onRemoveReminder}
           />
         ))}
       </Reorder.Group>

@@ -42,6 +42,7 @@ interface InboxSidebarProps {
   inboxCount: number;
   isMuted?: boolean;
   onNavigate?: (section: string, item: string) => void;
+  folderCounts?: Partial<Record<string, number>>;
 }
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
@@ -74,7 +75,7 @@ const GROUPS: NavGroup[] = [
       { id: "archive", label: "بایگانی", icon: Archive, folder: "archive" },
       { id: "templates", label: "قالب‌ها", icon: PenLine, folder: "templates" },
       { id: "starred", label: "ستاره‌دار", icon: Star, folder: "starred" },
-      { id: "reminders", label: "یادآورها", icon: Bell },
+      { id: "reminders", label: "یادآورها", icon: Bell, folder: "reminders" },
     ],
   },
   {
@@ -204,6 +205,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   inboxCount,
   isMuted = false,
   onNavigate,
+  folderCounts,
 }) => {
   const reduceMotion = usePrefersReducedMotion();
   const [openId, setOpenId] = useState<NavGroup["id"] | null>("messages");
@@ -371,7 +373,9 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                       {group.entries.map((entry, index) => {
                         const EntryIcon = entry.icon;
                         const selected = index === activeIndex;
-                        const count = entry.id === "inbox" ? inboxCount : entry.count;
+                        const count =
+                          (entry.folder && folderCounts?.[entry.folder]) ??
+                          (entry.id === "inbox" ? inboxCount : entry.count);
                         return (
                           <motion.button
                             key={entry.id}
