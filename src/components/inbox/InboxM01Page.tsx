@@ -41,7 +41,23 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   const [globalSearch, setGlobalSearch] = useState("");
   const [localSearch, setLocalSearch] = useState("");
   const [toastText, setToastText] = useState<string | null>(null);
+  const [isReaderSettingsOpen, setIsReaderSettingsOpen] = useState(false);
+  const [wordTargetEnabled, setWordTargetEnabled] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("email-word-target-enabled") === "true";
+    } catch {
+      return false;
+    }
+  });
   const { isMuted, toggleMute, playUiButtonClick } = useTelegraphAudio();
+
+  React.useEffect(() => {
+    try {
+      window.localStorage.setItem("email-word-target-enabled", String(wordTargetEnabled));
+    } catch {
+      // Keep the setting usable for this session if storage is unavailable.
+    }
+  }, [wordTargetEnabled]);
 
   const triggerToast = (label: string) => {
     playUiButtonClick("default");
@@ -148,9 +164,14 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             onLogout();
           }}
           inboxCount={27}
-          onNavigate={(section, item) =>
-            triggerToast(`بخش «${section} / ${item}» در حال آماده‌سازی است`)
-          }
+          onNavigate={(section, item) => {
+            if (section === "تنظیمات" && item === "ترجیحات عمومی") {
+              playUiButtonClick("default");
+              setIsReaderSettingsOpen(true);
+              return;
+            }
+            triggerToast(`بخش «${section} / ${item}» در حال آماده‌سازی است`);
+          }}
         />
 
         <MessageList
@@ -188,6 +209,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           onToggleStar={handleToggleStar}
           onActionFeedback={triggerToast}
           hasMessages={filteredMessages.length > 0}
+          wordTargetEnabled={wordTargetEnabled}
         />
       </main>
 
@@ -200,6 +222,67 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             className="m01-toast"
           >
             {toastText}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isReaderSettingsOpen && (
+          <motion.div
+            className="m01-reader-settings-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setIsReaderSettingsOpen(false);
+            }}
+          >
+            <motion.section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="m01-reader-settings-title"
+              className="m01-reader-settings-panel"
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.98 }}
+              transition={{ duration: 0.18 }}
+            >
+              <div className="m01-reader-settings-heading">
+                <div>
+                  <h2 id="m01-reader-settings-title">تنظیمات مطالعه</h2>
+                  <p>رفتار نمایش متن هنگام خواندن نامه‌ها</p>
+                </div>
+                <button
+                  type="button"
+                  className="m01-reader-settings-close"
+                  onClick={() => setIsReaderSettingsOpen(false)}
+                  aria-label="بستن تنظیمات"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="m01-reader-setting-row">
+                <div>
+                  <strong>نشانگر هوشمند کلمات</strong>
+                  <p>با حرکت نشانگر روی متن نامه، کلمه زیر آن مشخص می‌شود.</p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={wordTargetEnabled}
+                  className={`m01-reader-setting-switch ${wordTargetEnabled ? "is-on" : ""}`}
+                  onClick={() => setWordTargetEnabled((enabled) => !enabled)}
+                >
+                  <span />
+                </button>
+              </div>
+
+              <div className="m01-reader-settings-footer">
+                <span>{wordTargetEnabled ? "این قابلیت فعال است" : "این قابلیت غیرفعال است"}</span>
+                <button type="button" onClick={() => setIsReaderSettingsOpen(false)}>بستن</button>
+              </div>
+            </motion.section>
           </motion.div>
         )}
       </AnimatePresence>
