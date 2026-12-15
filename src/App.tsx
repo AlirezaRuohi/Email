@@ -49,7 +49,7 @@ export function App() {
     const timer = window.setTimeout(() => {
       setSparks((current) => current.filter((spark) => spark.id !== id));
       timersRef.current.delete(id);
-    }, 520);
+    }, 260);
     timersRef.current.set(id, timer);
   };
 
@@ -80,7 +80,7 @@ export function App() {
             {Array.from({ length: 8 }, (_, index) => (
               <span
                 key={index}
-                className={`m01-click-spark-ray m01-click-spark-ray--${index % 2 === 0 ? "blue" : "yellow"}`}
+                className="m01-click-spark-ray m01-click-spark-ray--blue"
                 style={{ "--spark-angle": `${index * 45}deg` } as CSSProperties}
               />
             ))}
