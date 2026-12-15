@@ -194,3 +194,44 @@ const BASE_MESSAGES: MailMessage[] = [
     attachments: [],
   },
 ];
+
+type TemplateMessageInput = Pick<MailMessage,
+  "id" | "senderName" | "senderEmail" | "senderInitials" | "letterCode" |
+  "subject" | "preview" | "timestamp" | "category" | "categoryLabel"
+> & Partial<MailMessage>;
+
+const createTemplateMessage = (input: TemplateMessageInput): MailMessage => ({
+  senderDepartment: input.senderDepartment ?? "دبیرخانه دانشگاه",
+  senderDept: input.senderDept ?? input.senderDepartment ?? "دبیرخانه دانشگاه",
+  letterNumber: input.letterNumber ?? input.letterCode,
+  greeting: input.greeting ?? "با سلام و احترام،",
+  bodyGreeting: input.bodyGreeting ?? input.greeting ?? "با سلام و احترام،",
+  bodyParagraphs: input.bodyParagraphs ?? [
+    "پیرو برنامه‌ریزی‌های انجام‌شده و با هدف بهبود روند ارائه خدمات دانشگاهی، موضوع در واحد مربوطه بررسی شده است. خواهشمند است ضمن مطالعه جزئیات، اقدامات لازم را تا مهلت اعلام‌شده انجام دهید.",
+    "برای دریافت اطلاعات تکمیلی می‌توانید با دبیرخانه واحد صادرکننده مکاتبه در ارتباط باشید."
+  ],
+  signature: input.signature ?? "با احترام — دبیرخانه دانشگاه علوم و فنون مازندران",
+  bodySignOff: input.bodySignOff ?? input.signature ?? "با احترام — دبیرخانه دانشگاه علوم و فنون مازندران",
+  isHighPriority: input.isHighPriority ?? false,
+  isStarred: input.isStarred ?? false,
+  isUnread: input.isUnread ?? false,
+  attachments: input.attachments ?? [],
+  ...input,
+});
+
+const TEMPLATE_MESSAGES: MailMessage[] = [
+  createTemplateMessage({ id: "m-05", senderName: "معاونت دانشجویی", senderDepartment: "معاونت فرهنگی و دانشجویی", senderEmail: "student@ustmb.ac.ir", senderInitials: "دج", letterCode: "۲۲۱/دج/۰۵", subject: "فراخوان ثبت‌نام در برنامه‌های فرهنگی و انجمن‌های دانشجویی", preview: "ثبت‌نام علاقه‌مندان برای حضور در کارگاه‌ها و فعالیت انجمن‌ها آغاز شد...", timestamp: "امروز • ۰۹:۴۰", category: "educational", categoryLabel: "دانشجویی", isUnread: true, attachments: [{ id: "a5", name: "تقویم برنامه‌های فرهنگی.pdf", size: "۱.۲ MB", type: "pdf" }] }),
+  createTemplateMessage({ id: "m-06", senderName: "دفتر همکاری‌های علمی", senderDepartment: "مدیریت ارتباط با صنعت و جامعه", senderEmail: "industry@ustmb.ac.ir", senderInitials: "هم", letterCode: "۱۷۶/هم/۱۱", subject: "دعوت به نشست مشترک دانشگاه و شرکت‌های دانش‌بنیان", preview: "از اعضای هیئت علمی و دانشجویان علاقه‌مند دعوت می‌شود در نشست تخصصی...", timestamp: "امروز • ۰۹:۱۲", category: "research", categoryLabel: "پژوهشی", isHighPriority: true, isUnread: true, bodyParagraphs: ["نشست مشترک با هدف معرفی ظرفیت‌های پژوهشی دانشگاه و بررسی زمینه‌های همکاری با شرکت‌های دانش‌بنیان برگزار می‌شود.", "لطفاً برای هماهنگی حضور، نام و حوزه تخصصی خود را به دبیرخانه اعلام نمایید."], attachments: [{ id: "a6", name: "محورهای نشست.docx", size: "۳۶۰ KB", type: "docx" }] }),
+  createTemplateMessage({ id: "m-07", senderName: "اداره منابع انسانی", senderDepartment: "مدیریت منابع انسانی", senderEmail: "hr@ustmb.ac.ir", senderInitials: "من", letterCode: "۰۹۸/من/۰۲", subject: "اطلاع‌رسانی فرآیند به‌روزرسانی اطلاعات پرسنلی", preview: "همکاران گرامی لطفاً اطلاعات تماس و مشخصات فردی خود را بازبینی کنند...", timestamp: "امروز • ۰۸:۵۵", category: "admin", categoryLabel: "اداری", isUnread: true, attachments: [{ id: "a7", name: "راهنمای تکمیل اطلاعات.pdf", size: "۷۴۰ KB", type: "pdf" }] }),
+  createTemplateMessage({ id: "m-08", senderName: "کتابخانه مرکزی", senderDepartment: "اداره خدمات کتابخانه‌ای", senderEmail: "library@ustmb.ac.ir", senderInitials: "کت", letterCode: "۳۳۱/کت/۰۸", subject: "دسترسی آزمایشی به پایگاه‌های علمی بین‌المللی", preview: "دسترسی آزمایشی دانشگاه به مجموعه‌ای از پایگاه‌های علمی فراهم شده است...", timestamp: "دیروز • ۱۵:۱۰", category: "research", categoryLabel: "پژوهشی", isStarred: true, bodyParagraphs: ["در راستای پشتیبانی از فعالیت‌های علمی، دسترسی آزمایشی به چند پایگاه معتبر علمی تا پایان ماه جاری فعال شده است.", "برای استفاده از این خدمات، از طریق شبکه دانشگاه یا دسترسی راه دور کتابخانه وارد سامانه شوید."] }),
+  createTemplateMessage({ id: "m-09", senderName: "مدیریت آموزش تحصیلات تکمیلی", senderDepartment: "معاونت آموزشی", senderEmail: "graduate@ustmb.ac.ir", senderInitials: "تح", letterCode: "۴۱۲/تح/۰۷", subject: "یادآوری مهلت دفاع از پایان‌نامه و رساله", preview: "دانشجویان تحصیلات تکمیلی برای تکمیل مراحل اداری دفاع اقدام نمایند...", timestamp: "دیروز • ۱۳:۲۵", category: "educational", categoryLabel: "آموزشی", isHighPriority: true, isUnread: true, attachments: [{ id: "a8", name: "چک‌لیست پیش از دفاع.pdf", size: "۹۱۰ KB", type: "pdf" }, { id: "a9", name: "فرم درخواست دفاع.docx", size: "۲۲۰ KB", type: "docx" }] }),
+  createTemplateMessage({ id: "m-10", senderName: "مرکز مشاوره دانشگاه", senderDepartment: "مرکز مشاوره و سلامت", senderEmail: "counseling@ustmb.ac.ir", senderInitials: "مش", letterCode: "۰۶۴/مش/۰۳", subject: "برنامه کارگاه مدیریت زمان و مهارت مطالعه", preview: "کارگاه آموزشی مهارت‌های مطالعه مؤثر ویژه دانشجویان برگزار می‌شود...", timestamp: "دیروز • ۱۱:۰۵", category: "educational", categoryLabel: "آموزشی", attachments: [{ id: "a10", name: "پوستر کارگاه.pdf", size: "۵۸۰ KB", type: "pdf" }] }),
+  createTemplateMessage({ id: "m-11", senderName: "دبیرخانه شورای پژوهشی", senderDepartment: "معاونت پژوهش و فناوری", senderEmail: "council@ustmb.ac.ir", senderInitials: "شو", letterCode: "۲۸۵/پژ/۱۶", subject: "دستور جلسه شورای پژوهشی دانشکده", preview: "نسخه نهایی دستور جلسه و فهرست طرح‌های قابل بررسی ارسال می‌شود...", timestamp: "۲ روز پیش • ۱۶:۲۰", category: "research", categoryLabel: "پژوهشی", isStarred: true, attachments: [{ id: "a11", name: "دستور جلسه.pdf", size: "۴۳۰ KB", type: "pdf" }] }),
+  createTemplateMessage({ id: "m-12", senderName: "امور مالی و درآمد", senderDepartment: "مدیریت امور مالی", senderEmail: "finance@ustmb.ac.ir", senderInitials: "ما", letterCode: "۱۴۵/ما/۰۶", subject: "ابلاغ دستورالعمل هزینه‌کرد اعتبارات پژوهشی", preview: "دستورالعمل جدید ثبت و مستندسازی هزینه‌های پژوهشی ابلاغ شد...", timestamp: "۲ روز پیش • ۱۴:۰۵", category: "admin", categoryLabel: "مالی", isHighPriority: true, attachments: [{ id: "a12", name: "دستورالعمل مالی.pdf", size: "۱.۶ MB", type: "pdf" }] }),
+  createTemplateMessage({ id: "m-13", senderName: "گروه مهندسی کامپیوتر", senderDepartment: "دانشکده فنی و مهندسی", senderEmail: "computer@ustmb.ac.ir", senderInitials: "کا", letterCode: "۳۷۰/ف/۱۲", subject: "برنامه ارائه پروژه‌های پایانی درس طراحی نرم‌افزار", preview: "زمان‌بندی ارائه گروه‌ها و ضوابط تحویل مستندات اعلام شد...", timestamp: "۳ روز پیش • ۱۰:۴۰", category: "educational", categoryLabel: "آموزشی", attachments: [{ id: "a13", name: "زمان‌بندی ارائه.xlsx", size: "۲۹۰ KB", type: "xlsx" }] }),
+  createTemplateMessage({ id: "m-14", senderName: "اداره تدارکات", senderDepartment: "معاونت پشتیبانی و توسعه", senderEmail: "procurement@ustmb.ac.ir", senderInitials: "تا", letterCode: "۰۸۱/پش/۰۹", subject: "اعلام زمان‌بندی ثبت درخواست تجهیزات اداری", preview: "واحدها درخواست‌های تجهیزاتی خود را در بازه اعلام‌شده ثبت کنند...", timestamp: "۳ روز پیش • ۰۹:۱۵", category: "admin", categoryLabel: "اداری" }),
+  createTemplateMessage({ id: "m-15", senderName: "مرکز نوآوری و کارآفرینی", senderDepartment: "مرکز رشد و نوآوری", senderEmail: "innovation@ustmb.ac.ir", senderInitials: "نو", letterCode: "۲۴۴/نو/۰۱", subject: "فراخوان حمایت از ایده‌ها و طرح‌های نوآورانه دانشجویی", preview: "طرح‌های منتخب از حمایت مشاوره‌ای و امکانات اولیه مرکز نوآوری بهره‌مند می‌شوند...", timestamp: "۴ روز پیش • ۱۷:۳۰", category: "research", categoryLabel: "نوآوری", isUnread: true, attachments: [{ id: "a14", name: "فرم معرفی ایده.docx", size: "۱۸۰ KB", type: "docx" }] }),
+  createTemplateMessage({ id: "m-16", senderName: "حراست و امور عمومی", senderDepartment: "مدیریت حراست", senderEmail: "security@ustmb.ac.ir", senderInitials: "حر", letterCode: "۰۵۵/ح/۰۴", subject: "اطلاعیه استفاده از کارت تردد در ساختمان‌های دانشگاه", preview: "به منظور ساماندهی تردد، همراه داشتن کارت شناسایی الزامی است...", timestamp: "۵ روز پیش • ۱۲:۰۰", category: "admin", categoryLabel: "اطلاعیه", isHighPriority: true })
+];
+
+export const INITIAL_MESSAGES: MailMessage[] = [...BASE_MESSAGES, ...TEMPLATE_MESSAGES];
