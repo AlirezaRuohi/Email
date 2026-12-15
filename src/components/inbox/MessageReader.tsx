@@ -16,12 +16,45 @@ import {
 import type { MailMessage } from "../../types/mail";
 import { EmptyReaderState } from "./EmptyReaderState";
 
+
+const WordTargetText: React.FC<{
+  text: string;
+  className: string;
+  enabled: boolean;
+}> = ({ text, className, enabled }) => {
+  const [activeWord, setActiveWord] = React.useState<number | null>(null);
+  const parts = text.split(/(\\s+)/);
+
+  if (!enabled) return <p className={className}>{text}</p>;
+
+  let wordIndex = 0;
+  return (
+    <p className={`${className} m01-word-target-line`}>
+      {parts.map((part, index) => {
+        if (/^\\s+$/.test(part)) return <React.Fragment key={index}>{part}</React.Fragment>;
+        const currentIndex = wordIndex++;
+        return (
+          <span
+            key={index}
+            className={`m01-word-target ${activeWord === currentIndex ? "is-targeted" : ""}`}
+            onPointerEnter={() => setActiveWord(currentIndex)}
+            onPointerLeave={() => setActiveWord(null)}
+          >
+            {part}
+          </span>
+        );
+      })}
+    </p>
+  );
+};
+
 interface MessageReaderProps {
   message: MailMessage | undefined;
   onToggleStar: (id: string, e: React.MouseEvent) => void;
   onActionFeedback: (actionLabel: string) => void;
   onComposeClick?: () => void;
   hasMessages?: boolean;
+  wordTargetEnabled?: boolean;
 }
 
 export const MessageReader: React.FC<MessageReaderProps> = ({
@@ -30,6 +63,7 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
   onActionFeedback,
   onComposeClick,
   hasMessages = false,
+  wordTargetEnabled = false,
 }) => {
   if (!message) {
     return (
@@ -96,13 +130,16 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
 
           {/* باکس پیام با اسکرول اختصاصی در صورت طولانی شدن */}
           <div className="m01-letter-grid-box m01-custom-scroll">
-            <p className="m01-letter-greeting">{greeting}</p>
+            <WordTargetText text={greeting} className="m01-letter-greeting" enabled={wordTargetEnabled} />
             {message.bodyParagraphs.map((para, idx) => (
-              <p key={idx} className="m01-letter-paragraph">
-                {para}
-              </p>
+              <WordTargetText
+                key={idx}
+                text={para}
+                className="m01-letter-paragraph"
+                enabled={wordTargetEnabled}
+              />
             ))}
-            <p className="m01-letter-signature">{signature}</p>
+            <WordTargetText text={signature} className="m01-letter-signature" enabled={wordTargetEnabled} />
           </div>
 
           {/* کارت‌های پیوست: نمایش تا ۲ کارت و فعال شدن اسکرول برای بیش از ۲ کارت */}
