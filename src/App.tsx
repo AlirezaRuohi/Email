@@ -1,29 +1,91 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TelegraphLogin } from "./components/auth/TelegraphLogin";
 import { InboxM01Page } from "./components/inbox/InboxM01Page";
+
+type BackgroundSpark = { id: number; x: number; y: number };
 
 export function App() {
   const [isNightShift, setIsNightShift] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [sparks, setSparks] = useState<BackgroundSpark[]>([]);
+  const sparkIdRef = useRef(0);
+  const timersRef = useRef<Map<number, number>>(new Map());
 
   const toggleNightShift = () => setIsNightShift((prev) => !prev);
 
-  if (!isAuthenticated) {
-    return (
-      <TelegraphLogin
-        isNightShift={isNightShift}
-        onToggleNightShift={toggleNightShift}
-        onLoginSuccess={() => setIsAuthenticated(true)}
-      />
-    );
-  }
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((timer) => window.clearTimeout(timer));
+      timersRef.current.clear();
+    };
+  }, []);
 
-  return (
+  const handleGlobalBackgroundClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+
+    // Only the exposed page canvas/background may trigger the spark.
+    // Form controls, cards, navigation, and all interactive content are excluded.
+    const isBackground =
+      target.matches(".utl-root, .utl-page-lean-wrapper, .m01-shell, .m01-workspace");
+    if (
+      !isBackground ||
+      target.closest("button, a, input, textarea, select, [role='button'], [data-no-click-spark]") ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const id = ++sparkIdRef.current;
+    setSparks((current) => [
+      ...current.slice(-5),
+      { id, x: event.clientX - bounds.left, y: event.clientY - bounds.top },
+    ]);
+
+    const timer = window.setTimeout(() => {
+      setSparks((current) => current.filter((spark) => spark.id !== id));
+      timersRef.current.delete(id);
+    }, 520);
+    timersRef.current.set(id, timer);
+  };
+
+  const page = !isAuthenticated ? (
+    <TelegraphLogin
+      isNightShift={isNightShift}
+      onToggleNightShift={toggleNightShift}
+      onLoginSuccess={() => setIsAuthenticated(true)}
+    />
+  ) : (
     <InboxM01Page
       isNightShift={isNightShift}
       onToggleNightShift={toggleNightShift}
       onLogout={() => setIsAuthenticated(false)}
     />
+  );
+
+  return (
+    <div className="app-global-spark-root" onClick={handleGlobalBackgroundClick}>
+      <div className="app-global-spark-content">{page}</div>
+      <div className="app-global-spark-layer" aria-hidden="true">
+        {sparks.map((spark) => (
+          <span
+            key={spark.id}
+            className="m01-click-spark-burst"
+            style={{ left: spark.x, top: spark.y }}
+          >
+            {Array.from({ length: 8 }, (_, index) => (
+              <span
+                key={index}
+                className={`m01-click-spark-ray m01-click-spark-ray--${index % 2 === 0 ? "blue" : "yellow"}`}
+                style={{ "--spark-angle": `${index * 45}deg` } as React.CSSProperties}
+              />
+            ))}
+            <span className="m01-click-spark-core" />
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
 
