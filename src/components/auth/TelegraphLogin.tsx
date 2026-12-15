@@ -912,7 +912,6 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
                     </span>
                   ) : (
                     <span
-                      key={morseTapeInfo.text}
                       className={
                         morseTapeInfo.mode === "template"
                           ? undefined
@@ -928,7 +927,6 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
                               <span
                                 key={index}
                                 className="utl-ticker-symbol"
-                                style={{ animationDelay: `${Math.min(index, 18) * 38}ms` }}
                               >
                                 {symbol}
                               </span>
