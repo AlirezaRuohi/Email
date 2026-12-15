@@ -163,7 +163,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             playUiButtonClick("toggle");
             onLogout();
           }}
-          inboxCount={27}
+          inboxCount={messages.filter((message) => (message.folder ?? "inbox") === "inbox").length}
           onNavigate={(section, item) => {
             if (section === "تنظیمات" && item === "ترجیحات عمومی") {
               playUiButtonClick("default");
