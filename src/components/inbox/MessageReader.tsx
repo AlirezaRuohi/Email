@@ -22,89 +22,28 @@ const WordTargetText: React.FC<{
   className: string;
   enabled: boolean;
 }> = ({ text, className, enabled }) => {
-  const [cursor, setCursor] = React.useState<{
-    x: number; y: number; width: number; height: number; targeted: boolean; visible: boolean;
-  }>({ x: 0, y: 0, width: 30, height: 30, targeted: false, visible: false });
-  const lineRef = React.useRef<HTMLParagraphElement>(null);
-  const parts = text.split(/(\s+)/);
-
-  const handlePointerMove = (event: React.PointerEvent<HTMLParagraphElement>) => {
-    if (!enabled || event.pointerType === "touch" || !lineRef.current) return;
-    const bounds = lineRef.current.getBoundingClientRect();
-    setCursor((current) => current.targeted ? { ...current, visible: true } : {
-      ...current,
-      x: event.clientX - bounds.left,
-      y: event.clientY - bounds.top,
-      visible: true,
-    });
-  };
-
-  const handleWordEnter = (event: React.PointerEvent<HTMLSpanElement>) => {
-    if (!enabled || event.pointerType === "touch" || !lineRef.current) return;
-    const lineBounds = lineRef.current.getBoundingClientRect();
-    const wordBounds = event.currentTarget.getBoundingClientRect();
-    setCursor({
-      x: wordBounds.left - lineBounds.left + wordBounds.width / 2,
-      y: wordBounds.top - lineBounds.top + wordBounds.height / 2,
-      width: Math.max(24, wordBounds.width + 14),
-      height: Math.max(24, wordBounds.height + 10),
-      targeted: true,
-      visible: true,
-    });
-  };
-
-  const handleWordLeave = (event: React.PointerEvent<HTMLSpanElement>) => {
-    if (!lineRef.current) return;
-    const bounds = lineRef.current.getBoundingClientRect();
-    setCursor((current) => ({
-      ...current,
-      x: event.clientX - bounds.left,
-      y: event.clientY - bounds.top,
-      width: 30,
-      height: 30,
-      targeted: false,
-    }));
-  };
+  const [activeWord, setActiveWord] = React.useState<number | null>(null);
+  const parts = text.split(/(\\s+)/);
 
   if (!enabled) return <p className={className}>{text}</p>;
 
+  let wordIndex = 0;
   return (
-    <p
-      ref={lineRef}
-      className={`${className} m01-target-cursor-line`}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={() => setCursor((current) => ({ ...current, visible: false, targeted: false }))}
-    >
-      {parts.map((part, index) => (
-        /^\s+$/.test(part) ? (
-          <React.Fragment key={index}>{part}</React.Fragment>
-        ) : (
+    <p className={`${className} m01-word-target-line`}>
+      {parts.map((part, index) => {
+        if (/^\\s+$/.test(part)) return <React.Fragment key={index}>{part}</React.Fragment>;
+        const currentIndex = wordIndex++;
+        return (
           <span
             key={index}
-            className="m01-target-cursor-word"
-            onPointerEnter={handleWordEnter}
-            onPointerLeave={handleWordLeave}
+            className={`m01-word-target ${activeWord === currentIndex ? "is-targeted" : ""}`}
+            onPointerEnter={() => setActiveWord(currentIndex)}
+            onPointerLeave={() => setActiveWord(null)}
           >
             {part}
           </span>
-        )
-      ))}
-      <motion.span
-        aria-hidden="true"
-        className={`m01-target-cursor-reticle ${cursor.targeted ? "is-targeted" : ""} ${cursor.visible ? "is-visible" : ""}`}
-        animate={{
-          x: cursor.x - cursor.width / 2,
-          y: cursor.y - cursor.height / 2,
-          width: cursor.width,
-          height: cursor.height,
-          rotate: cursor.targeted ? 0 : 0,
-          opacity: cursor.visible ? 1 : 0,
-          scale: cursor.targeted ? 1 : 0.9,
-        }}
-        transition={{ type: "spring", stiffness: 420, damping: 30, mass: 0.55 }}
-      >
-        <span className="m01-target-cursor-dot" />
-      </motion.span>
+        );
+      })}
     </p>
   );
 };
