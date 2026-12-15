@@ -1938,6 +1938,7 @@
   transition:
     opacity 520ms cubic-bezier(0.2, 0.75, 0.25, 1),
     filter 520ms cubic-bezier(0.2, 0.75, 0.25, 1),
+    transform 620ms cubic-bezier(0.2, 0.75, 0.25, 1),
     clip-path 620ms cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
