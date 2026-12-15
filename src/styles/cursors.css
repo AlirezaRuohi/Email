@@ -1,0 +1,155 @@
+:root {
+  --cursor-default:
+    image-set(
+      url("../assets/cursors/cursor-default-32.png") 1x,
+      url("../assets/cursors/cursor-default-64.png") 2x
+    ) 6 6, auto;
+  --cursor-pointer:
+    image-set(
+      url("../assets/cursors/cursor-pointer-32.png") 1x,
+      url("../assets/cursors/cursor-pointer-64.png") 2x
+    ) 15 3, pointer;
+  --cursor-click:
+    image-set(
+      url("../assets/cursors/cursor-click-32.png") 1x,
+      url("../assets/cursors/cursor-click-64.png") 2x
+    ) 6 6, pointer;
+  --cursor-grab:
+    image-set(
+      url("../assets/cursors/cursor-grab-32.png") 1x,
+      url("../assets/cursors/cursor-grab-64.png") 2x
+    ) 16 16, grab;
+  --cursor-grabbing:
+    image-set(
+      url("../assets/cursors/cursor-grabbing-32.png") 1x,
+      url("../assets/cursors/cursor-grabbing-64.png") 2x
+    ) 16 16, grabbing;
+  --cursor-not-allowed:
+    image-set(
+      url("../assets/cursors/cursor-not-allowed-32.png") 1x,
+      url("../assets/cursors/cursor-not-allowed-64.png") 2x
+    ) 6 6, not-allowed;
+  --cursor-text:
+    image-set(
+      url("../assets/cursors/cursor-text-32.png") 1x,
+      url("../assets/cursors/cursor-text-64.png") 2x
+    ) 16 16, text;
+  --cursor-wait:
+    image-set(
+      url("../assets/cursors/cursor-wait-32.png") 1x,
+      url("../assets/cursors/cursor-wait-64.png") 2x
+    ) 16 16, wait;
+}
+
+html,
+body,
+#root,
+#root * {
+  cursor: var(--cursor-default) !important;
+}
+
+#root :is(
+  button:enabled,
+  a[href],
+  area[href],
+  input[type="button"]:enabled,
+  input[type="submit"]:enabled,
+  input[type="reset"]:enabled,
+  input[type="checkbox"]:enabled,
+  input[type="radio"]:enabled,
+  input[type="range"]:enabled,
+  select:enabled,
+  summary,
+  label[for],
+  [role="button"],
+  [role="link"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"]
+):not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]):not([data-loading="true"]),
+#root :is(
+  button:enabled,
+  a[href],
+  area[href],
+  input[type="button"]:enabled,
+  input[type="submit"]:enabled,
+  input[type="reset"]:enabled,
+  input[type="checkbox"]:enabled,
+  input[type="radio"]:enabled,
+  input[type="range"]:enabled,
+  select:enabled,
+  summary,
+  label[for],
+  [role="button"],
+  [role="link"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"]
+):not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]):not([data-loading="true"]) *:not([aria-busy="true"]):not([data-loading="true"]) {
+  cursor: var(--cursor-pointer) !important;
+}
+
+#root :is(
+  input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  [contenteditable="true"],
+  [role="textbox"]
+):not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]):not([data-loading="true"]),
+#root :is(
+  input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  [contenteditable="true"],
+  [role="textbox"]
+):not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]):not([data-loading="true"]) *:not([aria-busy="true"]):not([data-loading="true"]) {
+  cursor: var(--cursor-text) !important;
+}
+
+#root :is([draggable="true"], .m01-msg-card),
+#root :is([draggable="true"], .m01-msg-card) * {
+  cursor: var(--cursor-grab) !important;
+}
+
+#root :is(
+  button:enabled,
+  a[href],
+  [role="button"],
+  [role="link"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"]
+):active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]):not([data-loading="true"]),
+#root :is(
+  button:enabled,
+  a[href],
+  input[type="button"]:enabled,
+  input[type="submit"]:enabled,
+  input[type="reset"]:enabled,
+  input[type="checkbox"]:enabled,
+  input[type="radio"]:enabled,
+  input[type="range"]:enabled,
+  select:enabled,
+  [role="button"],
+  [role="link"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"]
+):active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]):not([data-loading="true"]) *:not([aria-busy="true"]):not([data-loading="true"]) {
+  cursor: var(--cursor-click) !important;
+}
+
+#root :is([draggable="true"], .m01-msg-card):active,
+#root :is([draggable="true"], .m01-msg-card):active *,
+#root .m01-msg-card--dragging {
+  cursor: var(--cursor-grabbing) !important;
+}
+
+#root .m01-msg-card--dragging *,
+#root :is(:disabled, [aria-disabled="true"]),
+#root :is(:disabled, [aria-disabled="true"]) * {
+  cursor: var(--cursor-not-allowed) !important;
+}
+
+#root :is([aria-busy="true"], [data-loading="true"]),
+#root :is([aria-busy="true"], [data-loading="true"]) * {
+  cursor: var(--cursor-wait) !important;
+}

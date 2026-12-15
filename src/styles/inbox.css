@@ -403,6 +403,7 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(91, 118, 232, 0.42) transparent;
   overscroll-behavior: contain;
+  user-select: none;
 }
 
 .m01-nav-group {
