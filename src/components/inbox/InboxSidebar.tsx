@@ -38,11 +38,12 @@ interface InboxSidebarProps {
 }
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-const FOLD = { duration: 0.32, ease: EASE_OUT };
-const ROW = 40;
-const TX = 20;
-const BEND = 7;
-const SVG_W = 28;
+const FOLD = { duration: 0.22, ease: EASE_OUT };
+const ROW = 44;
+// Keep the branch rail tucked close to the submenu edge.
+const TX = 12;
+const BEND = 4;
+const SVG_W = 16;
 
 const rowMiddle = (index: number) => index * ROW + ROW / 2;
 const branchPath = (y: number) =>
@@ -210,6 +211,22 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
     hidden: {},
     visible: { transition: { staggerChildren: 0.075, delayChildren: 0.08 } },
   };
+  const submenuVariants = {
+    hidden: {
+      height: 0,
+      opacity: 0,
+      transition: { height: { duration: 0.18, ease: EASE_OUT }, opacity: { duration: 0.1 }, staggerChildren: 0.018, staggerDirection: -1 },
+    },
+    visible: {
+      height: "auto",
+      opacity: 1,
+      transition: { height: FOLD, opacity: { duration: 0.14 }, staggerChildren: 0.026, delayChildren: 0.015 },
+    },
+  };
+  const submenuItemVariants = {
+    hidden: { opacity: 0, y: -3 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.16, ease: EASE_OUT } },
+  };
 
   return (
     <aside className="m01-sidebar">
@@ -267,13 +284,10 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                     key="items"
                     className="m01-nav-children-wrap"
                     style={{ "--tone": group.tone, transformOrigin: "top right" } as React.CSSProperties}
-                    initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1, transition: FOLD }}
-                    exit={
-                      reduceMotion
-                        ? { opacity: 0, transition: { duration: 0.1 } }
-                        : { height: 0, opacity: 0, transition: FOLD }
-                    }
+                    variants={submenuVariants}
+                    initial={reduceMotion ? false : "hidden"}
+                    animate="visible"
+                    exit={reduceMotion ? { opacity: 0, transition: { duration: 0.08 } } : "hidden"}
                   >
                     <BranchTree
                       count={group.entries.length}
@@ -294,18 +308,17 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                             className={`m01-nav-item m01-nav-item--child ${
                               selected ? "m01-nav-item--active" : ""
                             }`}
-                            initial={
-                              reduceMotion
-                                ? false
-                                : { opacity: 0, y: -4, filter: "blur(4px)" }
-                            }
-                            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                            transition={{
-                              duration: 0.28,
-                              ease: EASE_OUT,
-                              delay: 0.05 + index * 0.04,
-                            }}
+                            variants={submenuItemVariants}
+                            initial={false}
                           >
+                            {selected && (
+                              <motion.span
+                                layoutId={reduceMotion ? undefined : `submenu-active-${group.id}`}
+                                className="m01-nav-active-pill"
+                                aria-hidden="true"
+                                transition={{ type: "spring", stiffness: 520, damping: 38, mass: 0.72 }}
+                              />
+                            )}
                             <span className="m01-nav-right">
                               {EntryIcon && (
                                 <span className="m01-nav-icon">
