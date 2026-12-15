@@ -1,5 +1,4 @@
-import React from "react";
-import { ChevronRight, ChevronLeft } from "lucide-react";
+import React, { useCallback, useRef } from "react";
 import type { FavoriteContact } from "../../types/mail";
 
 interface FavoriteContactsProps {
@@ -8,11 +7,25 @@ interface FavoriteContactsProps {
   onSelectContact: (email: string | null) => void;
 }
 
+const MORPH_PATHS = {
+  previous: { chevron: "M14 7L9 12L14 17", stem: "M16 12H8" },
+  next: { chevron: "M10 7L15 12L10 17", stem: "M8 12H16" },
+} as const;
+
 export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
   contacts,
   selectedContactEmail,
   onSelectContact,
 }) => {
+  const rowRef = useRef<HTMLDivElement>(null);
+
+  const scrollContacts = useCallback((direction: 1 | -1) => {
+    const row = rowRef.current;
+    if (!row) return;
+    const amount = Math.max(row.clientWidth * 0.8, 120);
+    row.scrollBy({ left: direction * amount, behavior: "smooth" });
+  }, []);
+
   return (
     <div className="m01-contacts-block">
       <div className="m01-contacts-header">
@@ -20,7 +33,7 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
       </div>
 
       <div className="m01-contacts-strip">
-        <div className="m01-contacts-row">
+        <div className="m01-contacts-row" ref={rowRef}>
           {contacts.map((contact) => {
             const isSelected = selectedContactEmail === contact.email;
             const bg = contact.badgeColor ?? contact.badgeBg ?? "#E8E6F8";
@@ -53,22 +66,34 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
           })}
         </div>
 
-        <div className="m01-contacts-arrows">
+        <div
+          className="m01-contacts-arrows"
+          role="group"
+          aria-label="جابه‌جایی مخاطبان برگزیده"
+        >
           <button
             type="button"
-            onClick={() => onSelectContact(null)}
-            className="m01-clean-arrow"
-            title="قبلی / همه"
+            onClick={() => scrollContacts(1)}
+            className="m01-clean-arrow m01-clean-arrow--previous"
+            aria-label="مخاطبان قبلی"
+            title="قبلی"
           >
-            <ChevronRight size={17} strokeWidth={2.2} />
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="m01-morph-icon">
+              <path className="m01-morph-chevron" d={MORPH_PATHS.previous.chevron} />
+              <path className="m01-morph-stem" d={MORPH_PATHS.previous.stem} />
+            </svg>
           </button>
           <button
             type="button"
-            onClick={() => onSelectContact(null)}
-            className="m01-clean-arrow"
+            onClick={() => scrollContacts(-1)}
+            className="m01-clean-arrow m01-clean-arrow--next"
+            aria-label="مخاطبان بعدی"
             title="بعدی"
           >
-            <ChevronLeft size={17} strokeWidth={2.2} />
+            <svg viewBox="0 0 24 24" aria-hidden="true" className="m01-morph-icon">
+              <path className="m01-morph-chevron" d={MORPH_PATHS.next.chevron} />
+              <path className="m01-morph-stem" d={MORPH_PATHS.next.stem} />
+            </svg>
           </button>
         </div>
       </div>

@@ -7,6 +7,7 @@ import type {
   MailMessage,
 } from "../../types/mail";
 import { FavoriteContacts } from "./FavoriteContacts";
+import { PluckedTab } from "./PluckedTab";
 import { playActivitySound } from "../../utils/soundEffects";
 
 interface MessageListProps {
@@ -296,28 +297,19 @@ export const MessageList: React.FC<MessageListProps> = ({
         <span className="m01-inbox-red-badge">۱۶</span>
       </div>
 
-      <div className="m01-tabs-row">
+      <div className="m01-tabs-row" role="tablist" aria-label="دسته‌بندی مکاتبات">
         {CATEGORIES.map((tab) => {
           const isActive = activeCategory === tab.id;
           return (
-            <button
+            <PluckedTab
               key={tab.id}
-              type="button"
-              onClick={() => {
+              label={tab.label}
+              isActive={isActive}
+              onSelect={() => {
                 playActivitySound("tab-switch", isMuted);
                 onSelectCategory(tab.id);
               }}
-              className={`m01-tab-btn ${isActive ? "m01-tab-btn--active" : ""}`}
-            >
-              {tab.label}
-              {isActive && (
-                <motion.span
-                  layoutId="m01-tab-underline"
-                  transition={{ type: "spring", stiffness: 460, damping: 32 }}
-                  className="m01-tab-indicator"
-                />
-              )}
-            </button>
+            />
           );
         })}
       </div>
