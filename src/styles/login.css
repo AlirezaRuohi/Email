@@ -453,40 +453,93 @@ body,
   font-weight: 800;
 }
 
-/* مورس زنده با زرد اصلی پروژه و ورود پلکانی نمادها */
-.utl-ticker-typing {
+/* High-contrast live Morse display using the project's signature yellow. */
+.utl-ticker-stream {
+  position: relative;
+  isolation: isolate;
+  padding: 0.42rem 0.72rem;
+  border: 1.5px solid #111111;
+  border-radius: 7px;
+  background: #111111;
+  box-shadow: 2px 2px 0 #111111;
   color: #FFD400;
-  font-weight: 900;
-  text-shadow: 0 0 7px rgba(255, 212, 0, 0.28);
+  overflow: hidden;
+}
+
+.utl-ticker-stream::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto 0 0;
+  width: 22%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 212, 0, 0.13),
+    transparent
+  );
+  transform: translateX(-130%);
+  animation: utl-morse-scan 2.8s ease-in-out infinite;
+}
+
+.utl-ticker-typing {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  color: #FFD400;
+  font-size: 0.9rem;
+  font-weight: 950;
+  letter-spacing: 0.13em;
+  line-height: 1.35;
+  text-shadow:
+    0 0 4px rgba(255, 212, 0, 0.9),
+    0 0 11px rgba(255, 212, 0, 0.48);
 }
 
 .utl-ticker-symbol {
   display: inline-block;
+  min-width: 0.28em;
   color: #FFD400;
-  transform-origin: center bottom;
-  animation: utl-morse-symbol-enter 260ms cubic-bezier(0.18, 0.82, 0.24, 1.18) both;
+  transform-origin: center;
+  animation: utl-morse-symbol-enter 430ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity, filter;
 }
 
 @keyframes utl-morse-symbol-enter {
   0% {
     opacity: 0;
-    transform: translateY(7px) scale(0.72);
-    filter: blur(3px);
+    transform: translateY(9px) scale(0.45);
+    filter: blur(5px) brightness(2.2);
+    text-shadow: 0 0 18px #FFD400;
   }
-  65% {
+  55% {
     opacity: 1;
-    transform: translateY(-2px) scale(1.12);
-    filter: blur(0);
+    transform: translateY(-3px) scale(1.28);
+    filter: blur(0) brightness(1.5);
+    text-shadow: 0 0 15px #FFD400;
+  }
+  78% {
+    transform: translateY(1px) scale(0.94);
   }
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
-    filter: blur(0);
+    filter: blur(0) brightness(1);
+    text-shadow: 0 0 7px rgba(255, 212, 0, 0.75);
   }
 }
 
+@keyframes utl-morse-scan {
+  0%, 18% { transform: translateX(-130%); opacity: 0; }
+  35% { opacity: 1; }
+  78%, 100% { transform: translateX(520%); opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .utl-ticker-stream::after {
+    animation: none;
+  }
   .utl-ticker-symbol {
     animation: none;
   }
