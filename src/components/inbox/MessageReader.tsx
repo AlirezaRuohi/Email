@@ -129,7 +129,11 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
           <h2 className="m01-reader-subject">{message.subject}</h2>
 
           {/* باکس پیام با اسکرول اختصاصی در صورت طولانی شدن */}
-          <div className="m01-letter-grid-box m01-custom-scroll">
+          <div
+            className={`m01-letter-grid-box m01-custom-scroll ${
+              wordTargetEnabled ? "m01-letter-grid-box--reading" : ""
+            }`}
+          >
             <WordTargetText text={greeting} className="m01-letter-greeting" enabled={wordTargetEnabled} />
             {message.bodyParagraphs.map((para, idx) => (
               <WordTargetText

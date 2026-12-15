@@ -34,6 +34,11 @@
       url("../assets/cursors/cursor-text-32.png") 1x,
       url("../assets/cursors/cursor-text-64.png") 2x
     ) 16 16, text;
+  --cursor-read:
+    image-set(
+      url("../assets/cursors/cursor-read-16.png") 1x,
+      url("../assets/cursors/cursor-read-32.png") 2x
+    ) 8 8, auto;
   --cursor-wait:
     image-set(
       url("../assets/cursors/cursor-wait-32.png") 1x,
@@ -104,8 +109,13 @@ body,
   cursor: var(--cursor-text) !important;
 }
 
-#root :is([draggable="true"], .m01-msg-card),
-#root :is([draggable="true"], .m01-msg-card) * {
+#root .m01-letter-grid-box--reading,
+#root .m01-letter-grid-box--reading * {
+  cursor: var(--cursor-read) !important;
+}
+
+#root [draggable="true"],
+#root [draggable="true"] * {
   cursor: var(--cursor-grab) !important;
 }
 
@@ -137,8 +147,8 @@ body,
   cursor: var(--cursor-click) !important;
 }
 
-#root :is([draggable="true"], .m01-msg-card):active,
-#root :is([draggable="true"], .m01-msg-card):active *,
+#root [draggable="true"]:active,
+#root [draggable="true"]:active *,
 #root .m01-msg-card--dragging,
 #root .m01-msg-card--dragging *,
 #root .m01-cards-stack--dragging,
