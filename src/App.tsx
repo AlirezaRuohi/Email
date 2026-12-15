@@ -27,12 +27,14 @@ export function App() {
 
     // Only the exposed page canvas/background may trigger the spark.
     // Form controls, cards, navigation, and all interactive content are excluded.
-    const isBackground =
-      target.matches(".utl-root, .utl-page-lean-wrapper, .m01-shell, .m01-workspace");
+    // The login's full-screen .utl-main is a transparent layout surface:
+    // its empty areas are the visible dotted canvas, while its children are real UI.
+    const isBackground = target.matches(
+      ".utl-root, .utl-page-lean-wrapper, .utl-main, .utl-dot-pattern, .m01-shell, .m01-workspace"
+    );
     if (
       !isBackground ||
-      target.closest("button, a, input, textarea, select, [role='button'], [data-no-click-spark]") ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      target.closest("button, a, input, textarea, select, [role='button'], [data-no-click-spark], .utl-card-wrapper, .m01-header, .m01-sidebar, .m01-message-list, .m01-message-reader")
     ) {
       return;
     }
