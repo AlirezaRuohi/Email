@@ -911,7 +911,15 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
                       {morseTapeInfo.text}
                     </span>
                   ) : (
-                    <span>{morseTapeInfo.text}</span>
+                    <span
+                      className={
+                        morseTapeInfo.mode === "template"
+                          ? undefined
+                          : "utl-ticker-typing"
+                      }
+                    >
+                      {morseTapeInfo.text}
+                    </span>
                   )}
                 </div>
               </div>
