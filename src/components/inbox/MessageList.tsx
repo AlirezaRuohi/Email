@@ -26,11 +26,11 @@ interface MessageListProps {
   isMuted?: boolean;
 }
 
-const CATEGORIES: { id: MailCategory; label: string }[] = [
-  { id: "all", label: "همه مکاتبات (9)" },
-  { id: "educational", label: "آموزشی (4)" },
-  { id: "research", label: "پژوهشی (3)" },
-  { id: "admin", label: "اداری (2)" },
+const CATEGORY_LABELS: { id: MailCategory; label: string }[] = [
+  { id: "all", label: "همه مکاتبات" },
+  { id: "educational", label: "آموزشی" },
+  { id: "research", label: "پژوهشی" },
+  { id: "admin", label: "اداری" },
 ];
 
 interface SelectedCardShapeProps {
@@ -133,7 +133,29 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
     }
   }, [isSelected]);
 
-  const hasMeasuredShape = isSelected && cardSize.w > 0 && cardSize.h > 0;\n  const [hasRevealed, setHasRevealed] = useState(false);\n\n  useEffect(() => {\n    const element = cardRef.current;\n    if (!element) return;\n    if (typeof IntersectionObserver === "undefined") {\n      setHasRevealed(true);\n      return;\n    }\n    const scrollRoot = element.closest(".m01-cards-stack");\n    const observer = new IntersectionObserver((entries) => {\n      entries.forEach((entry) => {\n        if (entry.isIntersecting || entry.boundingClientRect.top < (scrollRoot?.getBoundingClientRect().top ?? 0)) {\n          setHasRevealed(true);\n          observer.unobserve(element);\n        }\n      });\n    }, { root: scrollRoot, threshold: 0.08, rootMargin: "0px 0px -8% 0px" });\n    observer.observe(element);\n    return () => observer.disconnect();\n  }, []);
+  const hasMeasuredShape = isSelected && cardSize.w > 0 && cardSize.h > 0;
+  const [hasRevealed, setHasRevealed] = useState(false);
+
+  useEffect(() => {
+    const element = cardRef.current;
+    if (!element) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setHasRevealed(true);
+      return;
+    }
+    const scrollRoot = element.closest(".m01-cards-stack");
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const rootTop = scrollRoot?.getBoundingClientRect().top ?? 0;
+        if (entry.isIntersecting || entry.boundingClientRect.top < rootTop) {
+          setHasRevealed(true);
+          observer.unobserve(element);
+        }
+      });
+    }, { root: scrollRoot, threshold: 0.08, rootMargin: "0px 0px -8% 0px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <Reorder.Item
@@ -161,7 +183,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
         isSelected ? "m01-msg-card--selected" : ""
       } ${hasMeasuredShape ? "m01-msg-card--shaped" : ""} ${
         isDragging ? "m01-msg-card--dragging" : ""
-      }`}
+      } ${hasRevealed ? "m01-msg-card--revealed" : "m01-msg-card--reveal-pending"}` }
     >
       {hasMeasuredShape && (
         <SelectedCardShape width={cardSize.w} height={cardSize.h} />
@@ -234,7 +256,11 @@ export const MessageList: React.FC<MessageListProps> = ({
   onLocalSearchChange,
   isMuted = false,
 }) => {
-  const categories = CATEGORY_LABELS.map((tab) => ({\n    ...tab,\n    count: tab.id === "all" ? messages.length : messages.filter((message) => message.category === tab.id).length,\n  }));\n  const isDraggingRef = useRef(false);
+  const categories = CATEGORY_LABELS.map((tab) => ({\n    ...tab,\n    count: tab.id === "all" ? messages.length : messages.filter((message) => message.category === tab.id).length,\n  }));\n  const categories = CATEGORY_LABELS.map((tab) => ({
+    ...tab,
+    count: tab.id === "all" ? messages.length : messages.filter((message) => message.category === tab.id).length,
+  }));
+  const isDraggingRef = useRef(false);
   const draggingIdRef = useRef<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
@@ -303,7 +329,7 @@ export const MessageList: React.FC<MessageListProps> = ({
           return (
             <PluckedTab
               key={tab.id}
-              label={tab.label}
+              label={`${tab.label} (${tab.count})`}
               isActive={isActive}
               onSelect={() => {
                 playActivitySound("tab-switch", isMuted);
