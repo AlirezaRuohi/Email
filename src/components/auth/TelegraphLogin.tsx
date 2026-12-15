@@ -912,13 +912,28 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
                     </span>
                   ) : (
                     <span
+                      key={morseTapeInfo.text}
                       className={
                         morseTapeInfo.mode === "template"
                           ? undefined
                           : "utl-ticker-typing"
                       }
                     >
-                      {morseTapeInfo.text}
+                      {morseTapeInfo.mode === "template"
+                        ? morseTapeInfo.text
+                        : Array.from(morseTapeInfo.text).map((symbol, index) =>
+                            symbol === " " ? (
+                              <React.Fragment key={index}>{" "}</React.Fragment>
+                            ) : (
+                              <span
+                                key={index}
+                                className="utl-ticker-symbol"
+                                style={{ animationDelay: `${Math.min(index, 22) * 14}ms` }}
+                              >
+                                {symbol}
+                              </span>
+                            ),
+                          )}
                     </span>
                   )}
                 </div>
