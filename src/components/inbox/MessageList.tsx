@@ -94,6 +94,7 @@ interface MessageCardItemProps {
   onToggleStar: (id: string, e: React.MouseEvent) => void;
   isDraggingRef: React.MutableRefObject<boolean>;
   isMuted: boolean;
+  revealDirection: "left" | "right";
 }
 
 const MessageCardItem: React.FC<MessageCardItemProps> = ({
@@ -106,6 +107,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   onToggleStar,
   isDraggingRef,
   isMuted,
+  revealDirection,
 }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [cardSize, setCardSize] = useState<{ w: number; h: number }>({
@@ -183,7 +185,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
         isSelected ? "m01-msg-card--selected" : ""
       } ${hasMeasuredShape ? "m01-msg-card--shaped" : ""} ${
         isDragging ? "m01-msg-card--dragging" : ""
-      } ${hasRevealed ? "m01-msg-card--revealed" : "m01-msg-card--reveal-pending"}` }
+      } ${hasRevealed ? "m01-msg-card--revealed" : "m01-msg-card--reveal-pending"} m01-msg-card--from-${revealDirection}` }
     >
       {hasMeasuredShape && (
         <SelectedCardShape width={cardSize.w} height={cardSize.h} />
@@ -360,7 +362,7 @@ export const MessageList: React.FC<MessageListProps> = ({
           draggingId ? "m01-cards-stack--dragging" : ""
         }`}
       >
-        {messages.map((msg) => (
+        {messages.map((msg, index) => (
           <MessageCardItem
             key={msg.id}
             msg={msg}
@@ -372,6 +374,7 @@ export const MessageList: React.FC<MessageListProps> = ({
             onToggleStar={onToggleStar}
             isDraggingRef={isDraggingRef}
             isMuted={isMuted}
+            revealDirection={index % 2 === 0 ? "right" : "left"}
           />
         ))}
       </Reorder.Group>
