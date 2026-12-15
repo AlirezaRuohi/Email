@@ -256,7 +256,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   onLocalSearchChange,
   isMuted = false,
 }) => {
-  const categories = CATEGORY_LABELS.map((tab) => ({\n    ...tab,\n    count: tab.id === "all" ? messages.length : messages.filter((message) => message.category === tab.id).length,\n  }));\n  const categories = CATEGORY_LABELS.map((tab) => ({
+  const categories = CATEGORY_LABELS.map((tab) => ({
     ...tab,
     count: tab.id === "all" ? messages.length : messages.filter((message) => message.category === tab.id).length,
   }));
