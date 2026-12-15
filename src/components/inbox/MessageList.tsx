@@ -94,7 +94,7 @@ interface MessageCardItemProps {
   onToggleStar: (id: string, e: React.MouseEvent) => void;
   isDraggingRef: React.MutableRefObject<boolean>;
   isMuted: boolean;
-  revealDirection: "left" | "right";
+  revealDirection: "left" | "right" | "center";
 }
 
 const MessageCardItem: React.FC<MessageCardItemProps> = ({
@@ -374,7 +374,7 @@ export const MessageList: React.FC<MessageListProps> = ({
             onToggleStar={onToggleStar}
             isDraggingRef={isDraggingRef}
             isMuted={isMuted}
-            revealDirection={index % 2 === 0 ? "right" : "left"}
+            revealDirection={index % 3 === 0 ? "right" : index % 3 === 1 ? "left" : "center"}
           />
         ))}
       </Reorder.Group>
