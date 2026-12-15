@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AppHeader } from "../shared/AppHeader";
 import { InboxSidebar } from "./InboxSidebar";
@@ -41,49 +41,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   const [globalSearch, setGlobalSearch] = useState("");
   const [localSearch, setLocalSearch] = useState("");
   const [toastText, setToastText] = useState<string | null>(null);
-  const [backgroundSparks, setBackgroundSparks] = useState<
-    Array<{ id: number; x: number; y: number }>
-  >([]);
-  const sparkIdRef = useRef(0);
-  const sparkTimersRef = useRef<Map<number, number>>(new Map());
-
   const { isMuted, toggleMute, playUiButtonClick } = useTelegraphAudio();
-
-  useEffect(() => {
-    return () => {
-      sparkTimersRef.current.forEach((timer) => window.clearTimeout(timer));
-      sparkTimersRef.current.clear();
-    };
-  }, []);
-
-  const handleBackgroundClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    const target = event.target;
-    if (!(target instanceof HTMLElement)) return;
-
-    // Spark only on the exposed dotted canvas, never on cards or controls.
-    const clickedCanvas =
-      target === event.currentTarget ||
-      target.classList.contains("m01-workspace");
-    if (
-      !clickedCanvas ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const id = ++sparkIdRef.current;
-    setBackgroundSparks((current) => [
-      ...current.slice(-5),
-      { id, x: event.clientX - bounds.left, y: event.clientY - bounds.top },
-    ]);
-
-    const timer = window.setTimeout(() => {
-      setBackgroundSparks((current) => current.filter((spark) => spark.id !== id));
-      sparkTimersRef.current.delete(id);
-    }, 520);
-    sparkTimersRef.current.set(id, timer);
-  };
 
   const triggerToast = (label: string) => {
     playUiButtonClick("default");
@@ -165,29 +123,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   };
 
   return (
-    <div
-      dir="rtl"
-      className={`m01-shell ${isNightShift ? "utl-night" : ""}`}
-      onClick={handleBackgroundClick}
-    >
-      <div className="m01-click-spark-layer" aria-hidden="true">
-        {backgroundSparks.map((spark) => (
-          <span
-            key={spark.id}
-            className="m01-click-spark-burst"
-            style={{ left: spark.x, top: spark.y }}
-          >
-            {Array.from({ length: 8 }, (_, index) => (
-              <span
-                key={index}
-                className={`m01-click-spark-ray m01-click-spark-ray--${index % 2 === 0 ? "blue" : "yellow"}`}
-                style={{ "--spark-angle": `${index * 45}deg` } as React.CSSProperties}
-              />
-            ))}
-            <span className="m01-click-spark-core" />
-          </span>
-        ))}
-      </div>
+    <div dir="rtl" className={`m01-shell ${isNightShift ? "utl-night" : ""}`}>
       <AppHeader
         userName={userName}
         searchQuery={globalSearch}
