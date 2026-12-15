@@ -1,4 +1,4 @@
-import React, { useRef, useState, useLayoutEffect } from "react";
+import React, { useRef, useState, useLayoutEffect, useEffect } from "react";
 import { motion, Reorder } from "framer-motion";
 import { Search, Star, Check, Pin } from "lucide-react";
 import type {
@@ -133,7 +133,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
     }
   }, [isSelected]);
 
-  const hasMeasuredShape = isSelected && cardSize.w > 0 && cardSize.h > 0;
+  const hasMeasuredShape = isSelected && cardSize.w > 0 && cardSize.h > 0;\n  const [hasRevealed, setHasRevealed] = useState(false);\n\n  useEffect(() => {\n    const element = cardRef.current;\n    if (!element) return;\n    if (typeof IntersectionObserver === "undefined") {\n      setHasRevealed(true);\n      return;\n    }\n    const scrollRoot = element.closest(".m01-cards-stack");\n    const observer = new IntersectionObserver((entries) => {\n      entries.forEach((entry) => {\n        if (entry.isIntersecting || entry.boundingClientRect.top < entry.rootBounds!.top) {\n          setHasRevealed(true);\n          observer.unobserve(element);\n        }\n      });\n    }, { root: scrollRoot, threshold: 0.08, rootMargin: "0px 0px -8% 0px" });\n    observer.observe(element);\n    return () => observer.disconnect();\n  }, []);
 
   return (
     <Reorder.Item
@@ -234,7 +234,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   onLocalSearchChange,
   isMuted = false,
 }) => {
-  const isDraggingRef = useRef(false);
+  const categories = CATEGORY_LABELS.map((tab) => ({\n    ...tab,\n    count: tab.id === "all" ? messages.length : messages.filter((message) => message.category === tab.id).length,\n  }));\n  const isDraggingRef = useRef(false);
   const draggingIdRef = useRef<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
@@ -298,7 +298,7 @@ export const MessageList: React.FC<MessageListProps> = ({
       </div>
 
       <div className="m01-tabs-row" role="tablist" aria-label="دسته‌بندی مکاتبات">
-        {CATEGORIES.map((tab) => {
+        {categories.map((tab) => {
           const isActive = activeCategory === tab.id;
           return (
             <PluckedTab
