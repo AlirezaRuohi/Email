@@ -88,7 +88,7 @@
   font-family: var(--font-sans);
   display: flex;
   flex-direction: column;
-  padding: 12px 20px 18px 20px;
+  padding: 12px 10px 18px;
   gap: 14px;
   overflow: hidden;
   transition: background-color 0.25s ease, color 0.25s ease;
@@ -338,6 +338,7 @@
 
 /* ================= شبکه اصلی + فضای تنفس برای سایه‌های سخت راست، چپ و پایین ================= */
 .m01-workspace {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: grid;
@@ -359,6 +360,7 @@
 
 /* ================= سایدبار راست ================= */
 .m01-sidebar {
+  position: relative;
   height: 100%;
   min-height: 0;
   background-color: var(--bg-surface);
@@ -370,6 +372,33 @@
   flex-direction: column;
   gap: 10px;
   overflow: visible;
+}
+
+.m01-header::before,
+.m01-sidebar::before,
+.m01-reader-column::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background-image:
+    radial-gradient(circle, rgba(17, 17, 17, 0.45) 1.25px, transparent 1.5px),
+    radial-gradient(circle, rgba(17, 17, 17, 0.45) 1.25px, transparent 1.5px),
+    radial-gradient(circle, rgba(17, 17, 17, 0.45) 1.25px, transparent 1.5px),
+    radial-gradient(circle, rgba(17, 17, 17, 0.45) 1.25px, transparent 1.5px);
+  background-position: left top, right top, left bottom, right bottom;
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+  pointer-events: none;
+}
+
+.utl-night .m01-header::before,
+.utl-night .m01-sidebar::before,
+.utl-night .m01-reader-column::before {
+  background-image:
+    radial-gradient(circle, rgba(255, 212, 0, 0.55) 1.25px, transparent 1.5px),
+    radial-gradient(circle, rgba(255, 212, 0, 0.55) 1.25px, transparent 1.5px),
+    radial-gradient(circle, rgba(255, 212, 0, 0.55) 1.25px, transparent 1.5px),
+    radial-gradient(circle, rgba(255, 212, 0, 0.55) 1.25px, transparent 1.5px);
 }
 
 .m01-compose-btn {
@@ -1109,6 +1138,7 @@
 
 /* ================= پنل خواندن پیام (ستون چپ) ================= */
 .m01-reader-column {
+  position: relative;
   height: 100%;
   min-height: 0;
   background-color: var(--bg-surface);

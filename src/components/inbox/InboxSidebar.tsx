@@ -38,6 +38,7 @@ interface InboxSidebarProps {
 }
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+const EASE_IN = [0.4, 0, 1, 1] as const;
 const FOLD = { duration: 0.22, ease: EASE_OUT };
 const ROW = 44;
 const ROW_GAP = 8;
@@ -294,8 +295,8 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                       transition: reduceMotion
                         ? { duration: 0 }
                         : {
-                            height: { duration: 0 },
-                            opacity: { duration: 0.08 },
+                            height: { duration: 0.2, ease: EASE_IN },
+                            opacity: { duration: 0.12 },
                           },
                     }}
                   >
