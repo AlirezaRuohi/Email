@@ -70,7 +70,7 @@ export const FAVORITE_CONTACTS: FavoriteContact[] = [
   },
 ];
 
-export const INITIAL_MESSAGES: MailMessage[] = [
+const BASE_MESSAGES: MailMessage[] = [
   {
     id: "m-01",
     senderName: "آموزش کل دانشگاه",
