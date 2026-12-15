@@ -398,17 +398,18 @@
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  direction: ltr; /* scrollbar stays on the right */
+  direction: ltr;
   padding: 4px 4px 8px 2px;
   scrollbar-width: thin;
   scrollbar-color: rgba(91, 118, 232, 0.42) transparent;
+  overscroll-behavior: contain;
 }
 
 .m01-nav-group {
   direction: rtl;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
   flex-shrink: 0;
 }
@@ -428,7 +429,7 @@
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .m01-nav-group-header:hover {
@@ -440,38 +441,41 @@
   content: none;
 }
 
-/* Submenu hangs off a curved tree. Parent titles stay clear of any rail. */
+/* Compact right-side branch rail: only submenu rows receive connectors. */
 .m01-nav-children-wrap {
   position: relative;
   display: block;
   overflow: hidden;
   direction: rtl;
-  padding: 2px 4px 8px 2px;
-  margin-right: 0;
+  padding: 2px 2px 6px 2px;
+  margin: 0;
 }
 
 .m01-branch-svg {
   position: absolute;
   top: 0;
-  right: 6px;
+  right: 3px;
+  width: 16px;
   overflow: visible;
   pointer-events: none;
   z-index: 2;
 }
 
 .m01-branch-tree {
-  stroke: color-mix(in srgb, var(--text-primary) 24%, transparent);
+  stroke: color-mix(in srgb, #5B76E8 38%, transparent);
+  stroke-width: 1.15;
 }
 
 .m01-branch-lit {
-  stroke: var(--tone, #5B76E8);
+  stroke: #5B76E8;
+  stroke-width: 1.8;
 }
 
 .m01-nav-children {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 5px;
   min-width: 0;
   z-index: 1;
 }
@@ -479,13 +483,13 @@
 .m01-nav-item {
   position: relative;
   width: 100%;
-  min-height: 40px;
-  height: 40px;
+  min-height: 44px;
+  height: 44px;
   box-sizing: border-box;
   padding: 0 12px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 999px;
   color: var(--text-primary);
   font-size: 0.8rem;
   font-weight: 800;
@@ -496,13 +500,16 @@
   gap: 6px;
   cursor: pointer;
   flex-shrink: 0;
-  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+  transition: color 0.14s ease;
+  isolation: isolate;
 }
 
 .m01-nav-item--child {
-  height: 40px;
-  min-height: 40px;
-  padding: 0 26px 0 8px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 12px 0 8px;
+  margin-right: 12px;
+  width: calc(100% - 12px);
   border-color: transparent;
   color: var(--text-muted);
   font-weight: 700;
@@ -511,27 +518,38 @@
 }
 
 .m01-nav-item--child:hover:not(.m01-nav-item--active) {
-  background: transparent;
-  border-color: transparent;
   color: var(--text-primary);
+  background: rgba(91, 118, 232, 0.07);
 }
 
 .m01-nav-item--child.m01-nav-item--active {
-  color: var(--text-primary);
-  font-weight: 800;
+  color: #FFFFFF;
+  font-weight: 900;
   background: transparent;
   border-color: transparent;
   box-shadow: none;
 }
 
+.m01-nav-active-pill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: #6878E8;
+  border: 3px solid #111111;
+  box-shadow: 4px 4px 0 #111111;
+  pointer-events: none;
+}
+
 .m01-nav-icon {
   display: inline-flex;
   color: var(--text-muted);
-  transition: color 0.2s ease;
+  transition: color 0.14s ease, transform 0.14s ease;
 }
 
 .m01-nav-item--active .m01-nav-icon {
-  color: var(--tone, #5B76E8);
+  color: #FFFFFF;
+  transform: scale(1.04);
 }
 
 .m01-nav-item > .m01-nav-right,
@@ -578,15 +596,19 @@
 }
 
 .m01-nav-count--active {
-  padding: 2px 8px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
   background-color: #68BA68;
   color: #FFFFFF;
-  border: 2px solid #111111;
-  box-shadow: 1.5px 1.5px 0px #111111;
+  border: 3px solid #111111;
+  box-shadow: 1.5px 1.5px 0 #111111;
   font-weight: 900;
 }
-
 .m01-logout-btn {
   margin-top: auto;
   width: 100%;
