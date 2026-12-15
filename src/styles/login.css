@@ -453,6 +453,14 @@ body,
   font-weight: 800;
 }
 
+/* مورس تولیدشده هنگام تایپ با زرد اختصاصی پروژه نمایش داده می‌شود. */
+.utl-ticker-typing {
+  color: #C49A00;
+  font-weight: 900;
+  text-shadow: 0 0 0.5px currentColor;
+}
+
+
 .utl-ticker-revealed {
   color: #15803D;
   font-weight: 800;
