@@ -101,7 +101,7 @@
 }
 
 /* ================= هدر مینیمال + کبوتر کوچک ================= */
-.m01-header {
+ .m01-header {
   position: relative;
   height: 62px;
   display: flex;
@@ -116,6 +116,19 @@
   box-shadow: 5px 5px 0px var(--border-ink);
   overflow: hidden;
   flex-shrink: 0;
+}
+
+.m01-header--search {
+  height: 54px;
+  min-height: 54px;
+  justify-content: center;
+  padding: 0 18px;
+}
+
+.m01-header--search .m01-header-search {
+  width: min(620px, 100%);
+  max-width: 620px;
+  flex: 1;
 }
 
 .m01-header-pigeon-track {
@@ -371,7 +384,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .m01-header::before,
@@ -434,6 +447,76 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(91, 118, 232, 0.42) transparent;
   user-select: none;
+}
+
+.m01-sidebar-footer {
+  position: relative;
+  z-index: 3;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px 4px 2px;
+  border-top: 1.5px solid var(--border-card);
+  background: var(--bg-surface);
+}
+
+.m01-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.m01-sidebar-brand .m01-brand-emblem {
+  width: 36px;
+  height: 36px;
+  box-shadow: 2px 2px 0 #111;
+}
+
+.m01-sidebar-brand .m01-brand-texts {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.m01-sidebar-brand .m01-brand-title {
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.m01-sidebar-brand .m01-brand-sub {
+  font-size: 0.48rem;
+}
+
+.m01-sidebar-account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.m01-sidebar-account-row .m01-user-pill {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  padding-right: 5px;
+  font-size: 0.7rem;
+}
+
+.m01-sidebar-account-row .m01-user-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.m01-sidebar-account-row .m01-header-actions {
+  gap: 4px;
+}
+
+.m01-sidebar-account-row .m01-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
 }
 
 .m01-nav-group {
