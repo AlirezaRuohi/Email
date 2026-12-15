@@ -409,7 +409,7 @@
   direction: rtl;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0;
   min-width: 0;
   flex-shrink: 0;
 }
@@ -447,13 +447,13 @@
   display: block;
   overflow: hidden;
   direction: rtl;
-  padding: 2px 2px 6px 2px;
+  padding: 0 2px;
   margin: 0;
 }
 
 .m01-branch-svg {
   position: absolute;
-  top: 0;
+  top: 8px;
   right: 3px;
   width: 16px;
   overflow: visible;
@@ -475,9 +475,10 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
   min-width: 0;
   z-index: 1;
+  padding: 8px 0 6px;
 }
 
 .m01-nav-item {
@@ -508,8 +509,8 @@
   height: 44px;
   min-height: 44px;
   padding: 0 12px 0 8px;
-  margin-right: 12px;
-  width: calc(100% - 12px);
+  margin-right: 24px;
+  width: calc(100% - 24px);
   border-color: transparent;
   color: var(--text-muted);
   font-weight: 700;
@@ -596,17 +597,19 @@
 }
 
 .m01-nav-count--active {
-  min-width: 34px;
-  height: 34px;
-  padding: 0 7px;
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 4px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
   background-color: #68BA68;
   color: #FFFFFF;
-  border: 3px solid #111111;
-  box-shadow: 1.5px 1.5px 0 #111111;
+  border: 2px solid #111111;
+  box-shadow: 1px 1px 0 #111111;
+  font-size: 0.64rem;
   font-weight: 900;
 }
 .m01-logout-btn {

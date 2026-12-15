@@ -40,12 +40,13 @@ interface InboxSidebarProps {
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const FOLD = { duration: 0.22, ease: EASE_OUT };
 const ROW = 44;
+const ROW_GAP = 8;
 // Keep the branch rail tucked close to the submenu edge.
 const TX = 12;
 const BEND = 4;
 const SVG_W = 16;
 
-const rowMiddle = (index: number) => index * ROW + ROW / 2;
+const rowMiddle = (index: number) => index * (ROW + ROW_GAP) + ROW / 2;
 const branchPath = (y: number) =>
   `M${TX} ${y - BEND} Q${TX} ${y} ${TX - BEND} ${y} H0`;
 
@@ -161,7 +162,7 @@ function BranchTree({
       aria-hidden
       className="m01-branch-svg"
       width={SVG_W}
-      height={count * ROW}
+      height={count * ROW + Math.max(0, count - 1) * ROW_GAP}
       fill="none"
       strokeWidth={1.35}
       strokeLinecap="round"
@@ -287,7 +288,16 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                     variants={submenuVariants}
                     initial={reduceMotion ? false : "hidden"}
                     animate="visible"
-                    exit={reduceMotion ? { opacity: 0, transition: { duration: 0.08 } } : "hidden"}
+                    exit={{
+                      height: 0,
+                      opacity: 0,
+                      transition: reduceMotion
+                        ? { duration: 0 }
+                        : {
+                            height: { duration: 0 },
+                            opacity: { duration: 0.08 },
+                          },
+                    }}
                   >
                     <BranchTree
                       count={group.entries.length}
