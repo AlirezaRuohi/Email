@@ -137,5 +137,11 @@ input {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-global-spark-layer { display: none; }
+  .m01-click-spark-ray {
+    animation-duration: 220ms;
+    transition: none;
+  }
+  .m01-click-spark-core {
+    animation-duration: 180ms;
+  }
 }
