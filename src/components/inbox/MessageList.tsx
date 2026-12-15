@@ -338,7 +338,9 @@ export const MessageList: React.FC<MessageListProps> = ({
         axis="y"
         values={messages}
         onReorder={handleReorder}
-        className="m01-cards-stack m01-custom-scroll"
+        className={`m01-cards-stack m01-custom-scroll ${
+          draggingId ? "m01-cards-stack--dragging" : ""
+        }`}
       >
         {messages.map((msg) => (
           <MessageCardItem

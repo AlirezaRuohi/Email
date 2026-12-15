@@ -433,7 +433,6 @@
   padding: 4px 4px 8px 2px;
   scrollbar-width: thin;
   scrollbar-color: rgba(91, 118, 232, 0.42) transparent;
-  overscroll-behavior: contain;
   user-select: none;
 }
 
@@ -1573,6 +1572,11 @@
   .m01-list-column,
   .m01-reader-column {
     height: auto;
+  }
+  .m01-nav-list {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
   }
 }
 
