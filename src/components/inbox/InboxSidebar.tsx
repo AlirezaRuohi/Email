@@ -5,9 +5,11 @@ import {
   Star, Bell, Users, ContactRound, Tags, CalendarDays, ListTodo,
   CalendarClock, Settings, Settings2, SlidersHorizontal, ShieldCheck,
   Filter, PenLine, ChevronDown, ChevronUp, LogOut, FolderOpen,
-  Import, Download, BriefcaseBusiness, Volume2, VolumeX, Moon, Sun, Search, type LucideIcon,
+  Import, Download, BriefcaseBusiness, Volume2, VolumeX, Moon, Sun, type LucideIcon,
 } from "lucide-react";
 import type { MailFolder } from "../../types/mail";
+import { GlassSearch } from "../shared/GlassSearch";
+import type { GlassSearchLayer, GlassSearchItem } from "../shared/GlassSearch";
 import { playActivitySound } from "../../utils/soundEffects";
 
 type NavEntry = {
@@ -29,8 +31,9 @@ type NavGroup = {
 
 interface InboxSidebarProps {
   userName: string;
-  searchQuery: string;
   onSearchChange: (query: string) => void;
+  searchLayers?: GlassSearchLayer[];
+  onSearchAction?: (item: GlassSearchItem, layer: GlassSearchLayer) => void;
   isNightShift: boolean;
   onToggleNightShift: () => void;
   onToggleMute: () => void;
@@ -191,8 +194,9 @@ function BranchTree({
 
 export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   userName,
-  searchQuery,
   onSearchChange,
+  searchLayers,
+  onSearchAction,
   isNightShift,
   onToggleNightShift,
   onToggleMute,
@@ -273,15 +277,13 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
       </div>
 
       <div className="m01-sidebar-search" role="search">
-        <Search size={17} className="m01-search-icon" aria-hidden="true" />
-        <input
-          ref={searchRef}
-          type="search"
-          value={searchQuery}
-          onChange={(event) => onSearchChange(event.target.value)}
+        <GlassSearch
+          label="جست‌وجو در پیام‌ها، مخاطبان و پوشه‌ها"
           placeholder="جست‌وجوی سراسری..."
-          className="m01-search-input"
-          aria-label="جست‌وجو در پیام‌ها و مخاطبان"
+          layers={searchLayers ?? []}
+          onAction={(item, layer) => onSearchAction?.(item, layer)}
+          onQueryChange={onSearchChange}
+          inputRef={searchRef}
         />
         <kbd className="m01-search-shortcut" dir="ltr">Ctrl K</kbd>
       </div>

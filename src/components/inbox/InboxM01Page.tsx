@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { InboxSidebar } from "./InboxSidebar";
+import { Mail, Users, FolderOpen } from "lucide-react";
+import type { GlassSearchItem, GlassSearchLayer } from "../shared/GlassSearch";
 import { MessageList } from "./MessageList";
 import { MessageReader } from "./MessageReader";
 import { TemplateGallery } from "./TemplateGallery";
@@ -434,6 +436,70 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     setComposeRequest(null);
   };
 
+  const searchLayers = useMemo<GlassSearchLayer[]>(() => [
+    {
+      value: "messages",
+      label: "نامه‌ها",
+      icon: <Mail size={13} />,
+      items: messages.map((message) => ({
+        value: message.id,
+        label: message.subject,
+        description: message.senderName,
+        keywords: [message.senderEmail, message.senderName, message.preview, message.letterCode],
+      })),
+    },
+    {
+      value: "contacts",
+      label: "مخاطبان",
+      icon: <Users size={13} />,
+      items: FAVORITE_CONTACTS.map((contact) => ({
+        value: contact.email,
+        label: contact.name,
+        description: contact.role,
+        keywords: [contact.email],
+      })),
+    },
+    {
+      value: "folders",
+      label: "پوشه‌ها",
+      icon: <FolderOpen size={13} />,
+      items: [
+        { value: "inbox", label: "صندوق ورودی" },
+        { value: "drafts", label: "پیش‌نویس‌ها" },
+        { value: "sent", label: "ارسال‌شده‌ها" },
+        { value: "outbox", label: "صندوق خروجی" },
+        { value: "junk", label: "هرزنامه" },
+        { value: "trash", label: "زباله‌دان" },
+        { value: "archive", label: "بایگانی" },
+        { value: "templates", label: "قالب‌ها" },
+        { value: "starred", label: "ستاره‌دار" },
+        { value: "reminders", label: "یادآورها" },
+      ],
+    },
+  ], [messages]);
+
+  const handleSearchAction = (item: GlassSearchItem, layer: GlassSearchLayer) => {
+    playUiButtonClick("default");
+    if (layer.value === "messages") {
+      const message = messages.find((m) => m.id === item.value);
+      if (!message) return;
+      setActiveFolder(message.folder ?? "inbox");
+      setSelectedMessageId(message.id);
+      setMessages((prev) => prev.map((m) => (m.id === message.id ? { ...m, isUnread: false } : m)));
+      setGlobalSearch("");
+      triggerToast(`نامه «${message.subject.slice(0, 24)}...» باز شد`);
+      return;
+    }
+    if (layer.value === "contacts") {
+      setSelectedContactEmail(item.value);
+      setActiveFolder("inbox");
+      setGlobalSearch("");
+      triggerToast(`فیلتر بر اساس ${item.label}`);
+      return;
+    }
+    handleSelectFolder(item.value as MailFolder);
+  };
+
   const folderCounts = useMemo(() => {
     const counts: Partial<Record<MailFolder | "reminders", number>> = {};
     const bump = (key: MailFolder | "reminders", by = 1) => {
@@ -453,8 +519,9 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       <main className="m01-workspace">
         <InboxSidebar
           userName={userName}
-          searchQuery={globalSearch}
           onSearchChange={setGlobalSearch}
+          searchLayers={searchLayers}
+          onSearchAction={handleSearchAction}
           isNightShift={isNightShift}
           onToggleNightShift={onToggleNightShift}
           onToggleMute={toggleMute}
