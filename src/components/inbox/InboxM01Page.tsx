@@ -439,6 +439,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       value: "messages",
       label: "نامه‌ها",
       icon: <Mail size={13} />,
+      emptyLabel: "نامه‌ای با این عنوان یا فرستنده",
       items: messages.map((message) => ({
         value: message.id,
         label: message.subject,
@@ -450,6 +451,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       value: "contacts",
       label: "مخاطبان",
       icon: <Users size={13} />,
+      emptyLabel: "مخاطبی با این نام",
       items: FAVORITE_CONTACTS.map((contact) => ({
         value: contact.email,
         label: contact.name,
@@ -461,6 +463,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       value: "folders",
       label: "پوشه‌ها",
       icon: <FolderOpen size={13} />,
+      emptyLabel: "پوشه‌ای با این نام",
       items: [
         { value: "inbox", label: "صندوق ورودی" },
         { value: "drafts", label: "پیش‌نویس‌ها" },

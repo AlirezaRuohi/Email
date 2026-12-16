@@ -15,6 +15,7 @@ export interface GlassSearchLayer {
   label: string;
   icon?: React.ReactNode;
   items: GlassSearchItem[];
+  emptyLabel?: string;
 }
 
 interface GlassSearchProps {
@@ -274,7 +275,12 @@ export const GlassSearch: React.FC<GlassSearchProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.16 }}
           >
-            نتیجه‌ای برای «{query}» پیدا نشد
+            <span className="m01-gsearch-empty-title">
+              {layer?.emptyLabel ?? "در نامه‌ها، مخاطبان و پوشه‌ها نتیجه‌ای"} پیدا نشد
+            </span>
+            <span className="m01-gsearch-empty-hint">
+              عبارت جست‌وجو: «{query}» — املای آن را بررسی کنید یا عبارت کوتاه‌تری بنویسید
+            </span>
           </motion.div>
         )}
       </AnimatePresence>
