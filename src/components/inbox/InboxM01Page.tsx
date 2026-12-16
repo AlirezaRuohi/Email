@@ -34,8 +34,15 @@ interface InboxM01PageProps {
 
 let localMessageSeq = 0;
 
+const CORRESPONDENCE_CATEGORY_LABELS = {
+  educational: "آموزشی",
+  research: "پژوهشی",
+  admin: "اداری",
+} satisfies Record<NonNullable<ComposeDraft["category"]>, string>;
+
 const buildMessageFromDraft = (draft: ComposeDraft, folder: MailFolder): MailMessage => {
   localMessageSeq += 1;
+  const category = draft.category ?? "admin";
   const recipients = draft.to
     .split(/[,;\s]+/)
     .map((address) => address.trim())
@@ -73,8 +80,8 @@ const buildMessageFromDraft = (draft: ComposeDraft, folder: MailFolder): MailMes
     signature: "",
     bodySignOff: "",
     timestamp: folder === "outbox" && scheduledLabel ? scheduledLabel : "همین حالا",
-    category: "admin",
-    categoryLabel: "اداری",
+    category,
+    categoryLabel: CORRESPONDENCE_CATEGORY_LABELS[category],
     isHighPriority: draft.isHighPriority,
     isStarred: false,
     isUnread: false,
@@ -260,6 +267,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
         body: message.bodyParagraphs.join("\n\n"),
         isHighPriority: !!message.isHighPriority,
         schedule: "now",
+        category: message.category,
       },
     });
   };
@@ -495,6 +503,9 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
         bodyParagraphs: draft.body.split(/\n{2,}/).filter(Boolean),
         toRecipients: draft.to.split(/[,;\s]+/).filter(Boolean),
         isHighPriority: draft.isHighPriority,
+        category: draft.category ?? "admin",
+        categoryLabel:
+          CORRESPONDENCE_CATEGORY_LABELS[draft.category ?? "admin"],
       });
     } else {
       setMessages((prev) => [buildMessageFromDraft(draft, "drafts"), ...prev]);
@@ -823,6 +834,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             onSaveDraft={handleSaveDraft}
             onDiscard={handleDiscardCompose}
             onPreview={() => triggerToast("پیش‌نمایش نامه در پنجره نگارش")}
+            templates={templates}
           />
         )}
       </AnimatePresence>

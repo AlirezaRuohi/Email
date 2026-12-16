@@ -4,7 +4,13 @@ import {
   X, Send, Save, Paperclip, Eye, Clock3, ChevronDown, Pencil,
   Bold, Italic, Underline, Strikethrough, List, ListOrdered,
   Link2, Table, Code, AlignRight, AlignCenter, AlignLeft, FileUp,
+  Plus, SpellCheck, Settings2, LockKeyhole, Users, FileText, Mail,
+  Check,
 } from "lucide-react";
+import { FAVORITE_CONTACTS } from "../../data/mockMessages";
+import type { MailTemplate } from "../../types/mail";
+
+type CorrespondenceCategory = "educational" | "research" | "admin";
 
 export interface ComposeDraft {
   id?: string;
@@ -16,6 +22,7 @@ export interface ComposeDraft {
   isHighPriority: boolean;
   schedule: "now" | "end-of-day" | "next-week";
   priority?: "normal" | "important" | "urgent" | "critical";
+  category?: CorrespondenceCategory;
   sensitivity?: "normal" | "internal" | "confidential";
   requestReadReceipt?: boolean;
   requestDeliveryReceipt?: boolean;
@@ -38,6 +45,7 @@ interface ComposeWindowProps {
   onSaveDraft: (draft: ComposeDraft) => void;
   onDiscard?: (draftId?: string) => void;
   onPreview?: (draft: ComposeDraft) => void;
+  templates: MailTemplate[];
 }
 
 const SCHEDULE_LABELS: Record<ComposeDraft["schedule"], string> = {
@@ -59,8 +67,19 @@ const SENSITIVITY_OPTIONS: { value: NonNullable<ComposeDraft["sensitivity"]>; la
   { value: "confidential", label: "محرمانه" },
 ];
 
+const CATEGORY_OPTIONS: { value: CorrespondenceCategory; label: string }[] = [
+  { value: "educational", label: "آموزشی" },
+  { value: "research", label: "پژوهشی" },
+  { value: "admin", label: "اداری" },
+];
+
 const buildInitialDraft = (request: ComposeRequest): ComposeDraft => {
-  if (request.mode === "draft" && request.draft) return request.draft;
+  if (request.mode === "draft" && request.draft) {
+    return {
+      ...request.draft,
+      category: request.draft.category ?? "admin",
+    };
+  }
   const bodyPrefix =
     request.mode === "forward"
       ? `\n\n——— پیام ارجاع‌شده ———\n${request.body ?? ""}`
@@ -83,6 +102,7 @@ const buildInitialDraft = (request: ComposeRequest): ComposeDraft => {
     isHighPriority: false,
     schedule: "now",
     priority: "normal",
+    category: "admin",
     sensitivity: "normal",
     requestReadReceipt: false,
     requestDeliveryReceipt: false,
@@ -96,17 +116,21 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   onSaveDraft,
   onDiscard,
   onPreview,
+  templates,
 }) => {
   const [draft, setDraft] = useState<ComposeDraft>(() => buildInitialDraft(request));
-  const [showCc, setShowCc] = useState(request.mode === "draft" && !!request.draft?.cc);
-  const [showBcc, setShowBcc] = useState(false);
+  const [showBcc, setShowBcc] = useState(!!request.draft?.bcc);
+  const [quickMenu, setQuickMenu] = useState<"contacts" | "templates" | null>(null);
+  const [isScheduleMenuOpen, setIsScheduleMenuOpen] = useState(false);
+  const [spellCheckEnabled, setSpellCheckEnabled] = useState(true);
   const [recipientInput, setRecipientInput] = useState("");
   const [attachments, setAttachments] = useState<string[]>([]);
   const [isMaximized, setIsMaximized] = useState(false);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const recipientInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    bodyRef.current?.focus();
+    bodyRef.current?.focus({ preventScroll: true });
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
@@ -130,14 +154,39 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   const readMinutes = Math.max(1, Math.ceil(wordCount / 200));
 
   const addRecipient = () => {
-    const token = recipientInput.trim().replace(/,+$/, "");
+    const token = recipientInput.trim().replace(/[,;]+$/, "");
     if (!token) return;
     if (!recipients.includes(token)) update({ to: [...recipients, token].join(", ") });
     setRecipientInput("");
   };
 
+  const handleAddRecipient = () => {
+    if (recipientInput.trim()) {
+      addRecipient();
+      return;
+    }
+    recipientInputRef.current?.focus();
+  };
+
+  const addContactRecipient = (email: string) => {
+    const pendingRecipient = recipientInput.trim().replace(/[,;]+$/, "");
+    const nextRecipients = [...recipients];
+    if (pendingRecipient && !nextRecipients.includes(pendingRecipient)) {
+      nextRecipients.push(pendingRecipient);
+    }
+    if (!nextRecipients.includes(email)) nextRecipients.push(email);
+    update({ to: nextRecipients.join(", ") });
+    setRecipientInput("");
+    setQuickMenu(null);
+    recipientInputRef.current?.focus();
+  };
+
   const removeRecipient = (address: string) => {
     update({ to: recipients.filter((item) => item !== address).join(", ") });
+  };
+
+  const addMockAttachment = () => {
+    setAttachments((prev) => [...prev, `فایل-${prev.length + 1}.pdf`]);
   };
 
   const commitDraft = (): ComposeDraft => ({
@@ -191,9 +240,110 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                     : "پیش‌نویس تازه"}
                 </small>
               </span>
-              <span className="m01-compose-heading-icon">✉</span>
+              <span className="m01-compose-heading-icon" aria-hidden="true">
+                <Mail size={25} />
+                <Pencil size={12} />
+              </span>
             </div>
           </header>
+
+          <nav className="m01-compose-commandbar" aria-label="عملیات مکاتبه">
+            <button type="button" className="m01-compose-command" disabled title="تنظیمات بیشتر به‌زودی">
+              <Settings2 size={14} />
+              <span>گزینه‌ها</span>
+            </button>
+            <button type="button" className="m01-compose-command" disabled title="رمزگذاری PGP در دسترس نیست">
+              <LockKeyhole size={14} />
+              <span>رمزنگاری PGP</span>
+            </button>
+            <button
+              type="button"
+              className={`m01-compose-command ${spellCheckEnabled ? "is-active" : ""}`}
+              onClick={() => setSpellCheckEnabled((enabled) => !enabled)}
+              aria-pressed={spellCheckEnabled}
+              title="تغییر بررسی املایی متن"
+            >
+              <SpellCheck size={14} />
+              <span>بررسی املایی</span>
+            </button>
+            <div className="m01-compose-menu-anchor">
+              <button
+                type="button"
+                className={`m01-compose-command ${quickMenu === "templates" ? "is-active" : ""}`}
+                onClick={() => setQuickMenu((menu) => menu === "templates" ? null : "templates")}
+                aria-expanded={quickMenu === "templates"}
+                aria-haspopup="menu"
+              >
+                <FileText size={14} />
+                <span>قالب‌های آماده</span>
+              </button>
+              {quickMenu === "templates" && (
+                <div className="m01-compose-quick-menu" role="menu" aria-label="قالب‌های آماده">
+                  {templates.length ? templates.map((template) => (
+                    <button
+                      key={template.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        const category = CATEGORY_OPTIONS.find(
+                          (option) => option.label === template.categoryLabel,
+                        )?.value ?? "admin";
+                        update({
+                          subject: template.subject,
+                          body: template.body,
+                          category,
+                        });
+                        setQuickMenu(null);
+                      }}
+                    >
+                      <strong>{template.title}</strong>
+                      <span>{template.categoryLabel}</span>
+                    </button>
+                  )) : <span className="m01-compose-menu-empty">قالبی ثبت نشده است</span>}
+                </div>
+              )}
+            </div>
+            <div className="m01-compose-menu-anchor">
+              <button
+                type="button"
+                className={`m01-compose-command ${quickMenu === "contacts" ? "is-active" : ""}`}
+                onClick={() => setQuickMenu((menu) => menu === "contacts" ? null : "contacts")}
+                aria-expanded={quickMenu === "contacts"}
+                aria-haspopup="menu"
+              >
+                <Users size={14} />
+                <span>مخاطبان</span>
+              </button>
+              {quickMenu === "contacts" && (
+                <div className="m01-compose-quick-menu" role="menu" aria-label="مخاطبان پرکاربرد">
+                  {FAVORITE_CONTACTS.map((contact) => (
+                    <button
+                      key={contact.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => addContactRecipient(contact.email)}
+                    >
+                      <strong>{contact.name}</strong>
+                      <span dir="ltr">{contact.email}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button type="button" className="m01-compose-command" onClick={addMockAttachment}>
+              <Paperclip size={14} />
+              <span>پیوست فایل</span>
+            </button>
+            <span className="m01-compose-commandbar-spacer" />
+            <button type="button" className="m01-compose-command" onClick={() => onSaveDraft(commitDraft())}>
+              <Save size={14} />
+              <span>ذخیره پیش‌نویس</span>
+            </button>
+            <button type="button" className="m01-compose-command m01-compose-command--primary" onClick={() => onSend(commitDraft())}>
+              <Send size={14} />
+              <span>{draft.schedule === "now" ? "ارسال مکاتبه" : "ارسال زمان‌بندی‌شده"}</span>
+            </button>
+          </nav>
 
           <div className="m01-compose-fields">
             <div className="m01-compose-row">
@@ -207,59 +357,64 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
             </div>
 
             <div className="m01-compose-row">
-              <label htmlFor="compose-to">گیرنده</label>
-              <div className="m01-compose-recipients">
-                {recipients.map((address) => (
-                  <span key={address} className="m01-compose-recipient-chip">
-                    <span dir="ltr">{address}</span>
-                    <button type="button" onClick={() => removeRecipient(address)} aria-label={`حذف گیرنده ${address}`}>
-                      <X size={11} />
-                    </button>
-                  </span>
-                ))}
-                <input
-                  id="compose-to"
-                  type="text"
-                  dir="ltr"
-                  value={recipientInput}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    if (value.endsWith(",") || value.endsWith(";")) {
-                      setRecipientInput(value);
-                      requestAnimationFrame(addRecipient);
-                    } else {
-                      setRecipientInput(value);
-                    }
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      addRecipient();
-                    }
-                  }}
-                  onBlur={addRecipient}
-                  placeholder={recipients.length ? "گیرنده بعدی…" : "نشانی ایمیل گیرنده (مثلاً amini@ustmb.ac.ir)"}
-                />
+              <label htmlFor="compose-to">گیرنده (To)</label>
+              <div className="m01-compose-recipient-line">
+                <div className="m01-compose-recipients">
+                  {recipients.map((address) => (
+                    <span key={address} className="m01-compose-recipient-chip">
+                      <span dir="ltr">{address}</span>
+                      <button type="button" onClick={() => removeRecipient(address)} aria-label={`حذف گیرنده ${address}`}>
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))}
+                  <input
+                    ref={recipientInputRef}
+                    id="compose-to"
+                    type="text"
+                    dir="ltr"
+                    value={recipientInput}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      if (value.endsWith(",") || value.endsWith(";")) {
+                        setRecipientInput(value);
+                        requestAnimationFrame(addRecipient);
+                      } else {
+                        setRecipientInput(value);
+                      }
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        addRecipient();
+                      }
+                    }}
+                    onBlur={addRecipient}
+                    placeholder={recipients.length ? "گیرنده بعدی…" : "نام، آدرس ایمیل یا گروه را وارد کنید…"}
+                  />
+                </div>
+                <button type="button" className="m01-compose-add-recipient" onClick={handleAddRecipient}>
+                  <Plus size={13} />
+                  <span>افزودن گیرنده</span>
+                </button>
               </div>
             </div>
 
-            {showCc && (
-              <div className="m01-compose-row">
-                <label htmlFor="compose-cc">رونوشت</label>
-                <input
-                  id="compose-cc"
-                  type="text"
-                  dir="ltr"
-                  value={draft.cc}
-                  onChange={(event) => update({ cc: event.target.value })}
-                  placeholder="cc@ustmb.ac.ir"
-                />
-              </div>
-            )}
+            <div className="m01-compose-row">
+              <label htmlFor="compose-cc">رونوشت (Cc)</label>
+              <input
+                id="compose-cc"
+                type="text"
+                dir="ltr"
+                value={draft.cc}
+                onChange={(event) => update({ cc: event.target.value })}
+                placeholder="افزودن گیرندهٔ رونوشت…"
+              />
+            </div>
 
             {showBcc ? (
               <div className="m01-compose-row">
-                <label htmlFor="compose-bcc">رونوشت مخفی</label>
+                <label htmlFor="compose-bcc">رونوشت مخفی (Bcc)</label>
                 <input
                   id="compose-bcc"
                   type="text"
@@ -271,15 +426,10 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
               </div>
             ) : (
               <div className="m01-compose-row m01-compose-row--link">
-                <label />
-                <div className="m01-compose-link-row">
-                  <button type="button" className="m01-compose-link-btn" onClick={() => setShowCc((value) => !value)}>
-                    {showCc ? "− حذف رونوشت" : "+ افزودن رونوشت"}
-                  </button>
-                  <button type="button" className="m01-compose-link-btn" onClick={() => setShowBcc(true)}>
-                    + افزودن رونوشت مخفی
-                  </button>
-                </div>
+                <span>رونوشت مخفی (Bcc)</span>
+                <button type="button" className="m01-compose-link-btn" onClick={() => setShowBcc(true)}>
+                  + افزودن رونوشت مخفی
+                </button>
               </div>
             )}
 
@@ -308,6 +458,21 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                   className={`m01-compose-flag ${option.className} ${draft.priority === option.value ? "is-on" : ""}`}
                   onClick={() => update({ priority: option.value })}
                   aria-pressed={draft.priority === option.value}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <span className="m01-compose-flags-sep" />
+            <div className="m01-compose-flags-group">
+              <span className="m01-compose-flags-label">نوع مکاتبه:</span>
+              {CATEGORY_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`m01-compose-flag ${draft.category === option.value ? "is-on" : ""}`}
+                  onClick={() => update({ category: option.value })}
+                  aria-pressed={draft.category === option.value}
                 >
                   {option.label}
                 </button>
@@ -373,6 +538,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
               ref={bodyRef}
               value={draft.body}
               onChange={(event) => update({ body: event.target.value })}
+              spellCheck={spellCheckEnabled}
               className="m01-compose-body"
               placeholder="متن نامه خود را اینجا بنویسید…"
               aria-label="متن نامه"
@@ -404,7 +570,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
             <button
               type="button"
               className="m01-compose-dropzone-btn"
-              onClick={() => setAttachments((prev) => [...prev, `فایل-${prev.length + 1}.pdf`])}
+              onClick={addMockAttachment}
             >
               <FileUp size={13} />
               <span>انتخاب فایل</span>
@@ -412,24 +578,50 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
           </div>
 
           <footer className="m01-compose-footer">
-            <span className="m01-compose-footer-status">
-              <span className="m01-compose-saved-dot" />
-              ذخیره خودکار فعال
-            </span>
+            <div className="m01-compose-footer-meta">
+              <button type="button" className="m01-compose-btn m01-compose-btn--cancel" onClick={onClose}>
+                <X size={14} />
+                <span>انصراف</span>
+              </button>
+              <span className="m01-compose-footer-status">
+                <span className="m01-compose-saved-dot" />
+                ذخیره‌نشده
+              </span>
+            </div>
             <div className="m01-compose-actions">
-              <div className="m01-compose-schedule">
-                <Clock3 size={13} />
-                <select
-                  value={draft.schedule}
-                  onChange={(event) => update({ schedule: event.target.value as ComposeDraft["schedule"] })}
-                  aria-label="زمان ارسال"
+              <div className="m01-compose-schedule m01-compose-menu-anchor">
+                <button
+                  type="button"
+                  className="m01-compose-schedule-trigger"
+                  onClick={() => setIsScheduleMenuOpen((open) => !open)}
+                  aria-label={`زمان ارسال: ${SCHEDULE_LABELS[draft.schedule]}`}
+                  aria-expanded={isScheduleMenuOpen}
+                  aria-haspopup="menu"
                 >
-                  {(Object.keys(SCHEDULE_LABELS) as ComposeDraft["schedule"][]).map((key) => (
-                    <option key={key} value={key}>
-                      {SCHEDULE_LABELS[key]}
-                    </option>
-                  ))}
-                </select>
+                  <Clock3 size={14} />
+                  <span>{SCHEDULE_LABELS[draft.schedule]}</span>
+                  <ChevronDown size={13} />
+                </button>
+                {isScheduleMenuOpen && (
+                  <div className="m01-compose-schedule-menu" role="menu" aria-label="انتخاب زمان ارسال">
+                    {(Object.keys(SCHEDULE_LABELS) as ComposeDraft["schedule"][]).map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={draft.schedule === key}
+                        className={draft.schedule === key ? "is-selected" : ""}
+                        onClick={() => {
+                          update({ schedule: key });
+                          setIsScheduleMenuOpen(false);
+                        }}
+                      >
+                        <span>{SCHEDULE_LABELS[key]}</span>
+                        {draft.schedule === key && <Check size={14} aria-hidden="true" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               {onPreview && (
                 <button type="button" className="m01-compose-btn" onClick={() => onPreview(draft)}>
@@ -437,19 +629,19 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                   <span>پیش‌نمایش</span>
                 </button>
               )}
-              {onDiscard && (
+              {onDiscard && request.mode === "draft" && (
                 <button type="button" className="m01-compose-btn m01-compose-btn--danger" onClick={() => onDiscard(draft.id)}>
                   <X size={14} />
                   <span>دور انداختن</span>
                 </button>
               )}
-              <button type="button" className="m01-compose-btn" onClick={() => onSaveDraft(draft)}>
+              <button type="button" className="m01-compose-btn" onClick={() => onSaveDraft(commitDraft())}>
                 <Save size={14} />
                 <span>ذخیره پیش‌نویس</span>
               </button>
               <button type="button" className="m01-compose-btn m01-compose-btn--primary" onClick={() => onSend(commitDraft())}>
                 <Send size={14} />
-                <span>ارسال نامه</span>
+                <span>{draft.schedule === "now" ? "ارسال نامه" : "ارسال زمان‌بندی‌شده"}</span>
               </button>
             </div>
           </footer>
