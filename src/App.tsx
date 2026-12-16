@@ -80,7 +80,7 @@ export function App() {
             {Array.from({ length: 8 }, (_, index) => (
               <span
                 key={index}
-                className="m01-click-spark-ray m01-click-spark-ray--blue"
+                className="m01-click-spark-ray m01-click-spark-ray--theme"
                 style={{ "--spark-angle": `${index * 45}deg` } as CSSProperties}
               />
             ))}
