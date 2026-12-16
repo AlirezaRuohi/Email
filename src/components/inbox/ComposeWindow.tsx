@@ -127,6 +127,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   );
 
   const wordCount = useMemo(() => draft.body.trim().split(/\s+/).filter(Boolean).length, [draft.body]);
+  const readMinutes = Math.max(1, Math.ceil(wordCount / 200));
 
   const addRecipient = () => {
     const token = recipientInput.trim().replace(/,+$/, "");
@@ -170,7 +171,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
           <header className="m01-compose-head">
             <div className="m01-compose-window-buttons">
               <button type="button" className="m01-compose-win-btn m01-compose-win-btn--close" onClick={onClose} aria-label="بستن">
-                <X size={13} />
+                <X size={14} />
               </button>
               <button
                 type="button"
@@ -180,65 +181,39 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
               >
                 ⛶
               </button>
-              <span className="m01-compose-saved-pill">
-                <span className="m01-compose-saved-dot" />
-                ذخیره خودکار: فعال
-              </span>
             </div>
             <div className="m01-compose-heading">
               <span className="m01-compose-heading-text">
                 <strong>مکاتبه جدید</strong>
                 <small>
-                  پیش‌نویس ذخیره نشده • {wordCount.toLocaleString("fa-IR")} کلمه • زمان تخمینی مطالعه:{" "}
-                  {Math.max(1, Math.ceil(wordCount / 200)).toLocaleString("fa-IR")} دقیقه
+                  {wordCount > 0
+                    ? `${wordCount.toLocaleString("fa-IR")} کلمه • حدود ${readMinutes.toLocaleString("fa-IR")} دقیقه مطالعه`
+                    : "پیش‌نویس تازه"}
                 </small>
               </span>
               <span className="m01-compose-heading-icon">✉</span>
             </div>
           </header>
 
-          <div className="m01-compose-toolbar">
-            <button type="button" className="m01-compose-pill m01-compose-pill--primary" onClick={() => onSend(commitDraft())}>
-              <Send size={12} />
-              <span>ارسال نامه</span>
-            </button>
-            <button type="button" className="m01-compose-pill m01-compose-pill--primary" onClick={() => onSaveDraft(draft)}>
-              <Save size={12} />
-              <span>ذخیره پیش‌نویس</span>
-            </button>
-            <button type="button" className="m01-compose-pill m01-compose-pill--accent" onClick={() => setAttachments((prev) => [...prev, `پیوست-${prev.length + 1}.pdf`])}>
-              <Paperclip size={12} />
-              <span>پیوست فایل</span>
-            </button>
-            <button
-              type="button"
-              className="m01-compose-pill"
-              onClick={() => onPreview?.(draft)}
-            >
-              <Eye size={12} />
-              <span>پیش‌نمایش</span>
-            </button>
-          </div>
-
           <div className="m01-compose-fields">
             <div className="m01-compose-row">
-              <label>فرستنده (From)</label>
+              <label>فرستنده</label>
               <div className="m01-compose-from">
                 <span className="m01-compose-from-avatar">مح</span>
-                <span className="m01-compose-from-name">محمد حسینی (فرستنده تک دانشگاهی)</span>
-                <span dir="ltr" className="m01-compose-from-address">&lt; m.hosseini@ustmb.ac.ir &gt;</span>
-                <ChevronDown size={12} />
+                <span className="m01-compose-from-name">محمد حسینی</span>
+                <span dir="ltr" className="m01-compose-from-address">m.hosseini@ustmb.ac.ir</span>
+                <ChevronDown size={14} className="m01-compose-from-caret" />
               </div>
             </div>
 
             <div className="m01-compose-row">
-              <label htmlFor="compose-to">گیرنده (To)</label>
-              <div className={`m01-compose-recipients ${recipients.length === 0 && !recipientInput ? "is-empty" : ""}`}>
+              <label htmlFor="compose-to">گیرنده</label>
+              <div className="m01-compose-recipients">
                 {recipients.map((address) => (
                   <span key={address} className="m01-compose-recipient-chip">
-                    {address}
+                    <span dir="ltr">{address}</span>
                     <button type="button" onClick={() => removeRecipient(address)} aria-label={`حذف گیرنده ${address}`}>
-                      <X size={10} />
+                      <X size={11} />
                     </button>
                   </span>
                 ))}
@@ -263,14 +238,14 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                     }
                   }}
                   onBlur={addRecipient}
-                  placeholder={recipients.length ? "گیرنده بعدی..." : "نشانی ایمیل گیرنده را وارد کنید (مثلاً: amini@ustmb.ac.ir)"}
+                  placeholder={recipients.length ? "گیرنده بعدی…" : "نشانی ایمیل گیرنده (مثلاً amini@ustmb.ac.ir)"}
                 />
               </div>
             </div>
 
             {showCc && (
               <div className="m01-compose-row">
-                <label htmlFor="compose-cc">رونوشت (Cc)</label>
+                <label htmlFor="compose-cc">رونوشت</label>
                 <input
                   id="compose-cc"
                   type="text"
@@ -284,7 +259,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
 
             {showBcc ? (
               <div className="m01-compose-row">
-                <label htmlFor="compose-bcc">مخفی (Bcc)</label>
+                <label htmlFor="compose-bcc">رونوشت مخفی</label>
                 <input
                   id="compose-bcc"
                   type="text"
@@ -299,25 +274,25 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                 <label />
                 <div className="m01-compose-link-row">
                   <button type="button" className="m01-compose-link-btn" onClick={() => setShowCc((value) => !value)}>
-                    {showCc ? "− حذف رونوشت (Cc)" : "+ افزودن رونوشت (Cc)"}
+                    {showCc ? "− حذف رونوشت" : "+ افزودن رونوشت"}
                   </button>
                   <button type="button" className="m01-compose-link-btn" onClick={() => setShowBcc(true)}>
-                    + افزودن رونوشت مخفی (Bcc)
+                    + افزودن رونوشت مخفی
                   </button>
                 </div>
               </div>
             )}
 
             <div className="m01-compose-row">
-              <label htmlFor="compose-subject">موضوع (Subject)</label>
+              <label htmlFor="compose-subject">موضوع</label>
               <div className="m01-compose-subject-wrap">
-                <Pencil size={12} className="m01-compose-subject-icon" />
+                <Pencil size={14} className="m01-compose-subject-icon" />
                 <input
                   id="compose-subject"
                   type="text"
                   value={draft.subject}
                   onChange={(event) => update({ subject: event.target.value })}
-                  placeholder="موضوع نامه را وارد کنید..."
+                  placeholder="موضوع نامه را وارد کنید…"
                 />
               </div>
             </div>
@@ -325,7 +300,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
 
           <div className="m01-compose-flags">
             <div className="m01-compose-flags-group">
-              <span className="m01-compose-flags-label">فوریت/اولویت:</span>
+              <span className="m01-compose-flags-label">اولویت:</span>
               {PRIORITY_OPTIONS.map((option) => (
                 <button
                   key={option.value}
@@ -338,6 +313,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                 </button>
               ))}
             </div>
+            <span className="m01-compose-flags-sep" />
             <div className="m01-compose-flags-group">
               <span className="m01-compose-flags-label">حساسیت:</span>
               {SENSITIVITY_OPTIONS.map((option) => (
@@ -352,6 +328,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                 </button>
               ))}
             </div>
+            <span className="m01-compose-flags-sep" />
             <div className="m01-compose-flags-group">
               <label className="m01-compose-check">
                 <input
@@ -359,7 +336,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                   checked={!!draft.requestReadReceipt}
                   onChange={(event) => update({ requestReadReceipt: event.target.checked })}
                 />
-                درخواست رسید خواندن خودکار
+                رسید خواندن
               </label>
               <label className="m01-compose-check">
                 <input
@@ -367,7 +344,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                   checked={!!draft.requestDeliveryReceipt}
                   onChange={(event) => update({ requestDeliveryReceipt: event.target.checked })}
                 />
-                درخواست رسید تحویل خودکار
+                رسید تحویل
               </label>
             </div>
           </div>
@@ -377,52 +354,50 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
               <span className="m01-compose-editor-font">Vazirmatn</span>
               <span className="m01-compose-editor-size">14pt</span>
               <span className="m01-compose-editor-sep" />
-              <button type="button" tabIndex={-1}><Bold size={12} /></button>
-              <button type="button" tabIndex={-1}><Italic size={12} /></button>
-              <button type="button" tabIndex={-1}><Underline size={12} /></button>
-              <button type="button" tabIndex={-1}><Strikethrough size={12} /></button>
+              <button type="button" tabIndex={-1}><Bold size={14} /></button>
+              <button type="button" tabIndex={-1}><Italic size={14} /></button>
+              <button type="button" tabIndex={-1}><Underline size={14} /></button>
+              <button type="button" tabIndex={-1}><Strikethrough size={14} /></button>
               <span className="m01-compose-editor-sep" />
-              <button type="button" tabIndex={-1}><AlignRight size={12} /></button>
-              <button type="button" tabIndex={-1}><AlignCenter size={12} /></button>
-              <button type="button" tabIndex={-1}><AlignLeft size={12} /></button>
+              <button type="button" tabIndex={-1}><AlignRight size={14} /></button>
+              <button type="button" tabIndex={-1}><AlignCenter size={14} /></button>
+              <button type="button" tabIndex={-1}><AlignLeft size={14} /></button>
               <span className="m01-compose-editor-sep" />
-              <button type="button" tabIndex={-1}><List size={12} /></button>
-              <button type="button" tabIndex={-1}><ListOrdered size={12} /></button>
-              <button type="button" tabIndex={-1}><Link2 size={12} /></button>
-              <button type="button" tabIndex={-1}><Table size={12} /></button>
-              <button type="button" tabIndex={-1}><Code size={12} /></button>
+              <button type="button" tabIndex={-1}><List size={14} /></button>
+              <button type="button" tabIndex={-1}><ListOrdered size={14} /></button>
+              <button type="button" tabIndex={-1}><Link2 size={14} /></button>
+              <button type="button" tabIndex={-1}><Table size={14} /></button>
+              <button type="button" tabIndex={-1}><Code size={14} /></button>
             </div>
             <textarea
               ref={bodyRef}
               value={draft.body}
               onChange={(event) => update({ body: event.target.value })}
               className="m01-compose-body"
-              placeholder="متن نامه خود را اینجا بنویسید..."
+              placeholder="متن نامه خود را اینجا بنویسید…"
               aria-label="متن نامه"
             />
             <div className="m01-compose-counter">
-              <span>✓ ذخیره خودکار: فعال</span>
-              <span>
-                {wordCount.toLocaleString("fa-IR")} کلمه • {draft.body.length.toLocaleString("fa-IR")} کاراکتر
-              </span>
+              <span>{wordCount.toLocaleString("fa-IR")} کلمه</span>
+              <span>{draft.body.length.toLocaleString("fa-IR")} کاراکتر</span>
             </div>
           </div>
 
           <div className="m01-compose-dropzone">
-            <span className="m01-compose-dropzone-title">پیوست‌ها و مدارک</span>
+            <span className="m01-compose-dropzone-title">پیوست‌ها</span>
             <span className="m01-compose-dropzone-hint">
-              کشیدن و رها کردن فایل در این کادر — فرمت‌های مجاز: PDF، DOCX، XLSX، JPG، PNG (حداکثر ۲۵ مگابایت)
+              فایل را اینجا رها کنید — PDF، DOCX، XLSX، JPG، PNG (حداکثر ۲۵MB)
             </span>
             {attachments.map((name) => (
               <span key={name} className="m01-compose-attachment-chip">
-                <Paperclip size={11} />
-                {name}
+                <Paperclip size={12} />
+                <span dir="ltr">{name}</span>
                 <button
                   type="button"
                   onClick={() => setAttachments((prev) => prev.filter((item) => item !== name))}
                   aria-label={`حذف پیوست ${name}`}
                 >
-                  <X size={10} />
+                  <X size={11} />
                 </button>
               </span>
             ))}
@@ -431,7 +406,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
               className="m01-compose-dropzone-btn"
               onClick={() => setAttachments((prev) => [...prev, `فایل-${prev.length + 1}.pdf`])}
             >
-              <FileUp size={12} />
+              <FileUp size={13} />
               <span>انتخاب فایل</span>
             </button>
           </div>
@@ -439,11 +414,11 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
           <footer className="m01-compose-footer">
             <span className="m01-compose-footer-status">
               <span className="m01-compose-saved-dot" />
-              ذخیره خودکار: فعال • زمان ارسال: {SCHEDULE_LABELS[draft.schedule]}
+              ذخیره خودکار فعال
             </span>
             <div className="m01-compose-actions">
               <div className="m01-compose-schedule">
-                <Clock3 size={12} />
+                <Clock3 size={13} />
                 <select
                   value={draft.schedule}
                   onChange={(event) => update({ schedule: event.target.value as ComposeDraft["schedule"] })}
@@ -456,18 +431,24 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                   ))}
                 </select>
               </div>
+              {onPreview && (
+                <button type="button" className="m01-compose-btn" onClick={() => onPreview(draft)}>
+                  <Eye size={14} />
+                  <span>پیش‌نمایش</span>
+                </button>
+              )}
               {onDiscard && (
                 <button type="button" className="m01-compose-btn m01-compose-btn--danger" onClick={() => onDiscard(draft.id)}>
-                  <X size={13} />
+                  <X size={14} />
                   <span>دور انداختن</span>
                 </button>
               )}
               <button type="button" className="m01-compose-btn" onClick={() => onSaveDraft(draft)}>
-                <Save size={13} />
+                <Save size={14} />
                 <span>ذخیره پیش‌نویس</span>
               </button>
               <button type="button" className="m01-compose-btn m01-compose-btn--primary" onClick={() => onSend(commitDraft())}>
-                <Send size={13} />
+                <Send size={14} />
                 <span>ارسال نامه</span>
               </button>
             </div>
