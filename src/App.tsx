@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent } from "react";
 import { TelegraphLogin } from "./components/auth/TelegraphLogin";
 import { InboxM01Page } from "./components/inbox/InboxM01Page";
+import { mountOverlayScrollbars } from "./utils/overlayScrollbars";
 
 type BackgroundSpark = { id: number; x: number; y: number };
 
@@ -20,6 +21,8 @@ export function App() {
       timersRef.current.clear();
     };
   }, []);
+
+  useEffect(() => mountOverlayScrollbars(), []);
 
   const handleGlobalBackgroundClick = (event: MouseEvent<HTMLDivElement>) => {
     const target = event.target;

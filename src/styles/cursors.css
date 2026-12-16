@@ -48,12 +48,11 @@
 
 html,
 body,
-#root,
-#root * {
+body * {
   cursor: var(--cursor-default) !important;
 }
 
-#root :is(
+body :is(
   button:enabled,
   a[href],
   area[href],
@@ -72,7 +71,7 @@ body,
   [role="menuitem"],
   [role="option"]
 ):not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]):not([data-loading="true"]):not(:where(.m01-cards-stack--dragging *)),
-#root :is(
+body :is(
   button:enabled,
   a[href],
   area[href],
@@ -94,13 +93,13 @@ body,
   cursor: var(--cursor-pointer) !important;
 }
 
-#root :is(
+body :is(
   input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   textarea,
   [contenteditable="true"],
   [role="textbox"]
 ):not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]):not([data-loading="true"]):not(:where(.m01-cards-stack--dragging *)),
-#root :is(
+body :is(
   input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   textarea,
   [contenteditable="true"],
@@ -109,17 +108,17 @@ body,
   cursor: var(--cursor-text) !important;
 }
 
-#root .m01-letter-grid-box--reading,
-#root .m01-letter-grid-box--reading * {
+body .m01-letter-grid-box--reading,
+body .m01-letter-grid-box--reading * {
   cursor: var(--cursor-read) !important;
 }
 
-#root [draggable="true"],
-#root [draggable="true"] * {
+body [draggable="true"],
+body [draggable="true"] * {
   cursor: var(--cursor-grab) !important;
 }
 
-#root :is(
+body :is(
   button:enabled,
   a[href],
   [role="button"],
@@ -128,7 +127,7 @@ body,
   [role="menuitem"],
   [role="option"]
 ):active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]):not([data-loading="true"]),
-#root :is(
+body :is(
   button:enabled,
   a[href],
   input[type="button"]:enabled,
@@ -147,21 +146,21 @@ body,
   cursor: var(--cursor-click) !important;
 }
 
-#root [draggable="true"]:active,
-#root [draggable="true"]:active *,
-#root .m01-msg-card--dragging,
-#root .m01-msg-card--dragging *,
-#root .m01-cards-stack--dragging,
-#root .m01-cards-stack--dragging * {
+body [draggable="true"]:active,
+body [draggable="true"]:active *,
+body .m01-msg-card--dragging,
+body .m01-msg-card--dragging *,
+body .m01-cards-stack--dragging,
+body .m01-cards-stack--dragging * {
   cursor: var(--cursor-grabbing) !important;
 }
 
-#root :is(:disabled, [aria-disabled="true"]),
-#root :is(:disabled, [aria-disabled="true"]) * {
+body :is(:disabled, [aria-disabled="true"]),
+body :is(:disabled, [aria-disabled="true"]) * {
   cursor: var(--cursor-not-allowed) !important;
 }
 
-#root :is([aria-busy="true"], [data-loading="true"]),
-#root :is([aria-busy="true"], [data-loading="true"]) * {
+body :is([aria-busy="true"], [data-loading="true"]),
+body :is([aria-busy="true"], [data-loading="true"]) * {
   cursor: var(--cursor-wait) !important;
 }

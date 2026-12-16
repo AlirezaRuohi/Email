@@ -5943,3 +5943,46 @@
 .m01-logout-dialog-confirm:hover {
   background: #B91C1C;
 }
+
+html.m01-overlay-scroll * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html.m01-overlay-scroll *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.m01-osb-thumb {
+  position: fixed;
+  z-index: 1600;
+  border-radius: 999px;
+  background: #FFD400;
+  border: 1.5px solid #111111;
+  box-shadow: 0 0 0 2px rgba(250, 248, 242, 0.85);
+  cursor: var(--cursor-grab);
+  opacity: 0.55;
+  pointer-events: auto;
+  transition: opacity 160ms ease;
+}
+
+.m01-osb-thumb.is-active,
+.m01-osb-thumb.is-dragging,
+.m01-osb-thumb:hover {
+  opacity: 1;
+}
+
+.m01-osb-thumb:hover,
+.m01-osb-thumb.is-dragging {
+  cursor: var(--cursor-grabbing);
+  background: #FFE033;
+}
+
+body:has(.utl-night) .m01-osb-thumb,
+.utl-night .m01-osb-thumb {
+  background: #FFD629;
+  border-color: #07080B;
+  box-shadow: 0 0 0 2px rgba(10, 12, 18, 0.75);
+}
