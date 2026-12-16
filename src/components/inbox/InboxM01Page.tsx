@@ -9,6 +9,7 @@ import { MessageReader } from "./MessageReader";
 import { TemplateGallery } from "./TemplateGallery";
 import { ComposeWindow } from "./ComposeWindow";
 import type { ComposeDraft, ComposeRequest } from "./ComposeWindow";
+import { formatScheduledDateTime } from "./composeSchedule";
 import {
   FAVORITE_CONTACTS,
   INITIAL_MESSAGES,
@@ -52,11 +53,13 @@ const buildMessageFromDraft = (draft: ComposeDraft, folder: MailFolder): MailMes
     .map((address) => address.trim())
     .filter(Boolean);
   const scheduledLabel =
-    draft.schedule === "end-of-day"
-      ? "امروز انتهای وقت اداری"
-      : draft.schedule === "next-week"
-        ? "شنبه هفته آینده ۰۸:۰۰"
-        : undefined;
+    draft.schedule === "custom" && draft.scheduledAt
+      ? formatScheduledDateTime(draft.scheduledAt)
+      : draft.schedule === "end-of-day"
+        ? "امروز انتهای وقت اداری"
+        : draft.schedule === "next-week"
+          ? "شنبه هفته آینده ۰۸:۰۰"
+          : undefined;
   return {
     id: `local-${localMessageSeq}`,
     senderName: "محمد حسینی",

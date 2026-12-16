@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  X, Send, Save, Paperclip, Eye, Clock3, ChevronDown, Pencil,
+  X, Send, Save, Paperclip, Eye, ChevronDown, Pencil,
   Bold, Italic, Underline, Strikethrough, List, ListOrdered,
   Link2, Table, Code, AlignRight, AlignCenter, AlignLeft, FileUp,
   Plus, SpellCheck, Settings2, LockKeyhole, Users, FileText, Mail,
-  Check,
 } from "lucide-react";
 import { FAVORITE_CONTACTS } from "../../data/mockMessages";
 import type { MailTemplate } from "../../types/mail";
+import { ComposeSchedulePicker } from "./ComposeSchedulePicker";
+import { isValidScheduledAt, type ComposeSchedule } from "./composeSchedule";
 
 type CorrespondenceCategory = "educational" | "research" | "admin";
 
@@ -20,7 +21,8 @@ export interface ComposeDraft {
   subject: string;
   body: string;
   isHighPriority: boolean;
-  schedule: "now" | "end-of-day" | "next-week";
+  schedule: ComposeSchedule;
+  scheduledAt?: string;
   priority?: "normal" | "important" | "urgent" | "critical";
   category?: CorrespondenceCategory;
   sensitivity?: "normal" | "internal" | "confidential";
@@ -48,12 +50,6 @@ interface ComposeWindowProps {
   templates: MailTemplate[];
 }
 
-const SCHEDULE_LABELS: Record<ComposeDraft["schedule"], string> = {
-  now: "ارسال فوری",
-  "end-of-day": "انتهای وقت اداری امروز",
-  "next-week": "شنبه هفته آینده ۰۸:۰۰",
-};
-
 const PRIORITY_OPTIONS: { value: NonNullable<ComposeDraft["priority"]>; label: string; className: string }[] = [
   { value: "critical", label: "حیاتی", className: "is-critical" },
   { value: "urgent", label: "فوری", className: "is-urgent" },
@@ -75,8 +71,14 @@ const CATEGORY_OPTIONS: { value: CorrespondenceCategory; label: string }[] = [
 
 const buildInitialDraft = (request: ComposeRequest): ComposeDraft => {
   if (request.mode === "draft" && request.draft) {
+    const hasValidScheduledAt = isValidScheduledAt(request.draft.scheduledAt);
     return {
       ...request.draft,
+      schedule:
+        request.draft.schedule === "custom" && !hasValidScheduledAt
+          ? "now"
+          : request.draft.schedule,
+      scheduledAt: hasValidScheduledAt ? request.draft.scheduledAt : undefined,
       category: request.draft.category ?? "admin",
     };
   }
@@ -121,11 +123,11 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   const [draft, setDraft] = useState<ComposeDraft>(() => buildInitialDraft(request));
   const [showBcc, setShowBcc] = useState(!!request.draft?.bcc);
   const [quickMenu, setQuickMenu] = useState<"contacts" | "templates" | null>(null);
-  const [isScheduleMenuOpen, setIsScheduleMenuOpen] = useState(false);
   const [spellCheckEnabled, setSpellCheckEnabled] = useState(true);
   const [recipientInput, setRecipientInput] = useState("");
   const [attachments, setAttachments] = useState<string[]>([]);
   const [isMaximized, setIsMaximized] = useState(false);
+  const [isSchedulePickerOpen, setIsSchedulePickerOpen] = useState(false);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const recipientInputRef = useRef<HTMLInputElement>(null);
 
@@ -209,7 +211,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="مکاتبه جدید"
-          className={`m01-compose-panel ${isMaximized ? "is-maximized" : ""}`}
+          className={`m01-compose-panel ${isMaximized ? "is-maximized" : ""} ${isSchedulePickerOpen ? "is-schedule-picker-open" : ""}`}
           initial={{ opacity: 0, y: 18, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 12, scale: 0.98 }}
@@ -589,40 +591,12 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
               </span>
             </div>
             <div className="m01-compose-actions">
-              <div className="m01-compose-schedule m01-compose-menu-anchor">
-                <button
-                  type="button"
-                  className="m01-compose-schedule-trigger"
-                  onClick={() => setIsScheduleMenuOpen((open) => !open)}
-                  aria-label={`زمان ارسال: ${SCHEDULE_LABELS[draft.schedule]}`}
-                  aria-expanded={isScheduleMenuOpen}
-                  aria-haspopup="menu"
-                >
-                  <Clock3 size={14} />
-                  <span>{SCHEDULE_LABELS[draft.schedule]}</span>
-                  <ChevronDown size={13} />
-                </button>
-                {isScheduleMenuOpen && (
-                  <div className="m01-compose-schedule-menu" role="menu" aria-label="انتخاب زمان ارسال">
-                    {(Object.keys(SCHEDULE_LABELS) as ComposeDraft["schedule"][]).map((key) => (
-                      <button
-                        key={key}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={draft.schedule === key}
-                        className={draft.schedule === key ? "is-selected" : ""}
-                        onClick={() => {
-                          update({ schedule: key });
-                          setIsScheduleMenuOpen(false);
-                        }}
-                      >
-                        <span>{SCHEDULE_LABELS[key]}</span>
-                        {draft.schedule === key && <Check size={14} aria-hidden="true" />}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <ComposeSchedulePicker
+                schedule={draft.schedule}
+                scheduledAt={draft.scheduledAt}
+                onChange={update}
+                onOpenChange={setIsSchedulePickerOpen}
+              />
               {onPreview && (
                 <button type="button" className="m01-compose-btn" onClick={() => onPreview(draft)}>
                   <Eye size={14} />
