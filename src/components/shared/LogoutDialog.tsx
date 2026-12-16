@@ -147,19 +147,22 @@ export const LogoutDialog: React.FC<LogoutDialogProps> = ({
                 onPointerMove={handleMagnetMove}
                 onPointerLeave={resetMagnet}
               >
-                <motion.button
-                  ref={cancelRef}
-                  type="button"
-                  className="m01-logout-dialog-cancel"
+                <motion.div
+                  className="m01-magnetic-inner"
                   style={{ x: magnetSpringX, y: magnetSpringY }}
-                  whileTap={reduceMotion ? undefined : { scale: 0.95 }}
-                  onClick={() => {
-                    playActivitySound("section-close", isMuted);
-                    onCancel();
-                  }}
                 >
-                  انصراف
-                </motion.button>
+                  <button
+                    ref={cancelRef}
+                    type="button"
+                    className="m01-logout-dialog-cancel"
+                    onClick={() => {
+                      playActivitySound("section-close", isMuted);
+                      onCancel();
+                    }}
+                  >
+                    انصراف
+                  </button>
+                </motion.div>
               </motion.div>
               <button
                 type="button"

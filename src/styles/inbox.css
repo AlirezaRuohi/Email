@@ -5922,3 +5922,24 @@
 .m01-magnetic button {
   width: 100%;
 }
+
+.m01-magnetic-inner {
+  display: flex;
+  width: 100%;
+}
+
+.m01-magnetic-inner button {
+  width: 100%;
+}
+
+.m01-logout-dialog-actions button:hover {
+  filter: none;
+}
+
+.m01-logout-dialog-cancel:hover {
+  background: var(--bg-subtle);
+}
+
+.m01-logout-dialog-confirm:hover {
+  background: #B91C1C;
+}
