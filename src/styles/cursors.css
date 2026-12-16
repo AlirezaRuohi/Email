@@ -46,9 +46,9 @@
     ) 16 16, wait;
 }
 
-html,
-body,
-body * {
+*,
+*::before,
+*::after {
   cursor: var(--cursor-default) !important;
 }
 
