@@ -86,9 +86,9 @@ input {
   will-change: transform, opacity;
 }
 
-.m01-click-spark-ray--blue {
-  background: #5B76E8;
-  box-shadow: 0 0 5px rgba(91, 118, 232, 0.38);
+.m01-click-spark-ray--theme {
+  background: #FFD400;
+  box-shadow: 0 0 5px rgba(255, 212, 0, 0.48);
 }
 
 .m01-click-spark-core {
@@ -98,8 +98,8 @@ input {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #5B76E8;
-  box-shadow: 0 0 0 2px rgba(91, 118, 232, 0.16);
+  background: #FFD400;
+  box-shadow: 0 0 0 2px rgba(255, 212, 0, 0.22);
   animation: m01-click-spark-core 650ms ease-out forwards;
 }
 
@@ -121,9 +121,14 @@ input {
   100% { opacity: 0; transform: scale(0.2); }
 }
 
-.utl-night .m01-click-spark-ray--blue {
+.utl-night .m01-click-spark-ray--theme {
   background: #8295FF;
   box-shadow: 0 0 7px rgba(130, 149, 255, 0.5);
+}
+
+.utl-night .m01-click-spark-core {
+  background: #8295FF;
+  box-shadow: 0 0 0 2px rgba(130, 149, 255, 0.24);
 }
 
 @media (prefers-reduced-motion: reduce) {
