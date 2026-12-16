@@ -41,9 +41,7 @@ import {
   charToMorseSequence,
   containsPersianScript,
   formatTextAsMorseTape,
-  generateDecoyMorseSequence,
   isActualCharacterTyped,
-  isAutocompleteLikeChange,
   stripPersianScript,
 } from "../../data/morse";
 import { useTelegraphAudio } from "../../hooks/useTelegraphAudio";
@@ -106,7 +104,6 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
   const [rememberMe, setRememberMe] = useState(false);
   const [showResetInfo, setShowResetInfo] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
-  const [autofillMode, setAutofillMode] = useState(false);
 
   const [isDesktopLayout, setIsDesktopLayout] = useState<boolean>(() =>
     typeof window !== "undefined" ? window.innerWidth >= 1024 : true,
@@ -165,9 +162,6 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
   const showPasswordRef = useRef<boolean>(false);
   showPasswordRef.current = showPassword;
 
-  const autofillModeRef = useRef<boolean>(false);
-  autofillModeRef.current = autofillMode;
-
   const isDesktopRef = useRef<boolean>(isDesktopLayout);
   isDesktopRef.current = isDesktopLayout;
 
@@ -175,9 +169,6 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
   const inspectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fieldAlertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inspectorCharTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-  const autofillResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
   const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -273,8 +264,6 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
       if (fieldAlertTimerRef.current) clearTimeout(fieldAlertTimerRef.current);
       if (inspectorCharTimerRef.current)
         clearTimeout(inspectorCharTimerRef.current);
-      if (autofillResetTimerRef.current)
-        clearTimeout(autofillResetTimerRef.current);
       if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
       authAbortControllerRef.current?.abort();
     };
@@ -299,15 +288,6 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
   const morseTapeInfo = useMemo(() => {
     if (!activeField)
       return { mode: "template" as const, text: MORSE_TEMPLATE };
-    if (autofillMode) {
-      const currentVal = activeField === "password" ? password : email;
-      if (!currentVal)
-        return { mode: "template" as const, text: MORSE_TEMPLATE };
-      return {
-        mode: "decoy" as const,
-        text: formatTextAsMorseTape(currentVal, { decoy: true }),
-      };
-    }
     if (activeField === "password") {
       if (!password) return { mode: "template" as const, text: MORSE_TEMPLATE };
       if (showPassword) {
@@ -328,7 +308,7 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
       };
     }
     return { mode: "template" as const, text: MORSE_TEMPLATE };
-  }, [email, password, activeField, showPassword, autofillMode]);
+  }, [email, password, activeField, showPassword]);
 
   const inspectorSpriteSrc = useMemo(() => {
     // تا قبل از رسیدن درخواست، بازرس در تصویر اولیه باقی می‌ماند.
@@ -576,29 +556,6 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
     [processMorseQueue],
   );
 
-  const enqueueDecoyAutofillMorse = useCallback(
-    (field: "email" | "password", seedText: string) => {
-      if (isSubmittingRef.current) return;
-      setAutofillMode(true);
-      autofillModeRef.current = true;
-      setInspectorFlashChar(null);
-      if (autofillResetTimerRef.current)
-        clearTimeout(autofillResetTimerRef.current);
-
-      const decoySeq = generateDecoyMorseSequence(
-        seedText.length * 13 + (field === "password" ? 29 : 7),
-      );
-      morseQueueRef.current.push(...decoySeq.map((type) => ({ type, field })));
-      processMorseQueue();
-
-      autofillResetTimerRef.current = setTimeout(() => {
-        setAutofillMode(false);
-        autofillModeRef.current = false;
-      }, 1400);
-    },
-    [processMorseQueue],
-  );
-
   const handlePulseComplete = useCallback(
     (completedPulse: MorsePulse) => {
       if (processedPulsesRef.current.has(completedPulse.id)) return;
@@ -609,11 +566,7 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
       // انیمیشن کاراکترهای عادی پس از فشردن ورود نباید ادامه پیدا کند.
       if (isSubmittingRef.current && !completedPulse.authStatus && !completedPulse.isAuthRequest) return;
 
-      if (
-        !autofillModeRef.current &&
-        completedPulse.decodedChar &&
-        completedPulse.field
-      ) {
+      if (completedPulse.decodedChar && completedPulse.field) {
         setInspectorFlashChar({
           id: completedPulse.id,
           char: completedPulse.decodedChar,
@@ -788,7 +741,6 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
             isTapping={isTapping}
             inspectorSpriteSrc={inspectorSpriteSrc}
             inspectorFlashChar={inspectorFlashChar}
-            autofillMode={autofillMode}
             showPassword={showPassword}
           />
         )}
@@ -963,11 +915,6 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
                       else if (sanitizedValue.trim().length > 0)
                         clearFieldAlertFor("email");
 
-                      const isAutofill = isAutocompleteLikeChange(
-                        e,
-                        email,
-                        sanitizedValue,
-                      );
                       const typed = isActualCharacterTyped(
                         e,
                         email,
@@ -980,9 +927,7 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
                       if (buttonOutcome) setButtonOutcome(null);
                       if (isSubmitting) cancelPendingVerification();
 
-                      if (isAutofill) {
-                        enqueueDecoyAutofillMorse("email", sanitizedValue);
-                      } else if (typed && lastChar) {
+                      if (typed && lastChar) {
                         enqueueTypedCharacter(
                           lastChar,
                           "email",
@@ -1073,11 +1018,6 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
                       else if (sanitizedValue.trim().length > 0)
                         clearFieldAlertFor("password");
 
-                      const isAutofill = isAutocompleteLikeChange(
-                        e,
-                        password,
-                        sanitizedValue,
-                      );
                       const typed = isActualCharacterTyped(
                         e,
                         password,
@@ -1090,9 +1030,7 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
                       if (buttonOutcome) setButtonOutcome(null);
                       if (isSubmitting) cancelPendingVerification();
 
-                      if (isAutofill) {
-                        enqueueDecoyAutofillMorse("password", sanitizedValue);
-                      } else if (typed && lastChar) {
+                      if (typed && lastChar) {
                         enqueueTypedCharacter(
                           lastChar,
                           "password",

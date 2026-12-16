@@ -92,28 +92,10 @@ export const charToMorseSequence = (
   return shifted;
 };
 
-export const generateDecoyMorseSequence = (seed: number): ("dot" | "dash")[] => {
-  const length = 3 + (Math.abs(seed) % 3);
-  const seq: ("dot" | "dash")[] = [];
-  for (let i = 0; i < length; i++) {
-    const isDash = (seed * 7 + i * 13) % 3 === 0;
-    seq.push(isDash ? "dash" : "dot");
-  }
-  return seq;
-};
-
 export const formatTextAsMorseTape = (
   text: string,
-  options?: { scramble?: boolean; decoy?: boolean }
+  options?: { scramble?: boolean }
 ): string => {
-  if (options?.decoy) {
-    const groups = Array.from({ length: 4 }, (_, idx) => {
-      const seq = generateDecoyMorseSequence(text.length * 11 + idx * 5);
-      return seq.map((p) => (p === "dash" ? "—" : "•")).join("");
-    });
-    return groups.join("  ");
-  }
-
   const tokens = text.split("").map((ch, idx) => {
     const seq = charToMorseSequence(ch, {
       scramble: options?.scramble,
@@ -142,21 +124,4 @@ export const isActualCharacterTyped = (
   }
 
   return sanitizedNextValue.length > previousValue.length;
-};
-
-export const isAutocompleteLikeChange = (
-  e: React.ChangeEvent<HTMLInputElement>,
-  previousValue: string,
-  sanitizedNextValue: string
-): boolean => {
-  if (sanitizedNextValue.length <= previousValue.length) return false;
-  const nativeEvent = e.nativeEvent as InputEvent;
-  const inputType = nativeEvent?.inputType;
-
-  if (inputType === "insertReplacementText" || inputType === "insertFromPaste") {
-    return true;
-  }
-
-  const delta = sanitizedNextValue.length - previousValue.length;
-  return delta > 1 && (!inputType || inputType === "insertText");
 };

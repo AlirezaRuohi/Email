@@ -211,7 +211,6 @@ interface TelegraphStageProps {
   isTapping: boolean;
   inspectorSpriteSrc: string;
   inspectorFlashChar: ReceivedCharFlash | null;
-  autofillMode: boolean;
   showPassword: boolean;
 }
 
@@ -230,7 +229,6 @@ export const TelegraphStage: React.FC<TelegraphStageProps> = ({
   isTapping,
   inspectorSpriteSrc,
   inspectorFlashChar,
-  autofillMode,
   showPassword,
 }) => {
   return (
@@ -401,7 +399,6 @@ export const TelegraphStage: React.FC<TelegraphStageProps> = ({
 
             <AnimatePresence mode="popLayout">
               {inspectorFlashChar &&
-                !autofillMode &&
                 (inspectorFlashChar.field !== "password" || showPassword) && (
                   <motion.div
                     key={inspectorFlashChar.id}
