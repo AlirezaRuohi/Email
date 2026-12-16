@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { playActivitySound } from "../../utils/soundEffects";
 import {
   X, Send, Save, Paperclip, Eye, ChevronDown, Pencil,
   Bold, Italic, Underline, Strikethrough, List, ListOrdered,
@@ -50,6 +51,7 @@ interface ComposeWindowProps {
   templates: MailTemplate[];
   /** Viewport center of the trigger button; the panel grows out of this exact spot. */
   origin?: { x: number; y: number } | null;
+  isMuted?: boolean;
 }
 
 const PRIORITY_OPTIONS: { value: NonNullable<ComposeDraft["priority"]>; label: string; className: string }[] = [
@@ -122,7 +124,10 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   onPreview,
   templates,
   origin,
+  isMuted = false,
 }) => {
+  const sound = (activity: Parameters<typeof playActivitySound>[0]) =>
+    playActivitySound(activity, isMuted);
   const reduceMotion = useReducedMotion();
   const panelRef = useRef<HTMLElement>(null);
   const [originPoint, setOriginPoint] = useState<{ x: number; y: number } | null>(null);
@@ -155,14 +160,17 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        playActivitySound("section-close", isMuted);
+        onClose();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [onClose]);
+  }, [onClose, isMuted]);
 
   const update = (patch: Partial<ComposeDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
 
@@ -190,6 +198,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   };
 
   const addContactRecipient = (email: string) => {
+    sound("select-card");
     const pendingRecipient = recipientInput.trim().replace(/[,;]+$/, "");
     const nextRecipients = [...recipients];
     if (pendingRecipient && !nextRecipients.includes(pendingRecipient)) {
@@ -203,10 +212,12 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   };
 
   const removeRecipient = (address: string) => {
+    sound("star-off");
     update({ to: recipients.filter((item) => item !== address).join(", ") });
   };
 
   const addMockAttachment = () => {
+    sound("download-file");
     setAttachments((prev) => [...prev, `فایل-${prev.length + 1}.pdf`]);
   };
 
@@ -224,7 +235,10 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2, ease: "easeOut" }}
         onMouseDown={(event) => {
-          if (event.target === event.currentTarget) onClose();
+          if (event.target === event.currentTarget) {
+            playActivitySound("section-close", isMuted);
+            onClose();
+          }
         }}
       >
         <motion.section
@@ -247,13 +261,16 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
 
           <header className="m01-compose-head">
             <div className="m01-compose-window-buttons">
-              <button type="button" className="m01-compose-win-btn m01-compose-win-btn--close" onClick={onClose} aria-label="بستن">
+              <button type="button" className="m01-compose-win-btn m01-compose-win-btn--close" onClick={() => { sound("section-close"); onClose(); }} aria-label="بستن">
                 <X size={14} />
               </button>
               <button
                 type="button"
                 className="m01-compose-win-btn"
-                onClick={() => setIsMaximized((value) => !value)}
+                onClick={() => {
+                sound("select-card");
+                setIsMaximized((value) => !value);
+              }}
                 aria-label={isMaximized ? "بازگرداندن اندازه" : "تمام‌صفحه"}
               >
                 ⛶
@@ -287,7 +304,10 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
             <button
               type="button"
               className={`m01-compose-command ${spellCheckEnabled ? "is-active" : ""}`}
-              onClick={() => setSpellCheckEnabled((enabled) => !enabled)}
+              onClick={() => {
+                sound("tab-switch");
+                setSpellCheckEnabled((enabled) => !enabled);
+              }}
               aria-pressed={spellCheckEnabled}
               title="تغییر بررسی املایی متن"
             >
@@ -298,7 +318,11 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
               <button
                 type="button"
                 className={`m01-compose-command ${quickMenu === "templates" ? "is-active" : ""}`}
-                onClick={() => setQuickMenu((menu) => menu === "templates" ? null : "templates")}
+                onClick={() => {
+                  const open = quickMenu === "templates";
+                  sound(open ? "section-close" : "section-open");
+                  setQuickMenu(open ? null : "templates");
+                }}
                 aria-expanded={quickMenu === "templates"}
                 aria-haspopup="menu"
               >
@@ -316,6 +340,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                         const category = CATEGORY_OPTIONS.find(
                           (option) => option.label === template.categoryLabel,
                         )?.value ?? "admin";
+                        sound("select-card");
                         update({
                           subject: template.subject,
                           body: template.body,
@@ -335,7 +360,11 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
               <button
                 type="button"
                 className={`m01-compose-command ${quickMenu === "contacts" ? "is-active" : ""}`}
-                onClick={() => setQuickMenu((menu) => menu === "contacts" ? null : "contacts")}
+                onClick={() => {
+                  const open = quickMenu === "contacts";
+                  sound(open ? "section-close" : "section-open");
+                  setQuickMenu(open ? null : "contacts");
+                }}
                 aria-expanded={quickMenu === "contacts"}
                 aria-haspopup="menu"
               >
@@ -363,11 +392,11 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
               <span>پیوست فایل</span>
             </button>
             <span className="m01-compose-commandbar-spacer" />
-            <button type="button" className="m01-compose-command" onClick={() => onSaveDraft(commitDraft())}>
+            <button type="button" className="m01-compose-command" onClick={() => { sound("download-file"); onSaveDraft(commitDraft()); }}>
               <Save size={14} />
               <span>ذخیره پیش‌نویس</span>
             </button>
-            <button type="button" className="m01-compose-command m01-compose-command--primary" onClick={() => onSend(commitDraft())}>
+            <button type="button" className="m01-compose-command m01-compose-command--primary" onClick={() => { sound("send-mail"); onSend(commitDraft()); }}>
               <Send size={14} />
               <span>{draft.schedule === "now" ? "ارسال مکاتبه" : "ارسال زمان‌بندی‌شده"}</span>
             </button>
@@ -421,7 +450,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                     placeholder={recipients.length ? "گیرنده بعدی…" : "نام، آدرس ایمیل یا گروه را وارد کنید…"}
                   />
                 </div>
-                <button type="button" className="m01-compose-add-recipient" onClick={handleAddRecipient}>
+                <button type="button" className="m01-compose-add-recipient" onClick={() => { sound("select-card"); handleAddRecipient(); }}>
                   <Plus size={13} />
                   <span>افزودن گیرنده</span>
                 </button>
@@ -455,7 +484,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
             ) : (
               <div className="m01-compose-row m01-compose-row--link">
                 <span>رونوشت مخفی (Bcc)</span>
-                <button type="button" className="m01-compose-link-btn" onClick={() => setShowBcc(true)}>
+                <button type="button" className="m01-compose-link-btn" onClick={() => { sound("tab-switch"); setShowBcc(true); }}>
                   + افزودن رونوشت مخفی
                 </button>
               </div>
@@ -484,7 +513,10 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                   key={option.value}
                   type="button"
                   className={`m01-compose-flag ${option.className} ${draft.priority === option.value ? "is-on" : ""}`}
-                  onClick={() => update({ priority: option.value })}
+                  onClick={() => {
+                    sound("select-card");
+                    update({ priority: option.value });
+                  }}
                   aria-pressed={draft.priority === option.value}
                 >
                   {option.label}
@@ -499,7 +531,10 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                   key={option.value}
                   type="button"
                   className={`m01-compose-flag ${draft.category === option.value ? "is-on" : ""}`}
-                  onClick={() => update({ category: option.value })}
+                  onClick={() => {
+                    sound("select-card");
+                    update({ category: option.value });
+                  }}
                   aria-pressed={draft.category === option.value}
                 >
                   {option.label}
@@ -514,7 +549,10 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                   key={option.value}
                   type="button"
                   className={`m01-compose-flag ${draft.sensitivity === option.value ? "is-on" : ""}`}
-                  onClick={() => update({ sensitivity: option.value })}
+                  onClick={() => {
+                    sound("select-card");
+                    update({ sensitivity: option.value });
+                  }}
                   aria-pressed={draft.sensitivity === option.value}
                 >
                   {option.label}
@@ -527,7 +565,10 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                 <input
                   type="checkbox"
                   checked={!!draft.requestReadReceipt}
-                  onChange={(event) => update({ requestReadReceipt: event.target.checked })}
+                  onChange={(event) => {
+                  sound("tab-switch");
+                  update({ requestReadReceipt: event.target.checked });
+                }}
                 />
                 رسید خواندن
               </label>
@@ -535,7 +576,10 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                 <input
                   type="checkbox"
                   checked={!!draft.requestDeliveryReceipt}
-                  onChange={(event) => update({ requestDeliveryReceipt: event.target.checked })}
+                  onChange={(event) => {
+                  sound("tab-switch");
+                  update({ requestDeliveryReceipt: event.target.checked });
+                }}
                 />
                 رسید تحویل
               </label>
@@ -588,7 +632,10 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                 <span dir="ltr">{name}</span>
                 <button
                   type="button"
-                  onClick={() => setAttachments((prev) => prev.filter((item) => item !== name))}
+                  onClick={() => {
+                sound("star-off");
+                setAttachments((prev) => prev.filter((item) => item !== name));
+              }}
                   aria-label={`حذف پیوست ${name}`}
                 >
                   <X size={11} />
@@ -607,7 +654,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
 
           <footer className="m01-compose-footer">
             <div className="m01-compose-footer-meta">
-              <button type="button" className="m01-compose-btn m01-compose-btn--cancel" onClick={onClose}>
+              <button type="button" className="m01-compose-btn m01-compose-btn--cancel" onClick={() => { sound("section-close"); onClose(); }}>
                 <X size={14} />
                 <span>انصراف</span>
               </button>
@@ -624,22 +671,22 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                 onOpenChange={setIsSchedulePickerOpen}
               />
               {onPreview && (
-                <button type="button" className="m01-compose-btn" onClick={() => onPreview(draft)}>
+                <button type="button" className="m01-compose-btn" onClick={() => { sound("nav-switch"); onPreview(draft); }}>
                   <Eye size={14} />
                   <span>پیش‌نمایش</span>
                 </button>
               )}
               {onDiscard && request.mode === "draft" && (
-                <button type="button" className="m01-compose-btn m01-compose-btn--danger" onClick={() => onDiscard(draft.id)}>
+                <button type="button" className="m01-compose-btn m01-compose-btn--danger" onClick={() => { sound("star-off"); onDiscard(draft.id); }}>
                   <X size={14} />
                   <span>دور انداختن</span>
                 </button>
               )}
-              <button type="button" className="m01-compose-btn" onClick={() => onSaveDraft(commitDraft())}>
+              <button type="button" className="m01-compose-btn" onClick={() => { sound("download-file"); onSaveDraft(commitDraft()); }}>
                 <Save size={14} />
                 <span>ذخیره پیش‌نویس</span>
               </button>
-              <button type="button" className="m01-compose-btn m01-compose-btn--primary" onClick={() => onSend(commitDraft())}>
+              <button type="button" className="m01-compose-btn m01-compose-btn--primary" onClick={() => { sound("send-mail"); onSend(commitDraft()); }}>
                 <Send size={14} />
                 <span>{draft.schedule === "now" ? "ارسال نامه" : "ارسال زمان‌بندی‌شده"}</span>
               </button>

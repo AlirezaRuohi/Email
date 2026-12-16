@@ -847,6 +847,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             onSaveDraft={handleSaveDraft}
             onDiscard={handleDiscardCompose}
             onPreview={() => triggerToast("پیش‌نمایش نامه در پنجره نگارش")}
+            isMuted={isMuted}
             templates={templates}
           />
         )}
