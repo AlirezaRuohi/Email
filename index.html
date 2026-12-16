@@ -1,10 +1,32 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl" style="cursor: url('/cursors/cursor-default-32.png') 6 6, url('/cursors/cursor-default-64.png') 6 6, auto;">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>email</title>
+    <style>
+      html,
+      body,
+      body * {
+        cursor: url("/cursors/cursor-default-32.png") 6 6, auto !important;
+      }
+    </style>
+    <script>
+      (function () {
+        var mql = window.matchMedia("(hover: hover) and (pointer: fine)");
+        function apply(event) {
+          document.documentElement.classList.toggle(
+            "m01-overlay-scroll",
+            !event || event.matches
+          );
+        }
+        apply();
+        if (typeof mql.addEventListener === "function") {
+          mql.addEventListener("change", apply);
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

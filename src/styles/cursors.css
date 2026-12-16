@@ -1,48 +1,48 @@
 :root {
   --cursor-default:
     image-set(
-      url("../assets/cursors/cursor-default-32.png") 1x,
-      url("../assets/cursors/cursor-default-64.png") 2x
+      url("/cursors/cursor-default-32.png") 1x,
+      url("/cursors/cursor-default-64.png") 2x
     ) 6 6, auto;
   --cursor-pointer:
     image-set(
-      url("../assets/cursors/cursor-pointer-32.png") 1x,
-      url("../assets/cursors/cursor-pointer-64.png") 2x
+      url("/cursors/cursor-pointer-32.png") 1x,
+      url("/cursors/cursor-pointer-64.png") 2x
     ) 15 3, pointer;
   --cursor-click:
     image-set(
-      url("../assets/cursors/cursor-click-32.png") 1x,
-      url("../assets/cursors/cursor-click-64.png") 2x
+      url("/cursors/cursor-click-32.png") 1x,
+      url("/cursors/cursor-click-64.png") 2x
     ) 6 6, pointer;
   --cursor-grab:
     image-set(
-      url("../assets/cursors/cursor-grab-32.png") 1x,
-      url("../assets/cursors/cursor-grab-64.png") 2x
+      url("/cursors/cursor-grab-32.png") 1x,
+      url("/cursors/cursor-grab-64.png") 2x
     ) 16 16, grab;
   --cursor-grabbing:
     image-set(
-      url("../assets/cursors/cursor-grabbing-32.png") 1x,
-      url("../assets/cursors/cursor-grabbing-64.png") 2x
+      url("/cursors/cursor-grabbing-32.png") 1x,
+      url("/cursors/cursor-grabbing-64.png") 2x
     ) 16 16, grabbing;
   --cursor-not-allowed:
     image-set(
-      url("../assets/cursors/cursor-not-allowed-32.png") 1x,
-      url("../assets/cursors/cursor-not-allowed-64.png") 2x
+      url("/cursors/cursor-not-allowed-32.png") 1x,
+      url("/cursors/cursor-not-allowed-64.png") 2x
     ) 6 6, not-allowed;
   --cursor-text:
     image-set(
-      url("../assets/cursors/cursor-text-32.png") 1x,
-      url("../assets/cursors/cursor-text-64.png") 2x
+      url("/cursors/cursor-text-32.png") 1x,
+      url("/cursors/cursor-text-64.png") 2x
     ) 16 16, text;
   --cursor-read:
     image-set(
-      url("../assets/cursors/cursor-read-16.png") 1x,
-      url("../assets/cursors/cursor-read-32.png") 2x
+      url("/cursors/cursor-read-16.png") 1x,
+      url("/cursors/cursor-read-32.png") 2x
     ) 8 8, auto;
   --cursor-wait:
     image-set(
-      url("../assets/cursors/cursor-wait-32.png") 1x,
-      url("../assets/cursors/cursor-wait-64.png") 2x
+      url("/cursors/cursor-wait-32.png") 1x,
+      url("/cursors/cursor-wait-64.png") 2x
     ) 16 16, wait;
 }
 
