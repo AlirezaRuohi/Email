@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import {
   Plus, Mail, Inbox, Send, FileText, Archive, Trash2, Ban, Clock3,
   Star, Bell, Users, ContactRound, Tags, CalendarDays, ListTodo,
   CalendarClock, Settings, Settings2, SlidersHorizontal, ShieldCheck,
   Filter, PenLine, ChevronDown, ChevronUp, LogOut, FolderOpen,
-  Import, Download, BriefcaseBusiness, Volume2, VolumeX, Moon, Sun, type LucideIcon,
+  Import, Download, BriefcaseBusiness, Volume2, VolumeX, Moon, Sun,
+  UserRound, KeyRound, MonitorSmartphone, Mails, type LucideIcon,
 } from "lucide-react";
 import type { MailFolder } from "../../types/mail";
 import { GlassSearch } from "../shared/GlassSearch";
@@ -33,6 +34,12 @@ type NavGroup = {
 
 interface InboxSidebarProps {
   userName: string;
+  userEmail?: string;
+  userRole?: string;
+  userHandle?: string;
+  storageUsedGb?: number;
+  storageTotalGb?: number;
+  onProfileAction?: (actionId: string) => void;
   searchLayers?: GlassSearchLayer[];
   onSearchAction?: (item: GlassSearchItem, layer: GlassSearchLayer) => void;
   isNightShift: boolean;
@@ -54,6 +61,14 @@ interface InboxSidebarProps {
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const EASE_IN = [0.4, 0, 1, 1] as const;
+
+const PROFILE_ACTIONS: { id: string; label: string; icon: LucideIcon }[] = [
+  { id: "profile", label: "مشخصات و ویرایش پروفایل", icon: UserRound },
+  { id: "security", label: "امنیت و تغییر رمز عبور (2FA)", icon: KeyRound },
+  { id: "sessions", label: "نشست‌های فعال و دستگاه‌ها", icon: MonitorSmartphone },
+  { id: "aliases", label: "مدیریت هویت‌های ارسال (Aliases)", icon: Mails },
+  { id: "settings", label: "تنظیمات حساب کاربری", icon: Settings2 },
+];
 const FOLD = { duration: 0.22, ease: EASE_OUT };
 const ROW = 44;
 const ROW_GAP = 8;
@@ -199,6 +214,12 @@ function BranchTree({
 
 export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   userName,
+  userEmail = "m.hosseini@ustmb.ac.ir",
+  userRole = "کارشناس آموزش",
+  userHandle = "m.hosseini",
+  storageUsedGb = 4.2,
+  storageTotalGb = 5,
+  onProfileAction,
   searchLayers,
   onSearchAction,
   isNightShift,
@@ -221,7 +242,44 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   const [openId, setOpenId] = useState<NavGroup["id"] | null>("messages");
   const [activeRoute, setActiveRoute] = useState<string>(activeFolder);
   const [logoError, setLogoError] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const profileAnchorRef = useRef<HTMLDivElement>(null);
   const userInitials = userName.trim().slice(0, 2) || "مح";
+
+  useEffect(() => {
+    if (!isProfileOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !profileAnchorRef.current?.contains(event.target)
+      ) {
+        setIsProfileOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setIsProfileOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isProfileOpen]);
+
+  const toggleProfile = () => {
+    playActivitySound(isProfileOpen ? "section-close" : "section-open", isMuted);
+    setIsProfileOpen((open) => !open);
+  };
+
+  const handleProfileAction = (actionId: string) => {
+    playActivitySound("nav-switch", isMuted);
+    onProfileAction?.(actionId);
+    setIsProfileOpen(false);
+  };
 
   const handleEntryClick = (group: NavGroup, entry: NavEntry) => {
     playActivitySound("nav-switch", isMuted);
@@ -411,30 +469,100 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
       </motion.nav>
 
       <footer className="m01-sidebar-footer">
-        <div className="m01-sidebar-account-row">
-          <div className="m01-user-pill">
-            <span className="m01-user-avatar">{userInitials}</span>
-            <span className="m01-user-name">{userName}</span>
-          </div>
-          <div className="m01-sidebar-actions">
-            <NotificationBell
-              items={notifications ?? []}
-              isMuted={isMuted}
-              onArchive={onNotificationArchive}
-              onDelete={onNotificationDelete}
-              onOpen={onNotificationOpen}
-            />
-            <button type="button" onClick={() => { playActivitySound("nav-switch", isMuted); onToggleNightShift(); }} title={isNightShift ? "حالت روز" : "حالت شب"} aria-label={isNightShift ? "حالت روز" : "حالت شب"} className="m01-icon-btn">
-              {isNightShift ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
-            <button type="button" onClick={() => { onToggleMute(); playActivitySound("nav-switch", isMuted); }} title={isMuted ? "روشن کردن صدا" : "قطع صدا"} aria-label={isMuted ? "روشن کردن صدا" : "قطع صدا"} className={`m01-icon-btn ${isMuted ? "m01-icon-btn--muted" : ""}`}>
-              {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-            </button>
-          </div>
+        <div className="m01-profile-anchor" ref={profileAnchorRef}>
+          <AnimatePresence>
+            {isProfileOpen && (
+              <motion.div
+                className="m01-profile-panel"
+                role="dialog"
+                aria-label="پروفایل کاربر"
+                initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.97 }}
+                animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.97 }}
+                transition={{ duration: 0.2, ease: EASE_OUT }}
+              >
+                <div className="m01-profile-panel-head">
+                  <strong>{userName}</strong>
+                  <span className="m01-profile-panel-email" dir="ltr">{userEmail}</span>
+                  <span className="m01-profile-panel-role">{userRole}</span>
+                </div>
+                <div className="m01-profile-usage">
+                  <span className="m01-profile-usage-label">
+                    حجم مصرفی:{" "}
+                    <b>
+                      {storageUsedGb.toLocaleString("fa-IR")} از{" "}
+                      {storageTotalGb.toLocaleString("fa-IR")} گیگابایت
+                    </b>{" "}
+                    ({Math.round((storageUsedGb / storageTotalGb) * 100).toLocaleString("fa-IR")}٪)
+                  </span>
+                  <div
+                    className="m01-profile-meter"
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round((storageUsedGb / storageTotalGb) * 100)}
+                    aria-label="حجم مصرفی صندوق"
+                  >
+                    <motion.span
+                      initial={reduceMotion ? false : { width: 0 }}
+                      animate={{ width: `${Math.min(100, (storageUsedGb / storageTotalGb) * 100)}%` }}
+                      transition={{ duration: reduceMotion ? 0 : 0.5, ease: EASE_OUT, delay: 0.1 }}
+                    />
+                  </div>
+                </div>
+                <div className="m01-profile-menu" role="menu" aria-label="تنظیمات حساب">
+                  {PROFILE_ACTIONS.map((action) => (
+                    <button
+                      key={action.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleProfileAction(action.id)}
+                    >
+                      <span>{action.label}</span>
+                      <action.icon size={15} strokeWidth={1.7} aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <button
+            type="button"
+            className={`m01-user-card ${isProfileOpen ? "is-open" : ""}`}
+            onClick={toggleProfile}
+            aria-expanded={isProfileOpen}
+            aria-haspopup="dialog"
+          >
+            <span className="m01-user-card-avatar" aria-hidden="true">
+              {userInitials}
+              <span className="m01-user-card-online" />
+            </span>
+            <span className="m01-user-card-texts">
+              <strong>{userName}</strong>
+              <small>{userRole}</small>
+              <small dir="ltr" className="m01-user-card-handle">{userHandle} • USTMB</small>
+            </span>
+            <ChevronDown size={15} className="m01-user-card-caret" aria-hidden="true" />
+          </button>
         </div>
-        <button type="button" onClick={() => { playActivitySound("archive-item", isMuted); onLogout(); }} className="m01-logout-btn">
-          <LogOut size={16} /><span>خروج از سامانه</span>
-        </button>
+        <div className="m01-sidebar-actions m01-sidebar-actions--footer">
+          <NotificationBell
+            items={notifications ?? []}
+            isMuted={isMuted}
+            onArchive={onNotificationArchive}
+            onDelete={onNotificationDelete}
+            onOpen={onNotificationOpen}
+          />
+          <button type="button" onClick={() => { playActivitySound("nav-switch", isMuted); onToggleNightShift(); }} title={isNightShift ? "حالت روز" : "حالت شب"} aria-label={isNightShift ? "حالت روز" : "حالت شب"} className="m01-icon-btn">
+            {isNightShift ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+          <button type="button" onClick={() => { onToggleMute(); playActivitySound("nav-switch", isMuted); }} title={isMuted ? "روشن کردن صدا" : "قطع صدا"} aria-label={isMuted ? "روشن کردن صدا" : "قطع صدا"} className={`m01-icon-btn ${isMuted ? "m01-icon-btn--muted" : ""}`}>
+            {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+          </button>
+          <button type="button" onClick={() => { playActivitySound("archive-item", isMuted); onLogout(); }} className="m01-logout-btn m01-logout-btn--compact">
+            <LogOut size={16} /><span>خروج از سامانه</span>
+          </button>
+        </div>
       </footer>
     </aside>
   );
