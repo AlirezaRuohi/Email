@@ -546,6 +546,9 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
           </button>
         </div>
         <div className="m01-sidebar-actions m01-sidebar-actions--footer">
+          <button type="button" onClick={() => { playActivitySound("archive-item", isMuted); onLogout(); }} className="m01-logout-btn m01-logout-btn--compact">
+            <LogOut size={16} /><span>خروج از سامانه</span>
+          </button>
           <NotificationBell
             items={notifications ?? []}
             isMuted={isMuted}
@@ -558,9 +561,6 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
           </button>
           <button type="button" onClick={() => { onToggleMute(); playActivitySound("nav-switch", isMuted); }} title={isMuted ? "روشن کردن صدا" : "قطع صدا"} aria-label={isMuted ? "روشن کردن صدا" : "قطع صدا"} className={`m01-icon-btn ${isMuted ? "m01-icon-btn--muted" : ""}`}>
             {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-          </button>
-          <button type="button" onClick={() => { playActivitySound("archive-item", isMuted); onLogout(); }} className="m01-logout-btn m01-logout-btn--compact">
-            <LogOut size={16} /><span>خروج از سامانه</span>
           </button>
         </div>
       </footer>
