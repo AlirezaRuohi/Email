@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   X, Send, Save, Paperclip, Eye, ChevronDown, Pencil,
   Bold, Italic, Underline, Strikethrough, List, ListOrdered,
@@ -48,6 +48,8 @@ interface ComposeWindowProps {
   onDiscard?: (draftId?: string) => void;
   onPreview?: (draft: ComposeDraft) => void;
   templates: MailTemplate[];
+  /** Viewport center of the trigger button; the panel grows out of this exact spot. */
+  origin?: { x: number; y: number } | null;
 }
 
 const PRIORITY_OPTIONS: { value: NonNullable<ComposeDraft["priority"]>; label: string; className: string }[] = [
@@ -119,7 +121,24 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   onDiscard,
   onPreview,
   templates,
+  origin,
 }) => {
+  const reduceMotion = useReducedMotion();
+  const panelRef = useRef<HTMLElement>(null);
+  const [originPoint, setOriginPoint] = useState<{ x: number; y: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || !origin || reduceMotion) {
+      setOriginPoint(null);
+      return;
+    }
+    setOriginPoint({
+      x: origin.x - panel.offsetLeft,
+      y: origin.y - panel.offsetTop,
+    });
+  }, [origin, reduceMotion]);
+
   const [draft, setDraft] = useState<ComposeDraft>(() => buildInitialDraft(request));
   const [showBcc, setShowBcc] = useState(!!request.draft?.bcc);
   const [quickMenu, setQuickMenu] = useState<"contacts" | "templates" | null>(null);
@@ -203,19 +222,26 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        transition={{ duration: 0.2, ease: "easeOut" }}
         onMouseDown={(event) => {
           if (event.target === event.currentTarget) onClose();
         }}
       >
         <motion.section
+          ref={panelRef}
           role="dialog"
           aria-modal="true"
           aria-label="مکاتبه جدید"
           className={`m01-compose-panel ${isMaximized ? "is-maximized" : ""} ${isSchedulePickerOpen ? "is-schedule-picker-open" : ""}`}
-          initial={{ opacity: 0, y: 18, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 12, scale: 0.98 }}
-          transition={{ duration: 0.2 }}
+          style={
+            originPoint
+              ? { transformOrigin: `${originPoint.x}px ${originPoint.y}px` }
+              : { transformOrigin: "center center" }
+          }
+          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.1 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.1 }}
+          transition={{ duration: 0.32, ease: [0.34, 1.3, 0.64, 1] }}
         >
           <div className="m01-compose-topbar" />
 

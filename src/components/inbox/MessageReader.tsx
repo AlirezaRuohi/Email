@@ -60,7 +60,7 @@ interface MessageReaderProps {
   folder: MailFolder;
   onToggleStar: (id: string, e: React.MouseEvent) => void;
   onActionFeedback: (actionLabel: string) => void;
-  onComposeClick?: () => void;
+  onComposeClick?: (origin?: { x: number; y: number }) => void;
   hasMessages?: boolean;
   wordTargetEnabled?: boolean;
   onReply: (mode: "reply" | "replyAll") => void;

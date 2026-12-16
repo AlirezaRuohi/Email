@@ -40,7 +40,7 @@ interface InboxSidebarProps {
   onToggleMute: () => void;
   activeFolder: MailFolder;
   onSelectFolder: (folder: MailFolder) => void;
-  onComposeClick: () => void;
+  onComposeClick: (origin?: { x: number; y: number }) => void;
   onLogout: () => void;
   inboxCount: number;
   isMuted?: boolean;
@@ -283,14 +283,17 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
 
       <button
         type="button"
-        onClick={() => {
+        onClick={(event) => {
           playActivitySound("compose-open", isMuted);
-          onComposeClick();
+          const rect = event.currentTarget.getBoundingClientRect();
+          onComposeClick({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
         }}
-        className="m01-compose-btn"
+        className="m01-sidebar-compose-btn"
       >
-        <Plus size={18} strokeWidth={2.8} />
-        <span>مکاتبه جدید</span>
+        <span className="m01-sidebar-compose-icon">
+          <Plus size={15} strokeWidth={3} />
+        </span>
+        <span className="m01-sidebar-compose-label">مکاتبه جدید</span>
       </button>
 
       <motion.nav

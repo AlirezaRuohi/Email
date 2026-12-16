@@ -37,7 +37,7 @@ interface MessageListProps {
   onCancelScheduled: (id: string) => void;
   onRemoveReminder: (id: string) => void;
   onEmptyFolder: () => void;
-  onNewDraft: () => void;
+  onNewDraft: (origin?: { x: number; y: number }) => void;
 }
 
 const FOLDER_META: Record<string, { title: string; empty: string }> = {
@@ -444,7 +444,14 @@ export const MessageList: React.FC<MessageListProps> = ({
           <span className="m01-folder-note">نامه‌های زباله‌دان پس از ۳۰ روز خودکار پاک می‌شوند</span>
         )}
         {activeFolder === "drafts" && (
-          <button type="button" className="m01-folder-action" onClick={onNewDraft}>
+          <button
+            type="button"
+            className="m01-folder-action"
+            onClick={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect();
+              onNewDraft({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+            }}
+          >
             <Plus size={13} />
             <span>نگارش جدید</span>
           </button>

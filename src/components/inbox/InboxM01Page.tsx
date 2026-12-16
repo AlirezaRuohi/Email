@@ -122,6 +122,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   const [toastText, setToastText] = useState<string | null>(null);
   const [isReaderSettingsOpen, setIsReaderSettingsOpen] = useState(false);
   const [composeRequest, setComposeRequest] = useState<ComposeRequest | null>(null);
+  const [composeOrigin, setComposeOrigin] = useState<{ x: number; y: number } | null>(null);
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
   const [wordTargetEnabled, setWordTargetEnabled] = useState<boolean>(() => {
     try {
@@ -653,9 +654,10 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           onNotificationArchive={handleNotificationArchive}
           onNotificationDelete={handleNotificationDelete}
           onNotificationOpen={handleNotificationOpen}
-          onComposeClick={() => {
+          onComposeClick={(origin) => {
             playUiButtonClick("default");
             setEditingTemplateId(null);
+            setComposeOrigin(origin ?? null);
             setComposeRequest({ mode: "new" });
           }}
           onLogout={() => {
@@ -782,9 +784,10 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
                 triggerToast("یادآور لغو شد");
               }}
               onEmptyFolder={handleEmptyFolder}
-              onNewDraft={() => {
+              onNewDraft={(origin) => {
                 playUiButtonClick("default");
                 setEditingTemplateId(null);
+                setComposeOrigin(origin ?? null);
                 setComposeRequest({ mode: "new" });
               }}
             />
@@ -799,7 +802,10 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
               onActionFeedback={triggerToast}
               hasMessages={filteredMessages.length > 0}
               wordTargetEnabled={wordTargetEnabled}
-              onComposeClick={() => setComposeRequest({ mode: "new" })}
+              onComposeClick={(origin) => {
+                setComposeOrigin(origin ?? null);
+                setComposeRequest({ mode: "new" });
+              }}
               onReply={openReplyComposer}
               onForward={openForwardComposer}
               onDelete={handleDelete}
@@ -832,6 +838,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           <ComposeWindow
             key="compose"
             request={composeRequest}
+            origin={composeOrigin}
             onClose={() => {
               setComposeRequest(null);
               setEditingTemplateId(null);

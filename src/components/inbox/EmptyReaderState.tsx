@@ -7,7 +7,7 @@ import { playActivitySound } from "../../utils/soundEffects";
 
 interface EmptyReaderStateProps {
   hasMessages?: boolean;
-  onComposeClick?: () => void;
+  onComposeClick?: (origin?: { x: number; y: number }) => void;
   isMuted?: boolean;
 }
 
@@ -81,9 +81,10 @@ export const EmptyReaderState: React.FC<EmptyReaderStateProps> = ({
       {!hasMessages && onComposeClick && (
         <button
           type="button"
-          onClick={() => {
+          onClick={(event) => {
             playActivitySound("compose-open", isMuted);
-            onComposeClick();
+            const rect = event.currentTarget.getBoundingClientRect();
+            onComposeClick({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
           }}
           className="m01-empty-cta-btn"
         >
