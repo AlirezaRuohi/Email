@@ -22,9 +22,9 @@ export interface AppNotification {
 interface NotificationBellProps {
   items: AppNotification[];
   isMuted?: boolean;
-  onArchive: (messageId: string) => void;
-  onDelete: (messageId: string) => void;
-  onOpen: (messageId: string) => void;
+  onArchive?: (messageId: string) => void;
+  onDelete?: (messageId: string) => void;
+  onOpen?: (messageId: string) => void;
 }
 
 const KIND_META: Record<AppNotification["kind"], { icon: LucideIcon; className: string; label: string }> = {
@@ -122,12 +122,18 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
       if (anchorRef.current?.contains(target) || popoverRef.current?.contains(target)) return;
+      playActivitySound("section-close", isMuted);
       close();
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (activeId) setActiveId(null);
-      else close();
+      if (activeId) {
+        playActivitySound("tab-switch", isMuted);
+        setActiveId(null);
+      } else {
+        playActivitySound("section-close", isMuted);
+        close();
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("keydown", onKey);
@@ -135,10 +141,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
       document.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("keydown", onKey);
     };
-  }, [isOpen, activeId, close]);
+  }, [isOpen, activeId, close, isMuted]);
 
   const handleOpen = (messageId: string) => {
-    onOpen(messageId);
+    playActivitySound("nav-switch", isMuted);
+    onOpen?.(messageId);
     close();
   };
 
@@ -211,7 +218,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                       }}
                     >
                       <span className={`m01-notif-icon ${meta.className}`} title={meta.label}>
-                        <KindIcon size={14} strokeWidth={2.4} />
+                        <KindIcon size={12} strokeWidth={2.4} />
                       </span>
 
                       <div className="m01-notif-body">
@@ -234,9 +241,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                       title="اقدامات"
                       aria-label={`اقدامات برای ${item.title}`}
                       aria-expanded={isActive}
-                      onClick={() => setActiveId(isActive ? null : item.id)}
+                      onClick={() => {
+                        playActivitySound(isActive ? "tab-switch" : "select-card", isMuted);
+                        setActiveId(isActive ? null : item.id);
+                      }}
                     >
-                      <GripVertical size={15} />
+                      <GripVertical size={13} />
                     </button>
 
                     <AnimatePresence>
@@ -254,11 +264,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                             title={archiveLabel}
                             aria-label={archiveLabel}
                             onClick={() => {
-                              onArchive(item.messageId);
+                              playActivitySound("archive-item", isMuted);
+                              onArchive?.(item.messageId);
                               setActiveId(null);
                             }}
                           >
-                            <Archive size={14} />
+                            <Archive size={12} />
                             <span>{item.kind === "mail" ? "بایگانی" : "برداشتن"}</span>
                           </button>
                           <button
@@ -267,11 +278,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                             title="انتقال به زباله‌دان"
                             aria-label="حذف"
                             onClick={() => {
-                              onDelete(item.messageId);
+                              playActivitySound("star-off", isMuted);
+                              onDelete?.(item.messageId);
                               setActiveId(null);
                             }}
                           >
-                            <Trash2 size={14} />
+                            <Trash2 size={12} />
                             <span>حذف</span>
                           </button>
                           <button
@@ -279,9 +291,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                             className="m01-notif-ctl-btn m01-notif-ctl-btn--icon"
                             title="بستن"
                             aria-label="بستن"
-                            onClick={() => setActiveId(null)}
+                            onClick={() => {
+                              playActivitySound("tab-switch", isMuted);
+                              setActiveId(null);
+                            }}
                           >
-                            <X size={14} />
+                            <X size={12} />
                           </button>
                         </motion.div>
                       )}
@@ -294,7 +309,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
 
           {items.length > 0 && (
             <footer className="m01-notif-foot">
-              <MailWarning size={13} />
+              <MailWarning size={12} />
               <span>برای بایگانی یا حذف، دستگیره کنار هر اعلان را بزنید</span>
             </footer>
           )}

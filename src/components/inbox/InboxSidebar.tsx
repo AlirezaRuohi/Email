@@ -420,18 +420,9 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
             <NotificationBell
               items={notifications ?? []}
               isMuted={isMuted}
-              onArchive={(messageId) => {
-                playActivitySound("archive-item", isMuted);
-                onNotificationArchive?.(messageId);
-              }}
-              onDelete={(messageId) => {
-                playActivitySound("archive-item", isMuted);
-                onNotificationDelete?.(messageId);
-              }}
-              onOpen={(messageId) => {
-                playActivitySound("nav-switch", isMuted);
-                onNotificationOpen?.(messageId);
-              }}
+              onArchive={onNotificationArchive}
+              onDelete={onNotificationDelete}
+              onOpen={onNotificationOpen}
             />
             <button type="button" onClick={() => { playActivitySound("nav-switch", isMuted); onToggleNightShift(); }} title={isNightShift ? "حالت روز" : "حالت شب"} aria-label={isNightShift ? "حالت روز" : "حالت شب"} className="m01-icon-btn">
               {isNightShift ? <Sun size={16} /> : <Moon size={16} />}
