@@ -9,6 +9,11 @@ import {
 } from "lucide-react";
 import { FAVORITE_CONTACTS } from "../../data/mockMessages";
 import type { MailTemplate } from "../../types/mail";
+import { EditorContent, useEditor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import { TextAlign } from "@tiptap/extension-text-align";
+import { Table as TiptapTable, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
+import { Placeholder } from "@tiptap/extensions";
 import { ComposeSchedulePicker } from "./ComposeSchedulePicker";
 import { isValidScheduledAt, type ComposeSchedule } from "./composeSchedule";
 
@@ -72,6 +77,18 @@ const CATEGORY_OPTIONS: { value: CorrespondenceCategory; label: string }[] = [
   { value: "research", label: "پژوهشی" },
   { value: "admin", label: "اداری" },
 ];
+
+const escapeHtmlText = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const plainTextToHtml = (text: string) => {
+  const normalized = text.replace(/\r\n/g, "\n").trim();
+  if (!normalized) return "";
+  return normalized
+    .split(/\n{2,}/)
+    .map((block) => `<p>${escapeHtmlText(block).replace(/\n/g, "<br />")}</p>`)
+    .join("");
+};
 
 const buildInitialDraft = (request: ComposeRequest): ComposeDraft => {
   if (request.mode === "draft" && request.draft) {
@@ -152,11 +169,68 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   const [attachments, setAttachments] = useState<string[]>([]);
   const [isMaximized, setIsMaximized] = useState(false);
   const [isSchedulePickerOpen, setIsSchedulePickerOpen] = useState(false);
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
   const recipientInputRef = useRef<HTMLInputElement>(null);
+  const lastSyncedBodyRef = useRef(draft.body);
+
+  const editor = useEditor({
+    content: plainTextToHtml(draft.body),
+    shouldRerenderOnTransaction: true,
+    extensions: [
+      StarterKit.configure({
+        link: {
+          openOnClick: false,
+          autolink: true,
+          defaultProtocol: "https",
+        },
+      }),
+      TextAlign.configure({
+        types: ["heading", "paragraph"],
+        alignments: ["right", "center", "left"],
+      }),
+      Placeholder.configure({
+        placeholder: "متن نامه خود را اینجا بنویسید…",
+      }),
+      TiptapTable.configure({ resizable: false }),
+      TableRow,
+      TableHeader,
+      TableCell,
+    ],
+    editorProps: {
+      attributes: {
+        class: "m01-compose-body",
+        dir: "rtl",
+        "aria-label": "متن نامه",
+      },
+    },
+    onUpdate: ({ editor: currentEditor }) => {
+      const text = currentEditor.getText({ blockSeparator: "\n\n" });
+      lastSyncedBodyRef.current = text;
+      setDraft((prev) => (prev.body === text ? prev : { ...prev, body: text }));
+    },
+  });
 
   useEffect(() => {
-    bodyRef.current?.focus({ preventScroll: true });
+    editor?.commands.focus("end");
+  }, [editor]);
+
+  useEffect(() => {
+    if (!editor) return;
+    editor.view.dom.setAttribute(
+      "spellcheck",
+      spellCheckEnabled ? "true" : "false",
+    );
+  }, [editor, spellCheckEnabled]);
+
+  useEffect(() => {
+    if (!editor || draft.body === lastSyncedBodyRef.current) return;
+    lastSyncedBodyRef.current = draft.body;
+    editor.commands.setContent(plainTextToHtml(draft.body), {
+      emitUpdate: false,
+    });
+  }, [draft.body, editor]);
+
+  useEffect(() => {
+    editor?.commands.focus(null, { scrollIntoView: false });
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
@@ -170,7 +244,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [onClose, isMuted]);
+  }, [onClose, isMuted, editor]);
 
   const update = (patch: Partial<ComposeDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
 
@@ -587,34 +661,189 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
           </div>
 
           <div className="m01-compose-editor">
-            <div className="m01-compose-editor-toolbar" aria-hidden="true">
+            <div className="m01-compose-editor-toolbar">
               <span className="m01-compose-editor-font">Vazirmatn</span>
               <span className="m01-compose-editor-size">14pt</span>
               <span className="m01-compose-editor-sep" />
-              <button type="button" tabIndex={-1}><Bold size={14} /></button>
-              <button type="button" tabIndex={-1}><Italic size={14} /></button>
-              <button type="button" tabIndex={-1}><Underline size={14} /></button>
-              <button type="button" tabIndex={-1}><Strikethrough size={14} /></button>
+              <button
+                type="button"
+                className={editor?.isActive("bold") ? "is-active" : ""}
+                disabled={!editor}
+                onClick={() => {
+                  sound("select-card");
+                  editor?.chain().focus().toggleBold().run();
+                }}
+                title="ضخیم"
+                aria-pressed={editor?.isActive("bold") ?? false}
+              >
+                <Bold size={14} />
+              </button>
+              <button
+                type="button"
+                className={editor?.isActive("italic") ? "is-active" : ""}
+                disabled={!editor}
+                onClick={() => {
+                  sound("select-card");
+                  editor?.chain().focus().toggleItalic().run();
+                }}
+                title="ایتالیک"
+                aria-pressed={editor?.isActive("italic") ?? false}
+              >
+                <Italic size={14} />
+              </button>
+              <button
+                type="button"
+                className={editor?.isActive("underline") ? "is-active" : ""}
+                disabled={!editor}
+                onClick={() => {
+                  sound("select-card");
+                  editor?.chain().focus().toggleUnderline().run();
+                }}
+                title="زیرخط"
+                aria-pressed={editor?.isActive("underline") ?? false}
+              >
+                <Underline size={14} />
+              </button>
+              <button
+                type="button"
+                className={editor?.isActive("strike") ? "is-active" : ""}
+                disabled={!editor}
+                onClick={() => {
+                  sound("select-card");
+                  editor?.chain().focus().toggleStrike().run();
+                }}
+                title="خط‌خورده"
+                aria-pressed={editor?.isActive("strike") ?? false}
+              >
+                <Strikethrough size={14} />
+              </button>
               <span className="m01-compose-editor-sep" />
-              <button type="button" tabIndex={-1}><AlignRight size={14} /></button>
-              <button type="button" tabIndex={-1}><AlignCenter size={14} /></button>
-              <button type="button" tabIndex={-1}><AlignLeft size={14} /></button>
+              <button
+                type="button"
+                className={editor?.isActive({ textAlign: "right" }) ? "is-active" : ""}
+                disabled={!editor}
+                onClick={() => {
+                  sound("select-card");
+                  editor?.chain().focus().setTextAlign("right").run();
+                }}
+                title="راست‌چین"
+                aria-pressed={editor?.isActive({ textAlign: "right" }) ?? false}
+              >
+                <AlignRight size={14} />
+              </button>
+              <button
+                type="button"
+                className={editor?.isActive({ textAlign: "center" }) ? "is-active" : ""}
+                disabled={!editor}
+                onClick={() => {
+                  sound("select-card");
+                  editor?.chain().focus().setTextAlign("center").run();
+                }}
+                title="وسط‌چین"
+                aria-pressed={editor?.isActive({ textAlign: "center" }) ?? false}
+              >
+                <AlignCenter size={14} />
+              </button>
+              <button
+                type="button"
+                className={editor?.isActive({ textAlign: "left" }) ? "is-active" : ""}
+                disabled={!editor}
+                onClick={() => {
+                  sound("select-card");
+                  editor?.chain().focus().setTextAlign("left").run();
+                }}
+                title="چپ‌چین"
+                aria-pressed={editor?.isActive({ textAlign: "left" }) ?? false}
+              >
+                <AlignLeft size={14} />
+              </button>
               <span className="m01-compose-editor-sep" />
-              <button type="button" tabIndex={-1}><List size={14} /></button>
-              <button type="button" tabIndex={-1}><ListOrdered size={14} /></button>
-              <button type="button" tabIndex={-1}><Link2 size={14} /></button>
-              <button type="button" tabIndex={-1}><Table size={14} /></button>
-              <button type="button" tabIndex={-1}><Code size={14} /></button>
+              <button
+                type="button"
+                className={editor?.isActive("bulletList") ? "is-active" : ""}
+                disabled={!editor}
+                onClick={() => {
+                  sound("select-card");
+                  editor?.chain().focus().toggleBulletList().run();
+                }}
+                title="فهرست نقطه‌ای"
+                aria-pressed={editor?.isActive("bulletList") ?? false}
+              >
+                <List size={14} />
+              </button>
+              <button
+                type="button"
+                className={editor?.isActive("orderedList") ? "is-active" : ""}
+                disabled={!editor}
+                onClick={() => {
+                  sound("select-card");
+                  editor?.chain().focus().toggleOrderedList().run();
+                }}
+                title="فهرست شماره‌دار"
+                aria-pressed={editor?.isActive("orderedList") ?? false}
+              >
+                <ListOrdered size={14} />
+              </button>
+              <button
+                type="button"
+                className={editor?.isActive("link") ? "is-active" : ""}
+                disabled={!editor}
+                onClick={() => {
+                  if (!editor) return;
+                  const previousHref =
+                    (editor.getAttributes("link").href as string | undefined) ?? "";
+                  const url = window.prompt(
+                    "نشانی لینک (برای حذف، خالی بگذارید):",
+                    previousHref || "https://",
+                  );
+                  if (url === null) return;
+                  sound("select-card");
+                  if (!url.trim()) {
+                    editor.chain().focus().extendMarkRange("link").unsetLink().run();
+                    return;
+                  }
+                  editor
+                    .chain()
+                    .focus()
+                    .extendMarkRange("link")
+                    .setLink({ href: url.trim() })
+                    .run();
+                }}
+                title="درج لینک"
+                aria-pressed={editor?.isActive("link") ?? false}
+              >
+                <Link2 size={14} />
+              </button>
+              <button
+                type="button"
+                disabled={!editor}
+                onClick={() => {
+                  sound("select-card");
+                  editor
+                    ?.chain()
+                    .focus()
+                    .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                    .run();
+                }}
+                title="درج جدول"
+              >
+                <Table size={14} />
+              </button>
+              <button
+                type="button"
+                className={editor?.isActive("code") ? "is-active" : ""}
+                disabled={!editor}
+                onClick={() => {
+                  sound("select-card");
+                  editor?.chain().focus().toggleCode().run();
+                }}
+                title="کد"
+                aria-pressed={editor?.isActive("code") ?? false}
+              >
+                <Code size={14} />
+              </button>
             </div>
-            <textarea
-              ref={bodyRef}
-              value={draft.body}
-              onChange={(event) => update({ body: event.target.value })}
-              spellCheck={spellCheckEnabled}
-              className="m01-compose-body"
-              placeholder="متن نامه خود را اینجا بنویسید…"
-              aria-label="متن نامه"
-            />
+            <EditorContent editor={editor} className="m01-compose-editor-content" />
             <div className="m01-compose-counter">
               <span>{wordCount.toLocaleString("fa-IR")} کلمه</span>
               <span>{draft.body.length.toLocaleString("fa-IR")} کاراکتر</span>
@@ -669,6 +898,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                 scheduledAt={draft.scheduledAt}
                 onChange={update}
                 onOpenChange={setIsSchedulePickerOpen}
+                isMuted={isMuted}
               />
               {onPreview && (
                 <button type="button" className="m01-compose-btn" onClick={() => { sound("nav-switch"); onPreview(draft); }}>

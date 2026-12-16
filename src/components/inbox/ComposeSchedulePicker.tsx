@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { createPortal } from "react-dom";
 import {
   CalendarDays,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock3,
   X,
 } from "lucide-react";
+import { playActivitySound } from "../../utils/soundEffects";
 import {
   formatPersianCalendarDay,
   formatPersianDate,
@@ -17,6 +17,8 @@ import {
   getAdjacentPersianMonth,
   getInitialScheduledDate,
   getPersianCalendarMonth,
+  parseTimeInput,
+  toLatinDigits,
   type ComposeSchedule,
   type ComposeScheduleValue,
 } from "./composeSchedule";
@@ -26,58 +28,10 @@ interface ComposeSchedulePickerProps {
   scheduledAt?: string;
   onChange: (value: ComposeScheduleValue) => void;
   onOpenChange: (open: boolean) => void;
+  isMuted?: boolean;
 }
 
 const WEEKDAYS = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
-
-const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) => {
-  const hour = Math.floor(index / 2);
-  const minute = (index % 2) * 30;
-  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-});
-
-type ScheduleDropdownPosition = {
-  top: number;
-  left: number;
-  width: number;
-  maxHeight: number;
-};
-
-const getDropdownPosition = (
-  anchor: HTMLButtonElement | null,
-  kind: "calendar" | "time",
-): ScheduleDropdownPosition | null => {
-  if (!anchor || typeof window === "undefined") return null;
-
-  const bounds = anchor.getBoundingClientRect();
-  const width = Math.min(
-    kind === "calendar" ? 340 : 240,
-    window.innerWidth - 24,
-  );
-  const preferredHeight = kind === "calendar" ? 280 : 220;
-  const spaceBelow = window.innerHeight - bounds.bottom - 12;
-  const spaceAbove = bounds.top - 12;
-  const opensBelow =
-    spaceBelow >= preferredHeight || spaceBelow >= spaceAbove;
-  const maxHeight = Math.max(
-    140,
-    Math.min(preferredHeight, opensBelow ? spaceBelow : spaceAbove),
-  );
-  const top = opensBelow
-    ? bounds.bottom + 8
-    : Math.max(12, bounds.top - maxHeight - 8);
-  const left = Math.max(
-    12,
-    Math.min(bounds.right - width, window.innerWidth - width - 12),
-  );
-
-  return {
-    top: top + window.scrollY,
-    left: left + window.scrollX,
-    width,
-    maxHeight,
-  };
-};
 
 const sameLocalDay = (first: Date, second: Date) =>
   first.getFullYear() === second.getFullYear() &&
@@ -97,8 +51,7 @@ const setDatePart = (date: Date, selectedDate: Date) => {
   return next;
 };
 
-const setTimePart = (date: Date, time: string) => {
-  const [hours, minutes] = time.split(":").map(Number);
+const setTimePart = (date: Date, hours: number, minutes: number) => {
   const next = new Date(date);
   next.setHours(hours, minutes, 0, 0);
   return next;
@@ -109,30 +62,28 @@ export const ComposeSchedulePicker = ({
   scheduledAt,
   onChange,
   onOpenChange,
+  isMuted = false,
 }: ComposeSchedulePickerProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
-  const dateTriggerRef = useRef<HTMLButtonElement>(null);
-  const timeTriggerRef = useRef<HTMLButtonElement>(null);
-  const calendarDropdownRef = useRef<HTMLDivElement>(null);
-  const timeDropdownRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-  const [isTimeOpen, setIsTimeOpen] = useState(false);
-  const [isNightMode, setIsNightMode] = useState(false);
-  const [calendarPosition, setCalendarPosition] =
-    useState<ScheduleDropdownPosition | null>(null);
-  const [timePosition, setTimePosition] =
-    useState<ScheduleDropdownPosition | null>(null);
+  const [timeDraft, setTimeDraft] = useState<string>(() =>
+    toLatinDigits(formatPersianTime(getInitialScheduledDate(schedule, scheduledAt))),
+  );
+  const [isTimeValid, setIsTimeValid] = useState(true);
   const [selectedAt, setSelectedAt] = useState(() =>
     getInitialScheduledDate(schedule, scheduledAt),
   );
   const [calendarMonth, setCalendarMonth] = useState(() =>
     getInitialScheduledDate(schedule, scheduledAt),
   );
+  const [checkedAt, setCheckedAt] = useState(0);
   const prefersReducedMotion = useReducedMotion();
-  const calendar = getPersianCalendarMonth(calendarMonth);
-  const now = new Date();
-  const isSelectedTimeValid = selectedAt.getTime() > now.getTime();
+  const calendar = useMemo(
+    () => getPersianCalendarMonth(calendarMonth),
+    [calendarMonth],
+  );
+  const isSelectedTimeValid = selectedAt.getTime() > checkedAt;
   const triggerLabel =
     schedule === "now"
       ? "ارسال فوری"
@@ -142,22 +93,27 @@ export const ComposeSchedulePicker = ({
           ? "شنبه هفته آینده، ۰۸:۰۰"
           : `${formatPersianDate(selectedAt)}، ${formatPersianTime(selectedAt)}`;
 
+  const sound = useCallback(
+    (activity: Parameters<typeof playActivitySound>[0]) =>
+      playActivitySound(activity, isMuted),
+    [isMuted],
+  );
+
+  const closePicker = useCallback(() => {
+    setIsOpen(false);
+    onOpenChange(false);
+    setIsCalendarOpen(false);
+  }, [onOpenChange]);
+
   useEffect(() => {
     if (!isOpen) return;
 
     const handlePointerDown = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
-        !rootRef.current?.contains(event.target) &&
-        !calendarDropdownRef.current?.contains(event.target) &&
-        !timeDropdownRef.current?.contains(event.target)
+        !rootRef.current?.contains(event.target)
       ) {
-        setIsOpen(false);
-        onOpenChange(false);
-        setIsCalendarOpen(false);
-        setIsTimeOpen(false);
-        setCalendarPosition(null);
-        setTimePosition(null);
+        closePicker();
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -166,13 +122,8 @@ export const ComposeSchedulePicker = ({
       event.stopPropagation();
       if (isCalendarOpen) {
         setIsCalendarOpen(false);
-        setCalendarPosition(null);
-      } else if (isTimeOpen) {
-        setIsTimeOpen(false);
-        setTimePosition(null);
       } else {
-        setIsOpen(false);
-        onOpenChange(false);
+        closePicker();
       }
     };
 
@@ -182,48 +133,19 @@ export const ComposeSchedulePicker = ({
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isCalendarOpen, isOpen, isTimeOpen, onOpenChange]);
+  }, [closePicker, isCalendarOpen, isOpen]);
 
-  useEffect(() => {
-    if (!isCalendarOpen && !isTimeOpen) return;
-
-    const updateDropdownPosition = () => {
-      if (isCalendarOpen) {
-        setCalendarPosition(
-          getDropdownPosition(dateTriggerRef.current, "calendar"),
-        );
-      }
-      if (isTimeOpen) {
-        setTimePosition(getDropdownPosition(timeTriggerRef.current, "time"));
-      }
-    };
-
-    window.addEventListener("resize", updateDropdownPosition);
-    document.addEventListener("scroll", updateDropdownPosition, true);
-    return () => {
-      window.removeEventListener("resize", updateDropdownPosition);
-      document.removeEventListener("scroll", updateDropdownPosition, true);
-    };
-  }, [isCalendarOpen, isTimeOpen]);
-
-  const closePicker = () => {
-    setIsOpen(false);
-    onOpenChange(false);
+  const openPicker = () => {
+    setIsOpen(true);
+    onOpenChange(true);
+    setCheckedAt(Date.now());
     setIsCalendarOpen(false);
-    setIsTimeOpen(false);
-    setCalendarPosition(null);
-    setTimePosition(null);
-  };
-
-  const setPickerOpen = (open: boolean) => {
-    setIsOpen(open);
-    onOpenChange(open);
-    if (open) {
-      setIsNightMode(!!rootRef.current?.closest(".utl-night"));
-    }
+    setTimeDraft(toLatinDigits(formatPersianTime(selectedAt)));
+    setIsTimeValid(true);
   };
 
   const choosePreset = (value: ComposeScheduleValue) => {
+    sound("select-card");
     const date = getInitialScheduledDate(value.schedule, value.scheduledAt);
     setSelectedAt(date);
     setCalendarMonth(date);
@@ -236,6 +158,7 @@ export const ComposeSchedulePicker = ({
 
   const applyCustomSchedule = () => {
     if (!isSelectedTimeValid) return;
+    sound("tab-switch");
     onChange({
       schedule: "custom",
       scheduledAt: selectedAt.toISOString(),
@@ -244,151 +167,58 @@ export const ComposeSchedulePicker = ({
   };
 
   const selectDate = (date: Date) => {
+    sound("select-card");
     setSelectedAt((current) => setDatePart(current, date));
+    setCalendarMonth(date);
     setIsCalendarOpen(false);
-    setCalendarPosition(null);
   };
 
-  const selectTime = (time: string) => {
-    setSelectedAt((current) => setTimePart(current, time));
-    setIsTimeOpen(false);
-    setTimePosition(null);
+  const commitTime = (raw: string) => {
+    const parsed = parseTimeInput(raw);
+    if (!parsed) {
+      setIsTimeValid(false);
+      setTimeDraft(toLatinDigits(formatPersianTime(selectedAt)));
+      return;
+    }
+    setIsTimeValid(true);
+    setTimeDraft(
+      `${String(parsed.hours).padStart(2, "0")}:${String(parsed.minutes).padStart(2, "0")}`,
+    );
+    setSelectedAt((current) => setTimePart(current, parsed.hours, parsed.minutes));
   };
 
-  const calendarDropdown = (
-    <motion.div
-      id="m01-schedule-calendar"
-      className="m01-schedule-calendar"
-      role="dialog"
-      aria-label="انتخاب تاریخ"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 4 }}
-      transition={{ duration: prefersReducedMotion ? 0 : 0.14 }}
-    >
-      <div className="m01-schedule-calendar-head">
-        <button
-          type="button"
-          onClick={() =>
-            setCalendarMonth((month) => getAdjacentPersianMonth(month, -1))
-          }
-          aria-label="ماه قبل"
-        >
-          <ChevronRight size={17} />
-        </button>
-        <strong>{calendar.label}</strong>
-        <button
-          type="button"
-          onClick={() =>
-            setCalendarMonth((month) => getAdjacentPersianMonth(month, 1))
-          }
-          aria-label="ماه بعد"
-        >
-          <ChevronLeft size={17} />
-        </button>
-      </div>
-      <div className="m01-schedule-calendar-grid">
-        {WEEKDAYS.map((day, index) => (
-          <span
-            key={`${day}-${index}`}
-            className="m01-schedule-weekday"
-            aria-hidden="true"
-          >
-            {day}
-          </span>
-        ))}
-        {calendar.days.map((date) => {
-          const isInMonth = calendar.monthDays.some(
-            (monthDay) =>
-              monthDay.getTime() ===
-              new Date(
-                date.getFullYear(),
-                date.getMonth(),
-                date.getDate(),
-              ).getTime(),
-          );
-          const isPast =
-            startOfDay(date).getTime() < startOfDay(now).getTime();
-          const isSelected = sameLocalDay(date, selectedAt);
-          return (
-            <button
-              key={date.toISOString()}
-              type="button"
-              className={[
-                "m01-schedule-calendar-day",
-                isInMonth ? "" : "is-outside",
-                isSelected ? "is-selected" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              onClick={() => selectDate(date)}
-              disabled={!isInMonth || isPast}
-              aria-label={formatPersianDate(date)}
-              aria-pressed={isSelected}
-            >
-              {formatPersianCalendarDay(date)}
-            </button>
-          );
-        })}
-      </div>
-    </motion.div>
-  );
+  const handleTimeKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    const step = event.key === "ArrowUp" ? 5 : -5;
+    const next = new Date(selectedAt);
+    next.setMinutes(next.getMinutes() + step);
+    const hours = next.getHours();
+    const minutes = next.getMinutes();
+    setTimeDraft(`${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`);
+    setIsTimeValid(true);
+    setSelectedAt((current) => setTimePart(current, hours, minutes));
+  };
 
-  const timeDropdown = (
-    <motion.div
-      id="m01-schedule-time-list"
-      className="m01-schedule-time-list"
-      role="listbox"
-      aria-label="انتخاب ساعت"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 4 }}
-      transition={{ duration: prefersReducedMotion ? 0 : 0.14 }}
-    >
-      {TIME_OPTIONS.map((time) => {
-        const [hours, minutes] = time.split(":").map(Number);
-        const optionDate = new Date(selectedAt);
-        optionDate.setHours(hours, minutes, 0, 0);
-        const isPast =
-          optionDate.getTime() <= now.getTime() &&
-          sameLocalDay(selectedAt, now);
-        const isSelected =
-          selectedAt.getHours() === hours &&
-          selectedAt.getMinutes() === minutes;
-        return (
-          <button
-            key={time}
-            type="button"
-            role="option"
-            aria-selected={isSelected}
-            className={isSelected ? "is-selected" : ""}
-            disabled={isPast}
-            onClick={() => selectTime(time)}
-          >
-            <span>{formatPersianTime(optionDate)}</span>
-            {isSelected && <Check size={14} aria-hidden="true" />}
-          </button>
-        );
-      })}
-    </motion.div>
-  );
+  const today = startOfDay(new Date());
 
   return (
-    <>
-      <div
-        ref={rootRef}
-        className="m01-compose-schedule m01-compose-menu-anchor m01-schedule-picker"
-        dir="rtl"
-      >
+    <div
+      ref={rootRef}
+      className="m01-compose-schedule m01-compose-menu-anchor m01-schedule-picker"
+      dir="rtl"
+    >
       <button
         type="button"
         className="m01-compose-schedule-trigger"
         onClick={() => {
-          setPickerOpen(!isOpen);
-          setIsCalendarOpen(false);
-          setIsTimeOpen(false);
-          setCalendarPosition(null);
-          setTimePosition(null);
+          if (isOpen) {
+            sound("section-close");
+            closePicker();
+          } else {
+            sound("section-open");
+            openPicker();
+          }
         }}
         aria-label={`زمان ارسال: ${triggerLabel}`}
         aria-expanded={isOpen}
@@ -423,7 +253,10 @@ export const ComposeSchedulePicker = ({
               <button
                 type="button"
                 className="m01-schedule-close"
-                onClick={closePicker}
+                onClick={() => {
+                  sound("section-close");
+                  closePicker();
+                }}
                 aria-label="بستن زمان‌بندی"
               >
                 <X size={16} />
@@ -434,27 +267,15 @@ export const ComposeSchedulePicker = ({
               <div className="m01-schedule-field m01-schedule-date-field">
                 <span className="m01-schedule-field-label">تاریخ</span>
                 <button
-                  ref={dateTriggerRef}
                   type="button"
                   className="m01-schedule-select"
                   onClick={() => {
                     const nextOpen = !isCalendarOpen;
-                    if (nextOpen) {
-                      setCalendarMonth(selectedAt);
-                      setIsNightMode(!!rootRef.current?.closest(".utl-night"));
-                      setCalendarPosition(
-                        getDropdownPosition(dateTriggerRef.current, "calendar"),
-                      );
-                    } else {
-                      setCalendarPosition(null);
-                    }
+                    sound(nextOpen ? "section-open" : "section-close");
+                    if (nextOpen) setCalendarMonth(selectedAt);
                     setIsCalendarOpen(nextOpen);
-                    setIsTimeOpen(false);
-                    setTimePosition(null);
                   }}
                   aria-expanded={isCalendarOpen}
-                  aria-haspopup="dialog"
-                  aria-controls="m01-schedule-calendar"
                   aria-label={`انتخاب تاریخ، ${formatPersianDate(selectedAt)}`}
                 >
                   <span>{formatPersianDate(selectedAt)}</span>
@@ -464,54 +285,142 @@ export const ComposeSchedulePicker = ({
 
               <div className="m01-schedule-field m01-schedule-time-field">
                 <span className="m01-schedule-field-label">ساعت</span>
-                <button
-                  ref={timeTriggerRef}
-                  type="button"
-                  className="m01-schedule-select"
-                  onClick={() => {
-                    const nextOpen = !isTimeOpen;
-                    if (nextOpen) {
-                      setIsNightMode(!!rootRef.current?.closest(".utl-night"));
-                      setTimePosition(
-                        getDropdownPosition(timeTriggerRef.current, "time"),
-                      );
-                    } else {
-                      setTimePosition(null);
-                    }
-                    setIsTimeOpen(nextOpen);
-                    setIsCalendarOpen(false);
-                    setCalendarPosition(null);
-                  }}
-                  aria-expanded={isTimeOpen}
-                  aria-haspopup="listbox"
-                  aria-controls="m01-schedule-time-list"
-                  aria-label={`انتخاب ساعت، ${formatPersianTime(selectedAt)}`}
+                <div
+                  className={`m01-schedule-time-input ${isTimeValid ? "" : "is-invalid"}`}
                 >
-                  <span>{formatPersianTime(selectedAt)}</span>
-                  <ChevronDown size={15} aria-hidden="true" />
-                </button>
+                  <Clock3 size={14} aria-hidden="true" />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    dir="ltr"
+                    value={timeDraft}
+                    onChange={(event) => {
+                      setTimeDraft(event.target.value);
+                      setIsTimeValid(true);
+                    }}
+                    onKeyDown={handleTimeKeyDown}
+                    onBlur={(event) => commitTime(event.target.value)}
+                    placeholder="08:30"
+                    aria-invalid={!isTimeValid}
+                    aria-label="ساعت ارسال؛ مثل 8:30 یا 14:00. با کلیدهای بالا و پایین هم می‌توانید تغییر دهید"
+                  />
+                </div>
               </div>
             </div>
+            <AnimatePresence initial={false}>
+              {!isTimeValid && (
+                <motion.p
+                  className="m01-schedule-time-error"
+                  role="alert"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                >
+                  ساعت معتبر نیست — مثلا 8:30 یا 14:00 وارد کنید.
+                </motion.p>
+              )}
+            </AnimatePresence>
+
+            <AnimatePresence initial={false}>
+              {isCalendarOpen && (
+                <motion.div
+                  className="m01-schedule-calendar"
+                  role="grid"
+                  aria-label="انتخاب تاریخ"
+                  initial={
+                    prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }
+                  }
+                  animate={
+                    prefersReducedMotion
+                      ? { opacity: 1 }
+                      : { opacity: 1, height: "auto" }
+                  }
+                  exit={
+                    prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0 }
+                  }
+                  transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+                  style={{ overflow: "hidden" }}
+                >
+                  <div className="m01-schedule-calendar-head">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound("nav-switch");
+                        setCalendarMonth((month) =>
+                          getAdjacentPersianMonth(month, -1),
+                        );
+                      }}
+                      aria-label="ماه قبل"
+                    >
+                      <ChevronRight size={17} />
+                    </button>
+                    <strong>{calendar.label}</strong>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound("nav-switch");
+                        setCalendarMonth((month) =>
+                          getAdjacentPersianMonth(month, 1),
+                        );
+                      }}
+                      aria-label="ماه بعد"
+                    >
+                      <ChevronLeft size={17} />
+                    </button>
+                  </div>
+                  <div className="m01-schedule-calendar-grid">
+                    {WEEKDAYS.map((day, index) => (
+                      <span
+                        key={`${day}-${index}`}
+                        className="m01-schedule-weekday"
+                        aria-hidden="true"
+                      >
+                        {day}
+                      </span>
+                    ))}
+                    {calendar.days.map((date) => {
+                      const isPast = startOfDay(date).getTime() < today.getTime();
+                      const isInMonth = calendar.monthDays.some(
+                        (monthDay) => monthDay.getTime() === date.getTime(),
+                      );
+                      const isSelected = sameLocalDay(date, selectedAt);
+                      return (
+                        <button
+                          key={date.toISOString()}
+                          type="button"
+                          role="gridcell"
+                          className={[
+                            "m01-schedule-calendar-day",
+                            isInMonth ? "" : "is-outside",
+                            isSelected ? "is-selected" : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" ")}
+                          onClick={() => selectDate(date)}
+                          disabled={isPast}
+                          aria-label={formatPersianDate(date)}
+                          aria-pressed={isSelected}
+                        >
+                          {formatPersianCalendarDay(date)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <div className="m01-schedule-shortcuts" aria-label="زمان‌های پیشنهادی">
               <span>پیشنهادها</span>
               <button
                 type="button"
-                onClick={() =>
-                  choosePreset({
-                    schedule: "end-of-day",
-                  })
-                }
+                onClick={() => choosePreset({ schedule: "end-of-day" })}
               >
                 انتهای وقت امروز
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  choosePreset({
-                    schedule: "next-week",
-                  })
-                }
+                onClick={() => choosePreset({ schedule: "next-week" })}
               >
                 شنبه آینده، ۰۸:۰۰
               </button>
@@ -546,55 +455,6 @@ export const ComposeSchedulePicker = ({
           </motion.div>
         )}
       </AnimatePresence>
-      </div>
-      {typeof document !== "undefined" &&
-        createPortal(
-          <>
-            <AnimatePresence>
-              {isCalendarOpen && calendarPosition && (
-                <motion.div
-                  ref={calendarDropdownRef}
-                  className={`m01-schedule-dropdown-portal ${isNightMode ? "utl-night" : ""}`}
-                  style={{
-                    top: calendarPosition.top,
-                    left: calendarPosition.left,
-                    width: calendarPosition.width,
-                    maxHeight: calendarPosition.maxHeight,
-                    zIndex: 1200,
-                  }}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 4 }}
-                  transition={{ duration: prefersReducedMotion ? 0 : 0.14 }}
-                >
-                  {calendarDropdown}
-                </motion.div>
-              )}
-            </AnimatePresence>
-            <AnimatePresence>
-              {isTimeOpen && timePosition && (
-                <motion.div
-                  ref={timeDropdownRef}
-                  className={`m01-schedule-dropdown-portal ${isNightMode ? "utl-night" : ""}`}
-                  style={{
-                    top: timePosition.top,
-                    left: timePosition.left,
-                    width: timePosition.width,
-                    maxHeight: timePosition.maxHeight,
-                    zIndex: 1200,
-                  }}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 4 }}
-                  transition={{ duration: prefersReducedMotion ? 0 : 0.14 }}
-                >
-                  {timeDropdown}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </>,
-          document.body,
-        )}
-    </>
+    </div>
   );
 };
