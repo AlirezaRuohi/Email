@@ -60,6 +60,9 @@ body,
   opacity: 0.14;
   background-image: radial-gradient(#111111 1.3px, transparent 1.3px);
   background-size: 28px 28px;
+  /* Add padding to ensure dots cover viewport corners */
+  padding: 1px;
+  margin: -1px;
 }
 
 /* ================= صحنه دسکتاپ (1024px به بالا با ابعاد اصلی 1:1) ================= */

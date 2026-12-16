@@ -92,6 +92,9 @@
   gap: 14px;
   overflow: hidden;
   transition: background-color 0.25s ease, color 0.25s ease;
+  /* Ensure dots cover viewport corners */
+  padding: 1px;
+  margin: -1px;
 }
 
 .utl-night.m01-shell {
