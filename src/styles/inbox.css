@@ -152,7 +152,6 @@
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  gap: 8px;
 }
 
 .m01-gsearch {
@@ -162,58 +161,34 @@
 }
 
 .m01-gsearch-field {
-  height: 44px;
+  height: 40px;
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  border: 1px solid rgba(148, 163, 184, 0.34);
-  border-radius: 14px;
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.20), rgba(255,255,255,0.045) 48%, rgba(91,118,232,0.07)),
-    color-mix(in srgb, var(--bg-surface) 78%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.48),
-    inset 0 -1px 0 rgba(15,23,42,0.07),
-    0 5px 16px rgba(15,23,42,0.055);
-  backdrop-filter: blur(16px) saturate(145%);
-  -webkit-backdrop-filter: blur(16px) saturate(145%);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, border-radius 0.18s ease;
-}
-
-.m01-gsearch-field::before {
-  content: "";
-  position: absolute;
-  inset: 1px;
-  border-radius: 12px;
-  border: 1px solid rgba(255,255,255,0.18);
-  pointer-events: none;
+  border: 2px solid var(--border-input);
+  border-radius: var(--radius-button, 10px);
+  background: var(--bg-surface);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, border-radius 0.16s ease;
 }
 
 .m01-gsearch-field:focus-within {
-  border-color: rgba(91,118,232,0.62);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.52),
-    0 0 0 3px rgba(91,118,232,0.10),
-    0 6px 18px rgba(15,23,42,0.07);
+  border-color: var(--action-primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 
 .m01-gsearch-field.is-open {
-  border-bottom-left-radius: 6px;
-  border-bottom-right-radius: 6px;
+  border-bottom-left-radius: 4px;
+  border-bottom-right-radius: 4px;
 }
 
 .m01-gsearch-icon {
   color: var(--text-muted);
   flex-shrink: 0;
-  position: relative;
-  z-index: 1;
 }
 
 .m01-gsearch-field input {
-  position: relative;
-  z-index: 1;
   flex: 1;
   min-width: 0;
   border: none;
@@ -229,21 +204,19 @@
 
 .m01-gsearch-field input::placeholder {
   color: var(--text-muted);
-  opacity: 0.82;
+  opacity: 0.8;
 }
 
 .m01-gsearch-layer-chip {
-  position: relative;
-  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
   padding: 2px 8px;
   border: none;
-  border-radius: 999px;
-  background: rgba(37, 99, 235, 0.12);
-  color: #1D4ED8;
+  border-radius: var(--radius-droplet, 999px);
+  background: var(--action-primary);
+  color: var(--action-primary-text);
   font-family: var(--font-sans);
   font-size: 0.66rem;
   font-weight: 800;
@@ -251,8 +224,6 @@
 }
 
 .m01-gsearch-clear {
-  position: relative;
-  z-index: 1;
   display: inline-flex;
   align-items: center;
   padding: 3px;
@@ -267,6 +238,10 @@
 .m01-gsearch-clear:hover {
   background: rgba(17, 17, 17, 0.07);
   color: var(--text-primary);
+}
+
+.utl-night .m01-gsearch-clear:hover {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .m01-gsearch-droplets {
@@ -284,11 +259,10 @@
   align-items: center;
   gap: 6px;
   padding: 6px 11px;
-  border: 1px solid rgba(148, 163, 184, 0.4);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
-  backdrop-filter: blur(14px) saturate(140%);
+  border: 2px solid var(--border-input);
+  border-radius: var(--radius-droplet, 999px);
+  background: var(--bg-surface);
+  box-shadow: 0 4px 10px rgba(17, 17, 17, 0.1);
   font-family: var(--font-sans);
   font-size: 0.68rem;
   font-weight: 800;
@@ -298,14 +272,14 @@
 }
 
 .m01-gsearch-droplet:hover {
-  border-color: #2563EB;
-  color: #2563EB;
+  border-color: var(--action-primary);
+  color: var(--action-primary);
   transform: translateY(-1px);
 }
 
 .m01-gsearch-droplet-icon {
   display: inline-flex;
-  color: #2563EB;
+  color: var(--action-primary);
 }
 
 .m01-gsearch-results {
@@ -316,12 +290,10 @@
   max-height: 300px;
   overflow-y: auto;
   padding: 6px;
-  border: 1px solid rgba(148, 163, 184, 0.4);
+  border: 2px solid var(--border-input);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.16);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  background: var(--bg-surface);
+  box-shadow: 0 12px 28px rgba(17, 17, 17, 0.16);
   z-index: 35;
 }
 
@@ -348,14 +320,14 @@
   width: 100%;
   padding: 6px 8px;
   border: none;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
   text-align: right;
   cursor: pointer;
 }
 
 .m01-gsearch-item.is-active {
-  background: rgba(37, 99, 235, 0.1);
+  background: rgba(37, 99, 235, 0.09);
 }
 
 .m01-gsearch-item-icon {
@@ -365,7 +337,7 @@
 }
 
 .m01-gsearch-item.is-active .m01-gsearch-item-icon {
-  color: #2563EB;
+  color: var(--action-primary);
 }
 
 .m01-gsearch-item-texts {
@@ -404,43 +376,16 @@
   right: 0;
   left: 0;
   padding: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.4);
+  border: 2px solid var(--border-input);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.16);
-  backdrop-filter: blur(18px) saturate(140%);
+  background: var(--bg-surface);
+  box-shadow: 0 12px 28px rgba(17, 17, 17, 0.16);
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--text-muted);
   z-index: 35;
 }
 
-.utl-night .m01-gsearch-field {
-  background:
-    linear-gradient(135deg, rgba(255,255,255,0.09), rgba(255,255,255,0.018) 52%, rgba(129,149,255,0.09)),
-    rgba(20, 27, 43, 0.72);
-  border-color: rgba(148,163,184,0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.12),
-    inset 0 -1px 0 rgba(0,0,0,0.16),
-    0 6px 18px rgba(0,0,0,0.16);
-}
-
-.utl-night .m01-gsearch-field::before {
-  border-color: rgba(255,255,255,0.08);
-}
-
-.utl-night .m01-gsearch-droplet {
-  background: rgba(20, 27, 43, 0.88);
-  border-color: rgba(148,163,184,0.22);
-  color: var(--text-primary);
-}
-
-.utl-night .m01-gsearch-results,
-.utl-night .m01-gsearch-empty {
-  background: rgba(20, 27, 43, 0.94);
-  border-color: rgba(148,163,184,0.22);
-}
 
 
 

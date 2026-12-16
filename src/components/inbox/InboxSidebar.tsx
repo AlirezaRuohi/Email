@@ -31,7 +31,6 @@ type NavGroup = {
 
 interface InboxSidebarProps {
   userName: string;
-  onSearchChange: (query: string) => void;
   searchLayers?: GlassSearchLayer[];
   onSearchAction?: (item: GlassSearchItem, layer: GlassSearchLayer) => void;
   isNightShift: boolean;
@@ -194,7 +193,6 @@ function BranchTree({
 
 export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   userName,
-  onSearchChange,
   searchLayers,
   onSearchAction,
   isNightShift,
@@ -270,7 +268,6 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
           placeholder="جست‌وجوی سراسری..."
           layers={searchLayers ?? []}
           onAction={(item, layer) => onSearchAction?.(item, layer)}
-          onQueryChange={onSearchChange}
         />
       </div>
 

@@ -107,7 +107,6 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   const [selectedContactEmail, setSelectedContactEmail] = useState<
     string | null
   >(null);
-  const [globalSearch, setGlobalSearch] = useState("");
   const [localSearch, setLocalSearch] = useState("");
   const [toastText, setToastText] = useState<string | null>(null);
   const [isReaderSettingsOpen, setIsReaderSettingsOpen] = useState(false);
@@ -174,7 +173,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
 
       const haystack =
         `${msg.senderName} ${msg.senderEmail} ${msg.subject} ${msg.preview}`.toLocaleLowerCase();
-      const searchTerms = `${globalSearch} ${localSearch}`
+      const searchTerms = localSearch
         .toLocaleLowerCase()
         .trim()
         .split(/\s+/)
@@ -187,7 +186,6 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     activeFolder,
     activeCategory,
     selectedContactEmail,
-    globalSearch,
     localSearch,
   ]);
 
@@ -486,14 +484,12 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       setActiveFolder(message.folder ?? "inbox");
       setSelectedMessageId(message.id);
       setMessages((prev) => prev.map((m) => (m.id === message.id ? { ...m, isUnread: false } : m)));
-      setGlobalSearch("");
       triggerToast(`نامه «${message.subject.slice(0, 24)}...» باز شد`);
       return;
     }
     if (layer.value === "contacts") {
       setSelectedContactEmail(item.value);
       setActiveFolder("inbox");
-      setGlobalSearch("");
       triggerToast(`فیلتر بر اساس ${item.label}`);
       return;
     }
@@ -519,7 +515,6 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       <main className="m01-workspace">
         <InboxSidebar
           userName={userName}
-          onSearchChange={setGlobalSearch}
           searchLayers={searchLayers}
           onSearchAction={handleSearchAction}
           isNightShift={isNightShift}
