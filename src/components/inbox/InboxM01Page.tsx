@@ -455,7 +455,6 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           userName={userName}
           searchQuery={globalSearch}
           onSearchChange={setGlobalSearch}
-          onUiClick={() => playUiButtonClick("default")}
           isNightShift={isNightShift}
           onToggleNightShift={onToggleNightShift}
           onToggleMute={toggleMute}
