@@ -31,7 +31,6 @@ interface InboxSidebarProps {
   userName: string;
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  onUiClick: () => void;
   isNightShift: boolean;
   onToggleNightShift: () => void;
   onToggleMute: () => void;
@@ -194,7 +193,6 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   userName,
   searchQuery,
   onSearchChange,
-  onUiClick,
   isNightShift,
   onToggleNightShift,
   onToggleMute,
@@ -274,27 +272,19 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
         </div>
       </div>
 
-      <form
-        className="m01-sidebar-search"
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onUiClick();
-          searchRef.current?.focus();
-        }}
-      >
-        <Search size={16} className="m01-search-icon" aria-hidden="true" />
+      <div className="m01-sidebar-search" role="search">
+        <Search size={17} className="m01-search-icon" aria-hidden="true" />
         <input
           ref={searchRef}
-          type="text"
+          type="search"
           value={searchQuery}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder="جست‌وجوی سراسری..."
           className="m01-search-input"
           aria-label="جست‌وجو در پیام‌ها و مخاطبان"
         />
-        <button type="submit" className="m01-search-btn">جست‌وجو</button>
-      </form>
+        <kbd className="m01-search-shortcut" dir="ltr">Ctrl K</kbd>
+      </div>
 
       <button
         type="button"
