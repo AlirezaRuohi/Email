@@ -10,6 +10,8 @@ import {
 import type { MailFolder } from "../../types/mail";
 import { GlassSearch } from "../shared/GlassSearch";
 import type { GlassSearchLayer, GlassSearchItem } from "../shared/GlassSearch";
+import { NotificationBell } from "../shared/NotificationBell";
+import type { AppNotification } from "../shared/NotificationBell";
 import { playActivitySound } from "../../utils/soundEffects";
 
 type NavEntry = {
@@ -44,6 +46,10 @@ interface InboxSidebarProps {
   isMuted?: boolean;
   onNavigate?: (section: string, item: string) => void;
   folderCounts?: Partial<Record<string, number>>;
+  notifications?: AppNotification[];
+  onNotificationArchive?: (messageId: string) => void;
+  onNotificationDelete?: (messageId: string) => void;
+  onNotificationOpen?: (messageId: string) => void;
 }
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
@@ -206,6 +212,10 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   isMuted = false,
   onNavigate,
   folderCounts,
+  notifications,
+  onNotificationArchive,
+  onNotificationDelete,
+  onNotificationOpen,
 }) => {
   const reduceMotion = usePrefersReducedMotion();
   const [openId, setOpenId] = useState<NavGroup["id"] | null>("messages");
@@ -404,9 +414,22 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
             <span className="m01-user-name">{userName}</span>
           </div>
           <div className="m01-sidebar-actions">
-            <button type="button" onClick={() => playActivitySound("nav-switch", isMuted)} title="اعلان‌ها" aria-label="اعلان‌ها" className="m01-icon-btn">
-              <Bell size={16} /><span className="m01-bell-dot" />
-            </button>
+            <NotificationBell
+              items={notifications ?? []}
+              isMuted={isMuted}
+              onArchive={(messageId) => {
+                playActivitySound("archive-item", isMuted);
+                onNotificationArchive?.(messageId);
+              }}
+              onDelete={(messageId) => {
+                playActivitySound("archive-item", isMuted);
+                onNotificationDelete?.(messageId);
+              }}
+              onOpen={(messageId) => {
+                playActivitySound("nav-switch", isMuted);
+                onNotificationOpen?.(messageId);
+              }}
+            />
             <button type="button" onClick={() => { playActivitySound("nav-switch", isMuted); onToggleNightShift(); }} title={isNightShift ? "حالت روز" : "حالت شب"} aria-label={isNightShift ? "حالت روز" : "حالت شب"} className="m01-icon-btn">
               {isNightShift ? <Sun size={16} /> : <Moon size={16} />}
             </button>

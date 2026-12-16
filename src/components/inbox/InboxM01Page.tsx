@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { InboxSidebar } from "./InboxSidebar";
 import { Mail, Users, FolderOpen } from "lucide-react";
 import type { GlassSearchItem, GlassSearchLayer } from "../shared/GlassSearch";
+import type { AppNotification } from "../shared/NotificationBell";
 import { MessageList } from "./MessageList";
 import { MessageReader } from "./MessageReader";
 import { TemplateGallery } from "./TemplateGallery";
@@ -343,6 +344,110 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     triggerToast("ارسال لغو و به پیش‌نویس‌ها منتقل شد");
   };
 
+  const notifications = useMemo<AppNotification[]>(() => {
+    const items: AppNotification[] = [];
+    messages.forEach((message) => {
+      const folder = message.folder ?? "inbox";
+      if (folder === "outbox") {
+        if (message.outboxState === "failed") {
+          items.push({
+            id: `n-${message.id}`,
+            messageId: message.id,
+            kind: "outbox",
+            title: "ارسال ناموفق",
+            description: `نامه «${message.subject}» ارسال نشد`,
+            time: message.timestamp,
+          });
+        } else if (message.outboxState === "scheduled") {
+          items.push({
+            id: `n-${message.id}`,
+            messageId: message.id,
+            kind: "outbox",
+            title: "ارسال زمان‌بندی‌شده",
+            description: `نامه «${message.subject}» ${message.scheduledFor ?? "بعداً"} ارسال می‌شود`,
+            time: message.timestamp,
+          });
+        } else {
+          items.push({
+            id: `n-${message.id}`,
+            messageId: message.id,
+            kind: "outbox",
+            title: "در صف ارسال",
+            description: `نامه «${message.subject}» در انتظار ارسال است`,
+            time: message.timestamp,
+          });
+        }
+        return;
+      }
+      if (message.reminderAt) {
+        items.push({
+          id: `n-${message.id}`,
+          messageId: message.id,
+          kind: "reminder",
+          title: "یادآور",
+          description: message.subject,
+          time: message.reminderAt,
+          isUnread: message.isUnread,
+        });
+        return;
+      }
+      if (folder === "inbox" && message.isUnread) {
+        items.push({
+          id: `n-${message.id}`,
+          messageId: message.id,
+          kind: "mail",
+          title: message.senderName,
+          description: message.subject,
+          time: message.timestamp,
+          isUnread: true,
+        });
+      }
+    });
+    return items.slice(0, 12);
+  }, [messages]);
+
+  const handleNotificationArchive = (messageId: string) => {
+    const message = messages.find((item) => item.id === messageId);
+    if (!message) return;
+    playUiButtonClick("toggle");
+    const folder = message.folder ?? "inbox";
+    if (folder === "outbox") {
+      removeMessage(messageId);
+      triggerToast("از فهرست اعلان‌ها برداشته شد");
+    } else if (message.reminderAt) {
+      patchMessage(messageId, { reminderAt: undefined });
+      triggerToast("یادآور کنار گذاشته شد");
+    } else {
+      patchMessage(messageId, { folder: "archive", isUnread: false });
+      triggerToast("نامه بایگانی شد");
+    }
+  };
+
+  const handleNotificationDelete = (messageId: string) => {
+    const message = messages.find((item) => item.id === messageId);
+    if (!message) return;
+    playUiButtonClick("toggle");
+    if ((message.folder ?? "inbox") === "outbox") {
+      removeMessage(messageId);
+      triggerToast("نامه ارسالی کنار گذاشته شد");
+      return;
+    }
+    patchMessage(messageId, { folder: "trash", reminderAt: undefined });
+    triggerToast("نامه به زباله‌دان منتقل شد");
+  };
+
+  const handleNotificationOpen = (messageId: string) => {
+    const message = messages.find((item) => item.id === messageId);
+    if (!message) return;
+    playUiButtonClick("default");
+    setActiveFolder(message.folder ?? "inbox");
+    setSelectedContactEmail("");
+    setLocalSearch("");
+    setSelectedMessageId(messageId);
+    patchMessage(messageId, { isUnread: false });
+  };
+
+
   const handleEmptyFolder = () => {
     playUiButtonClick("toggle");
     const folder = activeFolder as MailFolder;
@@ -527,6 +632,10 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           activeFolder={activeFolder}
           onSelectFolder={handleSelectFolder}
           folderCounts={folderCounts}
+          notifications={notifications}
+          onNotificationArchive={handleNotificationArchive}
+          onNotificationDelete={handleNotificationDelete}
+          onNotificationOpen={handleNotificationOpen}
           onComposeClick={() => {
             playUiButtonClick("default");
             setEditingTemplateId(null);

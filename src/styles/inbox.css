@@ -2944,6 +2944,261 @@
   color: var(--status-denied);
 }
 
+/* ===================== اعلان‌های سایدبار (Notification Bell) ===================== */
+
+.m01-notif-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.m01-notif-trigger--active {
+  color: var(--action-primary);
+}
+
+.m01-notif-badge {
+  position: absolute;
+  top: -5px;
+  inset-inline-start: -5px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  background: var(--status-denied, #DC2626);
+  color: #FFFFFF;
+  border: 1.5px solid var(--border-ink);
+  border-radius: 999px;
+  font-size: 0.55rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.m01-notif-popover {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: -6px;
+  z-index: 60;
+  width: min(304px, calc(100vw - 40px));
+  background: var(--bg-surface);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 14px;
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.28);
+  overflow: hidden;
+}
+
+.m01-notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  background: var(--brand-primary, #FFD400);
+  border-bottom: 2.5px solid var(--border-ink);
+}
+
+.m01-notif-head strong {
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: var(--text-primary);
+}
+
+.m01-notif-head-count {
+  padding: 2px 9px;
+  border: 1.5px solid var(--border-ink);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.m01-notif-list {
+  max-height: 296px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.m01-notif-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.m01-notif-list::-webkit-scrollbar-track {
+  background: var(--bg-canvas, #FAF8F2);
+  border-inline-start: 1.5px solid var(--border-card);
+}
+
+.m01-notif-list::-webkit-scrollbar-thumb {
+  background: var(--brand-primary, #FFD400);
+  border: 1.5px solid var(--border-ink);
+  border-radius: 999px;
+}
+
+.m01-notif-row {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  border-bottom: 1.5px solid var(--border-card);
+}
+
+.m01-notif-row:last-child {
+  border-bottom: none;
+}
+
+.m01-notif-row.is-unread::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--action-primary);
+}
+
+.m01-notif-content {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px 10px 6px;
+  cursor: pointer;
+}
+
+.m01-notif-content:hover {
+  background: var(--bg-subtle);
+}
+
+.m01-notif-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.m01-notif-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.m01-notif-title > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.m01-notif-kind--mail {
+  color: var(--action-primary);
+}
+
+.m01-notif-kind--outbox {
+  color: #C2410C;
+}
+
+.m01-notif-kind--reminder {
+  color: #8B5CF6;
+}
+
+.m01-notif-unread-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--action-primary);
+}
+
+.m01-notif-time {
+  flex-shrink: 0;
+  font-size: 0.58rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.m01-notif-desc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.64rem;
+  font-weight: 600;
+  line-height: 1.8;
+  color: var(--text-muted);
+}
+
+.m01-notif-controls {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px 0 9px;
+}
+
+.m01-notif-ctl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.m01-notif-ctl-btn:hover {
+  border-color: var(--border-input);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.m01-notif-ctl-btn--danger {
+  color: var(--status-denied);
+}
+
+.m01-notif-ctl-btn--danger:hover {
+  color: var(--status-denied);
+  border-color: var(--status-denied);
+}
+
+.m01-notif-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 22px 14px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.m01-notif-empty strong {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.m01-notif-empty p {
+  font-size: 0.62rem;
+  font-weight: 600;
+  line-height: 1.9;
+}
+
+.m01-notif-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-top: 1.5px solid var(--border-card);
+  background: var(--bg-subtle);
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
 /* ===================== صفحه قالب‌ها ===================== */
 
 .m01-templates-page {
