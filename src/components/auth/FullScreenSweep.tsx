@@ -68,7 +68,6 @@ export const FullScreenSweep: React.FC<{ sweep: PageSweepState | null }> = ({
               borderRadius: "50%",
               background: `radial-gradient(circle, transparent 42%, ${bandColor} 76%, transparent 100%)`,
               border: index === 0 ? `3px solid ${ringBorder}` : "none",
-              willChange: "transform, opacity",
             }}
           />
         ))}
