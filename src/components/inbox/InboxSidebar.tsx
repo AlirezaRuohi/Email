@@ -13,6 +13,7 @@ import { GlassSearch } from "../shared/GlassSearch";
 import type { GlassSearchLayer, GlassSearchItem } from "../shared/GlassSearch";
 import { NotificationBell } from "../shared/NotificationBell";
 import type { AppNotification } from "../shared/NotificationBell";
+import { LogoutDialog } from "../shared/LogoutDialog";
 import { playActivitySound } from "../../utils/soundEffects";
 
 type NavEntry = {
@@ -243,6 +244,9 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   const [activeRoute, setActiveRoute] = useState<string>(activeFolder);
   const [logoError, setLogoError] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isLogoutOpen, setIsLogoutOpen] = useState(false);
+  const [logoutOrigin, setLogoutOrigin] = useState<{ x: number; y: number } | null>(null);
+  const logoutBtnRef = useRef<HTMLButtonElement>(null);
   const profileAnchorRef = useRef<HTMLDivElement>(null);
   const userInitials = userName.trim().slice(0, 2) || "مح";
 
@@ -273,6 +277,13 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   const toggleProfile = () => {
     playActivitySound(isProfileOpen ? "section-close" : "section-open", isMuted);
     setIsProfileOpen((open) => !open);
+  };
+
+  const openLogoutDialog = () => {
+    const rect = logoutBtnRef.current?.getBoundingClientRect();
+    playActivitySound("logout-open", isMuted);
+    setLogoutOrigin(rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : null);
+    setIsLogoutOpen(true);
   };
 
   const handleProfileAction = (actionId: string) => {
@@ -546,7 +557,12 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
           </button>
         </div>
         <div className="m01-sidebar-actions m01-sidebar-actions--footer">
-          <button type="button" onClick={() => { playActivitySound("archive-item", isMuted); onLogout(); }} className="m01-logout-btn m01-logout-btn--compact">
+          <button
+            ref={logoutBtnRef}
+            type="button"
+            onClick={openLogoutDialog}
+            className="m01-logout-btn m01-logout-btn--compact"
+          >
             <LogOut size={16} /><span>خروج از سامانه</span>
           </button>
           <NotificationBell
@@ -563,6 +579,19 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
             {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
         </div>
+        <LogoutDialog
+          open={isLogoutOpen}
+          userName={userName}
+          userInitials={userInitials}
+          isMuted={isMuted}
+          isNight={isNightShift}
+          origin={logoutOrigin}
+          onCancel={() => setIsLogoutOpen(false)}
+          onConfirm={() => {
+            setIsLogoutOpen(false);
+            onLogout();
+          }}
+        />
       </footer>
     </aside>
   );

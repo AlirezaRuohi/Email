@@ -12,6 +12,8 @@ export type InboxSoundActivity =
   | "archive-item"
   | "download-file"
   | "toggle-theme"
+  | "logout-open"
+  | "logout-confirm"
   | "default";
 
 let sharedAudioCtx: AudioContext | null = null;
@@ -350,6 +352,59 @@ export function playActivitySound(
         freqEnd: 680,
         duration: 0.06,
         gainPeak: 0.07,
+      });
+      break;
+
+    case "logout-open":
+      // Curious rising cue: soft "door opening" whoosh with a two-note lift.
+      playNoiseBurst(ctx, {
+        duration: 0.14,
+        gainPeak: 0.05,
+        filterType: "bandpass",
+        freqStart: 600,
+        freqEnd: 2200,
+        q: 1.2,
+      });
+      playTone(ctx, {
+        type: "sine",
+        freqStart: 587.33,
+        freqEnd: 880,
+        duration: 0.11,
+        gainPeak: 0.07,
+      });
+      playTone(ctx, {
+        type: "triangle",
+        freqStart: 1174.66,
+        delay: 0.09,
+        duration: 0.16,
+        gainPeak: 0.06,
+      });
+      break;
+
+    case "logout-confirm":
+      // Final power-down: low thud followed by a descending two-tone tail.
+      playTone(ctx, {
+        type: "sine",
+        freqStart: 220,
+        freqEnd: 55,
+        duration: 0.2,
+        gainPeak: 0.14,
+      });
+      playTone(ctx, {
+        type: "triangle",
+        freqStart: 659.25,
+        freqEnd: 220,
+        delay: 0.06,
+        duration: 0.28,
+        gainPeak: 0.075,
+      });
+      playNoiseBurst(ctx, {
+        delay: 0.1,
+        duration: 0.12,
+        gainPeak: 0.045,
+        filterType: "lowpass",
+        freqStart: 900,
+        freqEnd: 180,
       });
       break;
 
