@@ -214,7 +214,7 @@ export const GlassSearch: React.FC<GlassSearchProps> = ({
           <motion.div
             key="results"
             id="m01-gsearch-results"
-            className="m01-gsearch-results m01-custom-scroll"
+            className="m01-gsearch-results"
             role="listbox"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
