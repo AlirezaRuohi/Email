@@ -442,21 +442,7 @@
   border-color: rgba(148,163,184,0.22);
 }
 
-.m01-search-shortcut {
-  position: relative;
-  z-index: 1;
-  flex-shrink: 0;
-  margin-top: 12px;
-  padding: 3px 6px;
-  border: 1px solid rgba(148,163,184,0.28);
-  border-radius: 6px;
-  background: rgba(148,163,184,0.09);
-  color: var(--text-muted);
-  font-family: var(--font-sans);
-  font-size: 0.62rem;
-  line-height: 1.2;
-  opacity: 0.82;
-}
+
 
 .m01-sidebar-actions {
   display: flex;

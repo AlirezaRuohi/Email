@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import {
   Plus, Mail, Inbox, Send, FileText, Archive, Trash2, Ban, Clock3,
@@ -213,19 +213,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   const [openId, setOpenId] = useState<NavGroup["id"] | null>("messages");
   const [activeRoute, setActiveRoute] = useState<string>(activeFolder);
   const [logoError, setLogoError] = useState(false);
-  const searchRef = useRef<HTMLInputElement | null>(null);
   const userInitials = userName.trim().slice(0, 2) || "مح";
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        searchRef.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
 
   const handleEntryClick = (group: NavGroup, entry: NavEntry) => {
     playActivitySound("nav-switch", isMuted);
@@ -283,9 +271,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
           layers={searchLayers ?? []}
           onAction={(item, layer) => onSearchAction?.(item, layer)}
           onQueryChange={onSearchChange}
-          inputRef={searchRef}
         />
-        <kbd className="m01-search-shortcut" dir="ltr">Ctrl K</kbd>
       </div>
 
       <button
