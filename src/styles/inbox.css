@@ -5911,3 +5911,14 @@
   color: #111111;
   box-shadow: 3px 3px 0 #07080B;
 }
+
+.m01-magnetic {
+  display: flex;
+  flex: 1;
+  padding: 9px;
+  margin: -9px;
+}
+
+.m01-magnetic button {
+  width: 100%;
+}

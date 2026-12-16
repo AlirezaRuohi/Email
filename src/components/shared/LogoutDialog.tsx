@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { LogOut } from "lucide-react";
 import { playActivitySound } from "../../utils/soundEffects";
 
@@ -30,6 +30,25 @@ export const LogoutDialog: React.FC<LogoutDialogProps> = ({
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [originPoint, setOriginPoint] = useState<{ x: number; y: number } | null>(null);
   const reduceMotion = useReducedMotion();
+
+  const magnetX = useMotionValue(0);
+  const magnetY = useMotionValue(0);
+  const magnetSpringX = useSpring(magnetX, { stiffness: 320, damping: 17, mass: 0.55 });
+  const magnetSpringY = useSpring(magnetY, { stiffness: 320, damping: 17, mass: 0.55 });
+
+  const handleMagnetMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (reduceMotion || !window.matchMedia("(hover: hover)").matches) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const pullX = (event.clientX - (rect.left + rect.width / 2)) * 0.32;
+    const pullY = (event.clientY - (rect.top + rect.height / 2)) * 0.32;
+    magnetX.set(Math.max(-13, Math.min(13, pullX)));
+    magnetY.set(Math.max(-9, Math.min(9, pullY)));
+  };
+
+  const resetMagnet = () => {
+    magnetX.set(0);
+    magnetY.set(0);
+  };
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -123,17 +142,25 @@ export const LogoutDialog: React.FC<LogoutDialogProps> = ({
               animate={reduceMotion ? {} : { opacity: 1, y: 0 }}
               transition={{ duration: 0.24, delay: 0.18 }}
             >
-              <button
-                ref={cancelRef}
-                type="button"
-                className="m01-logout-dialog-cancel"
-                onClick={() => {
-                  playActivitySound("section-close", isMuted);
-                  onCancel();
-                }}
+              <motion.div
+                className="m01-magnetic"
+                onPointerMove={handleMagnetMove}
+                onPointerLeave={resetMagnet}
               >
-                انصراف
-              </button>
+                <motion.button
+                  ref={cancelRef}
+                  type="button"
+                  className="m01-logout-dialog-cancel"
+                  style={{ x: magnetSpringX, y: magnetSpringY }}
+                  whileTap={reduceMotion ? undefined : { scale: 0.95 }}
+                  onClick={() => {
+                    playActivitySound("section-close", isMuted);
+                    onCancel();
+                  }}
+                >
+                  انصراف
+                </motion.button>
+              </motion.div>
               <button
                 type="button"
                 className="m01-logout-dialog-confirm"
