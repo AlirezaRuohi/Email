@@ -14,6 +14,8 @@ export interface AppNotification {
   description: string;
   time: string;
   isUnread?: boolean;
+  /** Drives the bell color + badge; passive items (queued/scheduled) never tint the bell. */
+  isAlert?: boolean;
 }
 
 interface NotificationBellProps {
@@ -40,6 +42,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
+  const alertCount = items.filter((item) => item.isAlert).length;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -83,14 +86,14 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
           setActiveId(null);
         }}
         title="اعلان‌ها"
-        aria-label={`اعلان‌ها${items.length ? ` (${items.length} اعلان)` : ""}`}
+        aria-label={`اعلان‌ها${alertCount ? ` (${alertCount} اعلان)` : ""}`}
         aria-expanded={isOpen}
-        className={`m01-icon-btn ${items.length ? "m01-notif-trigger--active" : ""}`}
+        className={`m01-icon-btn ${alertCount ? "m01-notif-trigger--active" : ""}`}
       >
         <Bell size={16} />
-        {items.length > 0 && (
+        {alertCount > 0 && (
           <span className="m01-notif-badge">
-            {items.length > 9 ? "۹+" : items.length.toLocaleString("fa-IR")}
+            {alertCount > 9 ? "۹+" : alertCount.toLocaleString("fa-IR")}
           </span>
         )}
       </button>

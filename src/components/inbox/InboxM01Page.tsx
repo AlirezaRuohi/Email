@@ -365,6 +365,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             title: "ارسال ناموفق",
             description: `نامه «${message.subject}» ارسال نشد`,
             time: message.timestamp,
+            isAlert: true,
           });
         } else if (message.outboxState === "scheduled") {
           items.push({
@@ -396,6 +397,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           description: message.subject,
           time: message.reminderAt,
           isUnread: message.isUnread,
+          isAlert: true,
         });
         return;
       }
@@ -408,6 +410,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           description: message.subject,
           time: message.timestamp,
           isUnread: true,
+          isAlert: true,
         });
       }
     });

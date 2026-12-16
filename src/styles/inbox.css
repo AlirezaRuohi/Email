@@ -2934,12 +2934,12 @@
 /* ===================== اعلان‌های سایدبار (Notification Bell) ===================== */
 
 .m01-notif-anchor {
-  position: relative;
   display: inline-flex;
 }
 
 .m01-notif-trigger--active {
-  color: var(--action-primary);
+  background: var(--brand-primary, #FFD400);
+  color: var(--text-primary);
 }
 
 .m01-notif-badge {
@@ -2964,10 +2964,11 @@
 
 .m01-notif-popover {
   position: absolute;
-  bottom: calc(100% + 12px);
-  left: -6px;
+  bottom: calc(100% + 10px);
+  left: 2px;
+  right: 2px;
   z-index: 60;
-  width: min(304px, calc(100vw - 40px));
+  width: auto;
   background: var(--bg-surface);
   border: 2.5px solid var(--border-ink);
   border-radius: 14px;
