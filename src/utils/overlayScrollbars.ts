@@ -180,7 +180,7 @@ const positionThumbs = (el: HTMLElement) => {
     const maxScroll = el.scrollHeight - el.clientHeight;
     const progress = maxScroll > 0 ? el.scrollTop / maxScroll : 0;
     const top = rect.top + 4 + progress * (trackLength - thumbLength);
-    const left = appRtl ? rect.left - 11 : rect.right + 3;
+    const left = appRtl ? rect.left - 9 : rect.right + 1;
     const thumb = entry.vThumb;
     thumb.style.top = `${top}px`;
     thumb.style.left = `${left}px`;
@@ -212,7 +212,7 @@ const positionThumbs = (el: HTMLElement) => {
       : rect.left + 4 + progress * (trackLength - thumbLength);
     const thumb = entry.hThumb;
     thumb.style.left = `${left}px`;
-    thumb.style.top = `${rect.bottom + 3}px`;
+    thumb.style.top = `${rect.bottom + 1}px`;
     thumb.style.width = `${thumbLength}px`;
     thumb.style.height = "8px";
     thumb.classList.toggle("is-covered", isThumbCovered(el, thumb));
