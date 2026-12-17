@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useMemo } from "react";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { InboxSidebar } from "./InboxSidebar";
 import { Mail, Users, FolderOpen } from "lucide-react";
@@ -110,8 +110,8 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     ...FOLDER_MESSAGES,
   ]);
   const [templates, setTemplates] = useState<MailTemplate[]>(INITIAL_TEMPLATES);
-  const [selectedMessageId, setSelectedMessageId] = useState<string>(
-    INITIAL_MESSAGES[0].id,
+  const [selectedMessageId, setSelectedMessageId] = useState<string | null>(
+    null,
   );
   const [readerSuspended, setReaderSuspended] = useState(false);
   const [activeFolder, setActiveFolder] = useState<
@@ -230,13 +230,21 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     });
   };
 
-  // Keep the reader synchronized with the currently visible message list.
+  // The reader stays empty until the user picks a message from the list.
   const activeMessage = useMemo(
-    () =>
-      filteredMessages.find((message) => message.id === selectedMessageId) ??
-      filteredMessages[0],
+    () => filteredMessages.find((message) => message.id === selectedMessageId),
     [selectedMessageId, filteredMessages],
   );
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (composeRequest || storyContactEmail) return;
+      setSelectedMessageId(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [composeRequest, storyContactEmail]);
 
   const handleToggleStar = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();

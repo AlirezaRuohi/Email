@@ -2,6 +2,7 @@
 import React, { useEffect, useRef } from "react";
 import lottie from "lottie-web";
 import emailEquilibrium from "../../assets/email-equilibrium.json";
+import messageSent from "../../assets/message-sent.json";
 import { PenSquare, MailOpen, Inbox } from "lucide-react";
 import { playActivitySound } from "../../utils/soundEffects";
 
@@ -28,13 +29,13 @@ export const EmptyReaderState: React.FC<EmptyReaderStateProps> = ({
       renderer: "svg",
       loop: true,
       autoplay: true,
-      animationData: emailEquilibrium,
+      animationData: hasMessages ? messageSent : emailEquilibrium,
     });
 
     return () => {
       animation.destroy();
     };
-  }, []);
+  }, [hasMessages]);
 
   return (
     <div className="m01-reader-empty">
