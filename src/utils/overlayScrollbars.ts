@@ -10,6 +10,22 @@
 const THUMB_MIN = 26;
 const IDLE_HIDE_DELAY = 900;
 
+/**
+ * Only the app's primary scroll containers get overlay thumbs. Popup and
+ * modal surfaces (glass selects, compose window, story viewer, templates,
+ * dialogs) are deliberately excluded so thumbs never float above them.
+ */
+const ALLOWED_SELECTORS = [
+  ".m01-nav-list",
+  ".m01-cards-stack",
+  ".m01-letter-grid-box",
+  ".m01-attachments-list--scrollable",
+  ".m01-notif-list",
+  ".m01-gsearch-results",
+].join(", ");
+
+const isAllowedHost = (el: HTMLElement) => el.matches(ALLOWED_SELECTORS);
+
 interface TrackedEntry {
   vThumb: HTMLDivElement | null;
   hThumb: HTMLDivElement | null;
@@ -84,6 +100,23 @@ const markActivity = (el: HTMLElement) => {
   }, IDLE_HIDE_DELAY);
 };
 
+const isThumbCovered = (el: HTMLElement, thumb: HTMLDivElement) => {
+  const rect = thumb.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return true;
+  const previousVisibility = thumb.style.visibility;
+  thumb.style.visibility = "hidden";
+  const probe = document.elementFromPoint(
+    rect.left + rect.width / 2,
+    rect.top + rect.height / 2,
+  );
+  thumb.style.visibility = previousVisibility;
+  if (!probe) return true;
+  if (probe instanceof HTMLElement && probe.classList.contains("m01-osb-thumb")) {
+    return false;
+  }
+  return !el.contains(probe);
+};
+
 const positionThumbs = (el: HTMLElement) => {
   const entry = tracked.get(el);
   if (!entry) return;
@@ -130,6 +163,7 @@ const positionThumbs = (el: HTMLElement) => {
     thumb.style.left = `${left}px`;
     thumb.style.height = `${thumbLength}px`;
     thumb.style.width = "8px";
+    thumb.classList.toggle("is-covered", isThumbCovered(el, thumb));
   }
 
   if (canX) {
@@ -158,6 +192,7 @@ const positionThumbs = (el: HTMLElement) => {
     thumb.style.top = `${rect.bottom - 11}px`;
     thumb.style.width = `${thumbLength}px`;
     thumb.style.height = "8px";
+    thumb.classList.toggle("is-covered", isThumbCovered(el, thumb));
   }
 };
 
@@ -226,7 +261,10 @@ const track = (el: HTMLElement) => {
 
 const scan = () => {
   if (!active) return;
-  document.body.querySelectorAll<HTMLElement>("*").forEach((el) => {
+  tracked.forEach((_, el) => {
+    if (!el.isConnected || !isAllowedHost(el)) removeEntry(el);
+  });
+  document.body.querySelectorAll<HTMLElement>(ALLOWED_SELECTORS).forEach((el) => {
     const { canY, canX } = isScrollable(el);
     if (canY || canX) {
       if (!tracked.has(el)) track(el);
@@ -254,6 +292,7 @@ export const mountOverlayScrollbars = (): (() => void) => {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
     if (!tracked.has(target)) {
+      if (!isAllowedHost(target)) return;
       const { canY, canX } = isScrollable(target);
       if (canY || canX) track(target);
       else return;

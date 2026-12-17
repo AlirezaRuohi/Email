@@ -6137,7 +6137,7 @@ html.m01-overlay-scroll *::-webkit-scrollbar {
 
 .m01-osb-thumb {
   position: fixed;
-  z-index: 1600;
+  z-index: 85;
   border-radius: 999px;
   background: #FFD400;
   border: 1.5px solid #111111;
@@ -6146,6 +6146,12 @@ html.m01-overlay-scroll *::-webkit-scrollbar {
   opacity: 0.55;
   pointer-events: auto;
   transition: opacity 160ms ease;
+}
+
+/* تامبی که زیر پاپ‌آپ یا مودال رفته باشد مخفی می‌شود */
+.m01-osb-thumb.is-covered {
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 .m01-osb-thumb.is-active,
