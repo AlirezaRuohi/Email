@@ -135,6 +135,8 @@ interface MessageCardItemProps {
   msg: MailMessage;
   isSelected: boolean;
   isChecked: boolean;
+  mainTickIncluded: boolean;
+  onToggleMainTick: () => void;
   isDragging: boolean;
   dragDisabled: boolean;
   onDragStartItem: (id: string) => void;
@@ -159,6 +161,8 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   msg,
   isSelected,
   isChecked,
+  mainTickIncluded,
+  onToggleMainTick,
   isDragging,
   dragDisabled,
   onDragStartItem,
@@ -262,9 +266,28 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
       )}
 
       {isSelected && (
-        <div className="m01-corner-check-badge">
-          <Check size={15} strokeWidth={3.2} color="#FFFFFF" />
-        </div>
+        <button
+          type="button"
+          className={`m01-corner-check-badge ${
+            mainTickIncluded ? "" : "is-empty"
+          }`}
+          aria-pressed={mainTickIncluded}
+          aria-label={
+            mainTickIncluded ? "حذف این نامه از انتخاب‌ها" : "افزودن این نامه به انتخاب‌ها"
+          }
+          title={
+            mainTickIncluded ? "حذف این نامه از انتخاب‌ها" : "افزودن این نامه به انتخاب‌ها"
+          }
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleMainTick();
+          }}
+        >
+          {mainTickIncluded && (
+            <Check size={15} strokeWidth={3.2} color="#FFFFFF" />
+          )}
+        </button>
       )}
 
       <div className="m01-msg-card-right">
@@ -438,6 +461,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
   const [sortMode, setSortMode] = useState<string>("newest");
   const [filterMode, setFilterMode] = useState<string>("all");
+  const [excludedSelectedId, setExcludedSelectedId] = useState<string | null>(null);
 
   const visibleMessages = React.useMemo(() => {
     const filtered = messages.filter((message) => {
@@ -463,12 +487,24 @@ export const MessageList: React.FC<MessageListProps> = ({
     const set = new Set(checkedIds);
     if (
       selectedMessageId &&
+      excludedSelectedId !== selectedMessageId &&
       messages.some((message) => message.id === selectedMessageId)
     ) {
       set.add(selectedMessageId);
     }
     return set;
-  }, [checkedIds, selectedMessageId, messages]);
+  }, [checkedIds, selectedMessageId, excludedSelectedId, messages]);
+
+  const handleToggleMainTick = () => {
+    if (!selectedMessageId) return;
+    playActivitySound(
+      effectiveCheckedIds.has(selectedMessageId) ? "star-off" : "star-on",
+      isMuted,
+    );
+    setExcludedSelectedId((prev) =>
+      prev === selectedMessageId ? null : selectedMessageId,
+    );
+  };
 
   const checkedCount = messages.reduce(
     (count, message) => count + (effectiveCheckedIds.has(message.id) ? 1 : 0),
@@ -628,38 +664,20 @@ export const MessageList: React.FC<MessageListProps> = ({
 
         <div className="m01-title-actions">
           {checkedCount >= 2 && (
-          <span
-            className="m01-checked-chip"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedMessageId(null);
-              setCheckedIds(new Set());
-            }}
-          >
-              <span>
-                {checkedCount.toLocaleString("fa-IR")} نامه انتخاب شد
-              </span>
-              <button
-                type="button"
-                className="m01-checked-chip-clear"
-                aria-label="لغو انتخاب‌ها"
-                title="لغو انتخاب‌ها"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setCheckedIds(new Set());
-                }}
-              >
-                <X size={12} strokeWidth={2.8} />
-              </button>
-            </span>
-          )}
-          <div className="m01-custom-scroll m01-custom-scroll--shaped" onClick={(e) => e.stopPropagation()}>
             <span
               className="m01-checked-chip"
+              role="button"
+              tabIndex={0}
+              title="لغو انتخاب‌ها"
               onClick={(e) => {
                 e.stopPropagation();
-                setSelectedMessageId(null);
                 setCheckedIds(new Set());
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setCheckedIds(new Set());
+                }
               }}
             >
               <span>
@@ -678,7 +696,7 @@ export const MessageList: React.FC<MessageListProps> = ({
                 <X size={12} strokeWidth={2.8} />
               </button>
             </span>
-          </div>
+          )}
           <CategoryGlassSelect
             options={SORT_OPTIONS}
             value={sortMode}
@@ -747,6 +765,8 @@ export const MessageList: React.FC<MessageListProps> = ({
             msg={msg}
             isSelected={msg.id === selectedMessageId}
             isChecked={effectiveCheckedIds.has(msg.id)}
+            mainTickIncluded={effectiveCheckedIds.has(msg.id)}
+            onToggleMainTick={handleToggleMainTick}
             isDragging={draggingId === msg.id}
             dragDisabled={sortMode !== "newest" || filterMode !== "all"}
             onDragStartItem={handleDragStartItem}

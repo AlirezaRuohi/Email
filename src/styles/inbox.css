@@ -1627,12 +1627,16 @@
   height: 30px;
   border-radius: 50%;
   background-color: #5585F7;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.14s ease, transform 0.14s ease;
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 3;
   box-shadow: none;
-  pointer-events: none;
+  pointer-events: auto;
 }
 
 .m01-msg-card-right {
@@ -6690,10 +6694,21 @@ body:has(.utl-night) .m01-osb-thumb,
   border: 2px solid var(--border-ink);
   background: var(--brand-primary);
   color: #111111;
+  cursor: pointer;
   font-family: var(--font-sans);
   font-size: 0.72rem;
   font-weight: 800;
   white-space: nowrap;
+  transition: filter 0.14s ease;
+}
+
+.m01-checked-chip:hover {
+  filter: brightness(1.05);
+}
+
+.m01-corner-check-badge.is-empty {
+  background-color: var(--bg-surface);
+  box-shadow: inset 0 0 0 2.5px #5585F7;
 }
 
 .m01-checked-chip-clear {
