@@ -33,6 +33,9 @@ const isScrollable = (el: HTMLElement) => {
   if (el === document.documentElement || el === document.body) {
     return { canY: false, canX: false };
   }
+  if (el.hasAttribute("data-no-osb")) {
+    return { canY: false, canX: false };
+  }
   const style = window.getComputedStyle(el);
   if (style.visibility === "hidden" || style.display === "none") {
     return { canY: false, canX: false };

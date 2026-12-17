@@ -1264,7 +1264,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .m01-clean-arrow:active {
-    transform: scale(0.96);
+    transform: translate(2px, 2px);
+    box-shadow: none;
   }
 }
 

@@ -143,7 +143,7 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
         </div>
       </div>
 
-      <div className="m01-contacts-row" ref={rowRef}>
+      <div className="m01-contacts-row" ref={rowRef} data-no-osb>
         <button
           type="button"
           className="m01-contact-add"
