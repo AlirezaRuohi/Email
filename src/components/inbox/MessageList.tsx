@@ -596,7 +596,7 @@ export const MessageList: React.FC<MessageListProps> = ({
         )}
 
         <div className="m01-title-actions">
-          {checkedCount > 0 && (
+          {checkedCount >= 2 && (
             <span className="m01-checked-chip">
               <span>
                 {checkedCount.toLocaleString("fa-IR")} نامه انتخاب شد
