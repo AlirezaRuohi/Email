@@ -970,6 +970,7 @@
 
 .m01-contacts-block {
   flex-shrink: 0;
+  margin-inline: 8px;
   background: var(--bg-surface);
   border: 2px solid var(--border-card);
   border-radius: 18px;
@@ -1018,7 +1019,7 @@
   flex-direction: row;
   align-items: stretch;
   gap: 10px;
-  padding: 2px 0 18px;
+  padding: 2px 0 30px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -6464,6 +6465,7 @@ body:has(.utl-night) .m01-osb-thumb,
   justify-content: space-between;
   gap: 10px;
   flex-shrink: 0;
+  margin-inline: 8px;
   background: var(--bg-surface);
   border: 2px solid var(--border-card);
   border-radius: 14px;

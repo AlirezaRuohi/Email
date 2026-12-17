@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
   ChevronLeft,
@@ -42,6 +42,7 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
 }) => {
   const [slides] = useState<MailMessage[]>(() => [...stories].reverse());
   const [index, setIndex] = useState(0);
+  const [direction, setDirection] = useState<"next" | "prev">("next");
   const current = slides[index];
   const remaining = slides.length - index;
 
@@ -54,6 +55,7 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
   }, [current, onMarkStorySeen]);
 
   const goNext = useCallback(() => {
+    setDirection("next");
     setIndex((prev) => {
       if (prev < slides.length - 1) return prev + 1;
       onClose();
@@ -62,6 +64,7 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
   }, [slides.length, onClose]);
 
   const goPrev = useCallback(() => {
+    setDirection("prev");
     setIndex((prev) => Math.max(0, prev - 1));
   }, []);
 
@@ -166,30 +169,39 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
           {faNumber(index + 1)} از {faNumber(slides.length)}
         </div>
 
-        <div className="m01-story-slide">
-          <div className="m01-story-time-row">
-            <Clock size={13} />
-            <span>{current.timestamp}</span>
-          </div>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={current.id}
+            className="m01-story-slide"
+            initial={{ opacity: 0, x: direction === "next" ? -64 : 64 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: direction === "next" ? 64 : -64 }}
+            transition={{ duration: 0.26, ease: "easeOut" }}
+          >
+            <div className="m01-story-time-row">
+              <Clock size={13} />
+              <span>{current.timestamp}</span>
+            </div>
 
-          <span className="m01-story-chip">
-            {current.categoryLabel}
-            {current.isHighPriority ? " • اولویت بالا" : ""}
-          </span>
-
-          <h3 className="m01-story-subject">{current.subject}</h3>
-
-          <p className="m01-story-body">{bodyText}</p>
-
-          {attachment && (
-            <span className="m01-story-attachment">
-              <Paperclip size={13} />
-              <span>
-                {attachment.name} ({attachment.size})
-              </span>
+            <span className="m01-story-chip">
+              {current.categoryLabel}
+              {current.isHighPriority ? " • اولویت بالا" : ""}
             </span>
-          )}
-        </div>
+
+            <h3 className="m01-story-subject">{current.subject}</h3>
+
+            <p className="m01-story-body">{bodyText}</p>
+
+            {attachment && (
+              <span className="m01-story-attachment">
+                <Paperclip size={13} />
+                <span>
+                  {attachment.name} ({attachment.size})
+                </span>
+              </span>
+            )}
+          </motion.div>
+        </AnimatePresence>
 
         <div className="m01-story-footer">
           <button

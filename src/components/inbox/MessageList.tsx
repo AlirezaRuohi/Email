@@ -1,5 +1,5 @@
 import React, { useRef, useState, useLayoutEffect, useEffect } from "react";
-import { motion, Reorder } from "framer-motion";
+import { AnimatePresence, motion, Reorder } from "framer-motion";
 import {
   Search, Star, Check, Pin, Trash2, Pencil, Send, Ban,
   ArchiveRestore, ShieldCheck, Clock3, Plus, X,
@@ -440,8 +440,16 @@ export const MessageList: React.FC<MessageListProps> = ({
         onOpenStories={onOpenStories}
       />
 
-      {activeFolder === "inbox" && selectedContactEmail && (
-        <div className="m01-contact-filter-banner">
+      <AnimatePresence initial={false}>
+        {activeFolder === "inbox" && selectedContactEmail && (
+          <motion.div
+            key="contact-filter-banner"
+            className="m01-contact-filter-banner"
+            initial={{ opacity: 0, y: -14, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={{ duration: 0.24, ease: "easeOut" }}
+          >
           <div className="m01-contact-filter-info">
             <span className="m01-contact-filter-title">
               مکاتبات با{" "}
@@ -475,8 +483,9 @@ export const MessageList: React.FC<MessageListProps> = ({
               <span>مکاتبه سریع</span>
             </button>
           </div>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="m01-inbox-title-row">
         <h2 className="m01-inbox-title">{FOLDER_META[activeFolder]?.title ?? "مکاتبات"}</h2>
