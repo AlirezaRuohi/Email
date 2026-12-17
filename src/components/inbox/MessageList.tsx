@@ -90,8 +90,12 @@ const SelectedCardShape: React.FC<SelectedCardShapeProps> = ({
 
   const d = [
     `M ${s + R} ${s}`,
-    `L ${W - s - R} ${s}`,
-    `A ${R} ${R} 0 0 1 ${W - s} ${s + R}`,
+    `L ${W - 44} ${s}`,
+    `Q ${W - 36} ${s} ${W - 36} ${s + 8}`,
+    `L ${W - 36} 15`,
+    `A 21 21 0 0 0 ${W - 15} 36`,
+    `L ${W - s - 8} 36`,
+    `Q ${W - s} 36 ${W - s} 44`,
     `L ${W - s} ${H - s - R}`,
     `A ${R} ${R} 0 0 1 ${W - s - R} ${H - s}`,
     `L ${s + R} ${H - s}`,
