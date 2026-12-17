@@ -135,6 +135,7 @@ interface MessageCardItemProps {
   msg: MailMessage;
   isSelected: boolean;
   isChecked: boolean;
+  isUnselecting: boolean;
   mainTickIncluded: boolean;
   onToggleMainTick: () => void;
   isDragging: boolean;
@@ -161,6 +162,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   msg,
   isSelected,
   isChecked,
+  isUnselecting,
   mainTickIncluded,
   onToggleMainTick,
   isDragging,
@@ -209,7 +211,8 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   }, [isSelected]);
 
   const cardSelected = isSelected && mainTickIncluded;
-  const hasMeasuredShape = cardSelected && cardSize.w > 0 && cardSize.h > 0;
+  const shapeReady = cardSize.w > 0 && cardSize.h > 0;
+  const shaped = (cardSelected || isUnselecting) && shapeReady;
   const [hasRevealed, setHasRevealed] = useState(false);
 
   useEffect(() => {
@@ -258,13 +261,23 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
       }}
       className={`m01-msg-card ${
         cardSelected ? "m01-msg-card--selected" : ""
-      } ${isChecked && !cardSelected ? "m01-msg-card--ticked" : ""} ${hasMeasuredShape ? "m01-msg-card--shaped" : ""} ${
+      } ${isChecked && !cardSelected ? "m01-msg-card--ticked" : ""} ${shaped ? "m01-msg-card--shaped" : ""} ${
         isDragging ? "m01-msg-card--dragging" : ""
       } ${hasRevealed ? "m01-msg-card--revealed" : "m01-msg-card--reveal-pending"} m01-msg-card--from-${revealDirection}` }
     >
-      {hasMeasuredShape && (
-        <SelectedCardShape width={cardSize.w} height={cardSize.h} />
-      )}
+      <AnimatePresence initial={false}>
+        {cardSelected && shapeReady && (
+          <motion.div
+            key="selected-shape"
+            className="m01-selected-shape-wrap"
+            initial={false}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.24, ease: "easeOut" } }}
+          >
+            <SelectedCardShape width={cardSize.w} height={cardSize.h} />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {cardSelected && (
         <button
@@ -454,6 +467,19 @@ export const MessageList: React.FC<MessageListProps> = ({
   const [sortMode, setSortMode] = useState<string>("newest");
   const [filterMode, setFilterMode] = useState<string>("all");
   const [excludedSelectedId, setExcludedSelectedId] = useState<string | null>(null);
+  const [unselectingId, setUnselectingId] = useState<string | null>(null);
+  const unselectTimerRef = useRef<number | null>(null);
+
+  const markUnselecting = (id: string) => {
+    setUnselectingId(id);
+    if (unselectTimerRef.current !== null) {
+      window.clearTimeout(unselectTimerRef.current);
+    }
+    unselectTimerRef.current = window.setTimeout(() => {
+      setUnselectingId(null);
+      unselectTimerRef.current = null;
+    }, 300);
+  };
 
   const visibleMessages = React.useMemo(() => {
     const filtered = messages.filter((message) => {
@@ -496,7 +522,17 @@ export const MessageList: React.FC<MessageListProps> = ({
       return next;
     });
     setExcludedSelectedId(selectedMessageId);
+    markUnselecting(selectedMessageId);
   };
+
+  const prevSelectedRef = useRef(selectedMessageId);
+  useLayoutEffect(() => {
+    const prev = prevSelectedRef.current;
+    prevSelectedRef.current = selectedMessageId;
+    if (prev && prev !== selectedMessageId) {
+      markUnselecting(prev);
+    }
+  }, [selectedMessageId]);
 
   const checkedCount = messages.reduce(
     (count, message) => count + (effectiveCheckedIds.has(message.id) ? 1 : 0),
@@ -757,6 +793,7 @@ export const MessageList: React.FC<MessageListProps> = ({
             msg={msg}
             isSelected={msg.id === selectedMessageId}
             isChecked={effectiveCheckedIds.has(msg.id)}
+            isUnselecting={unselectingId === msg.id}
             mainTickIncluded={effectiveCheckedIds.has(msg.id)}
             onToggleMainTick={handleToggleMainTick}
             isDragging={draggingId === msg.id}

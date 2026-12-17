@@ -1595,6 +1595,12 @@
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.55), 4px 4px 0px #FFD400;
 }
 
+.m01-selected-shape-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 .m01-selected-shape-svg {
   position: absolute;
   top: -2.5px;
