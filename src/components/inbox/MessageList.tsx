@@ -11,7 +11,7 @@ import type {
   MailMessage,
 } from "../../types/mail";
 import { FavoriteContacts } from "./FavoriteContacts";
-import { PluckedTab } from "./PluckedTab";
+import { CategoryGlassSelect } from "./CategoryGlassSelect";
 import { playActivitySound } from "../../utils/soundEffects";
 
 interface MessageListProps {
@@ -118,10 +118,12 @@ const SelectedCardShape: React.FC<SelectedCardShapeProps> = ({
 interface MessageCardItemProps {
   msg: MailMessage;
   isSelected: boolean;
+  isChecked: boolean;
   isDragging: boolean;
   onDragStartItem: (id: string) => void;
   onDragEndItem: () => void;
   onSelectMessage: (id: string) => void;
+  onToggleChecked: (id: string) => void;
   onToggleStar: (id: string, e: React.MouseEvent) => void;
   isDraggingRef: React.MutableRefObject<boolean>;
   isMuted: boolean;
@@ -139,10 +141,12 @@ interface MessageCardItemProps {
 const MessageCardItem: React.FC<MessageCardItemProps> = ({
   msg,
   isSelected,
+  isChecked,
   isDragging,
   onDragStartItem,
   onDragEndItem,
   onSelectMessage,
+  onToggleChecked,
   onToggleStar,
   isDraggingRef,
   isMuted,
@@ -230,7 +234,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
       }}
       className={`m01-msg-card ${
         isSelected ? "m01-msg-card--selected" : ""
-      } ${hasMeasuredShape ? "m01-msg-card--shaped" : ""} ${
+      } ${isChecked ? "m01-msg-card--checked" : ""} ${hasMeasuredShape ? "m01-msg-card--shaped" : ""} ${
         isDragging ? "m01-msg-card--dragging" : ""
       } ${hasRevealed ? "m01-msg-card--revealed" : "m01-msg-card--reveal-pending"} m01-msg-card--from-${revealDirection}` }
     >
@@ -246,7 +250,20 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
 
       <div className="m01-msg-card-right">
         {!isSelected && (
-          <span className="m01-msg-checkbox" aria-hidden="true" />
+          <button
+            type="button"
+            className={`m01-msg-check ${isChecked ? "is-checked" : ""}`}
+            aria-pressed={isChecked}
+            aria-label={isChecked ? "حذف از انتخاب‌ها" : "انتخاب این نامه"}
+            title={isChecked ? "حذف از انتخاب‌ها" : "انتخاب این نامه"}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggleChecked(msg.id);
+            }}
+          >
+            {isChecked && <Check size={11} strokeWidth={3.4} color="#FFFFFF" />}
+          </button>
         )}
         <div className="m01-msg-avatar">{msg.senderInitials}</div>
         <div className="m01-msg-texts">
@@ -382,6 +399,25 @@ export const MessageList: React.FC<MessageListProps> = ({
   const isDraggingRef = useRef(false);
   const draggingIdRef = useRef<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
+
+  const checkedCount = messages.reduce(
+    (count, message) => count + (checkedIds.has(message.id) ? 1 : 0),
+    0,
+  );
+
+  const handleToggleChecked = (id: string) => {
+    playActivitySound(checkedIds.has(id) ? "star-off" : "star-on", isMuted);
+    setCheckedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
 
   const handleDragStartItem = (id: string) => {
     isDraggingRef.current = true;
@@ -520,26 +556,41 @@ export const MessageList: React.FC<MessageListProps> = ({
             <span>{activeFolder === "trash" ? "خالی کردن زباله‌دان" : "خالی کردن هرزنامه"}</span>
           </button>
         )}
-      </div>
 
-      {(activeFolder === "inbox" || activeFolder === "starred" || activeFolder === "faculty") && (
-        <div className="m01-tabs-row" role="tablist" aria-label="دسته‌بندی مکاتبات">
-          {categories.map((tab) => {
-            const isActive = activeCategory === tab.id;
-            return (
-              <PluckedTab
-                key={tab.id}
-                label={`${tab.label} (${tab.count})`}
-                isActive={isActive}
-                onSelect={() => {
-                  playActivitySound("tab-switch", isMuted);
-                  onSelectCategory(tab.id);
-                }}
+        {(checkedCount > 0 ||
+          activeFolder === "inbox" ||
+          activeFolder === "starred" ||
+          activeFolder === "faculty") && (
+          <div className="m01-title-actions">
+            {checkedCount > 0 && (
+              <span className="m01-checked-chip">
+                <span>
+                  {checkedCount.toLocaleString("fa-IR")} نامه انتخاب شد
+                </span>
+                <button
+                  type="button"
+                  className="m01-checked-chip-clear"
+                  aria-label="لغو انتخاب‌ها"
+                  title="لغو انتخاب‌ها"
+                  onClick={() => setCheckedIds(new Set())}
+                >
+                  <X size={12} strokeWidth={2.8} />
+                </button>
+              </span>
+            )}
+            {(activeFolder === "inbox" ||
+              activeFolder === "starred" ||
+              activeFolder === "faculty") && (
+              <CategoryGlassSelect
+                options={categories}
+                value={activeCategory}
+                isMuted={isMuted}
+                onSelect={(id) => onSelectCategory(id as MailCategory)}
               />
-            );
-          })}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </div>
 
       <div className="m01-local-search">
         <Search size={15} className="m01-local-search-icon" />
@@ -572,10 +623,12 @@ export const MessageList: React.FC<MessageListProps> = ({
             key={msg.id}
             msg={msg}
             isSelected={msg.id === selectedMessageId}
+            isChecked={checkedIds.has(msg.id)}
             isDragging={draggingId === msg.id}
             onDragStartItem={handleDragStartItem}
             onDragEndItem={handleDragEndItem}
             onSelectMessage={onSelectMessage}
+            onToggleChecked={handleToggleChecked}
             onToggleStar={onToggleStar}
             isDraggingRef={isDraggingRef}
             isMuted={isMuted}

@@ -1643,7 +1643,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  padding-right: 18px;
+  padding-right: 4px;
 }
 
 .m01-msg-checkbox {
@@ -6563,4 +6563,200 @@ body:has(.utl-night) .m01-osb-thumb,
 .utl-night .m01-contact-filter-close,
 .utl-night .m01-contact-filter-compose {
   box-shadow: 2px 2px 0 #07080B;
+}
+
+/* ================= سلکت شیشه‌ای دسته‌بندی (رو به روی عنوان صندوق) ================= */
+.m01-title-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.m01-glass-select-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--border-card);
+  background: var(--bg-surface);
+  box-shadow: 2px 2px 0 var(--border-ink);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 800;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.m01-glass-select-btn:hover,
+.m01-glass-select-btn.is-open {
+  background: var(--brand-primary);
+}
+
+.m01-glass-select-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.m01-glass-select-count {
+  font-weight: 700;
+  opacity: 0.65;
+}
+
+.m01-glass-select-chevron {
+  display: inline-flex;
+  align-items: center;
+}
+
+.m01-glass-select-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+}
+
+.m01-glass-select-neck {
+  position: fixed;
+  z-index: 1402;
+  width: 12px;
+  height: 11px;
+  background: rgba(255, 255, 255, 0.62);
+  border-left: 2px solid var(--border-ink);
+  border-right: 2px solid var(--border-ink);
+  backdrop-filter: blur(14px) saturate(1.5);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  transform-origin: top center;
+}
+
+.m01-glass-select-panel {
+  position: fixed;
+  z-index: 1401;
+  width: 236px;
+  max-height: min(330px, 56vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 16px;
+  border: 2px solid var(--border-ink);
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: 6px 6px 0 rgba(17, 17, 17, 0.85);
+}
+
+.m01-glass-select-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 11px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: background-color 0.14s ease;
+}
+
+.m01-glass-select-item:hover {
+  background: rgba(17, 17, 17, 0.07);
+}
+
+.m01-glass-select-item.is-active {
+  font-weight: 900;
+  color: #2B5BD7;
+}
+
+.m01-glass-select-item-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.m01-glass-select-item-count {
+  font-size: 0.7rem;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+.utl-night .m01-glass-select-neck,
+.utl-night .m01-glass-select-panel {
+  background: rgba(28, 30, 38, 0.66);
+  border-color: #07080B;
+  box-shadow: 6px 6px 0 #07080B;
+}
+
+/* ================= چیپ شمارش انتخاب چندتایی ================= */
+.m01-checked-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 6px;
+  border-radius: 999px;
+  border: 2px solid #3B6EF6;
+  background: #EBF1FE;
+  color: #2B5BD7;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.m01-checked-chip-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: none;
+  background: #3B6EF6;
+  color: #FFFFFF;
+  transition: background-color 0.14s ease, transform 0.14s ease;
+}
+
+.m01-checked-chip-clear:hover {
+  background: #2B5BD7;
+}
+
+.m01-checked-chip-clear:active {
+  transform: scale(0.9);
+}
+
+/* ================= تیک چندانتخابی کارت‌ها ================= */
+.m01-msg-check {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 2px solid var(--border-ink);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+
+.m01-msg-check:hover {
+  border-color: #3B6EF6;
+  transform: scale(1.12);
+}
+
+.m01-msg-check.is-checked {
+  background: #3B6EF6;
+  border-color: #3B6EF6;
+}
+
+.m01-msg-card--checked:not(.m01-msg-card--selected) {
+  border-color: #3B6EF6;
+  box-shadow: 4px 4px 0px #3B6EF6;
 }
