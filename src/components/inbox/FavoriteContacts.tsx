@@ -8,6 +8,7 @@ interface FavoriteContactsProps {
   onSelectContact: (email: string | null) => void;
   unreadByEmail: Record<string, number>;
   onAddContact?: () => void;
+  onOpenStories: (email: string) => void;
 }
 
 const MORPH_PATHS = {
@@ -22,7 +23,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const RING_SEGMENT_GAP = 7;
 const RING_MAX_SEGMENTS = 12;
 
-const StoryRing: React.FC<{ segments: number; color: string }> = ({
+export const StoryRing: React.FC<{ segments: number; color: string }> = ({
   segments,
   color,
 }) => {
@@ -94,6 +95,7 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
   onSelectContact,
   unreadByEmail,
   onAddContact,
+  onOpenStories,
 }) => {
   const rowRef = useRef<HTMLDivElement>(null);
 
@@ -167,40 +169,62 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
           const unreadCount = unreadByEmail[contact.email] ?? 0;
           const isOnline = contact.isOnline ?? contact.online ?? false;
 
+          const hasStories = unreadCount > 0;
+
           return (
-            <button
+            <div
               key={contact.id}
-              type="button"
-              onClick={() =>
-                onSelectContact(isSelected ? null : contact.email)
-              }
               className={`m01-contact-item ${
                 isSelected ? "m01-contact-item--selected" : ""
               }`}
               style={{ backgroundColor: cardBg }}
-              title={contact.role}
             >
-              <div className="m01-contact-avatar">
-                <StoryRing segments={unreadCount} color={ringColor} />
-                <span className="m01-contact-letter">{contact.initials}</span>
-                <span
-                  className={`m01-contact-presence ${
-                    isOnline ? "m01-contact-presence--online" : ""
-                  }`}
-                  title={isOnline ? "آنلاین" : "آفلاین"}
-                />
-                {unreadCount > 0 && (
+              <button
+                type="button"
+                className="m01-contact-avatar-btn"
+                onClick={() =>
+                  hasStories
+                    ? onOpenStories(contact.email)
+                    : onSelectContact(isSelected ? null : contact.email)
+                }
+                aria-label={
+                  hasStories
+                    ? `نمایش استوری‌های ${contact.name}`
+                    : `مشاهده مکاتبات با ${contact.name}`
+                }
+                title={hasStories ? "نمایش استوری‌ها" : "مشاهده مکاتبات"}
+              >
+                <div className="m01-contact-avatar">
+                  <StoryRing segments={unreadCount} color={ringColor} />
+                  <span className="m01-contact-letter">{contact.initials}</span>
                   <span
-                    className="m01-contact-unread"
-                    style={{ backgroundColor: ringColor }}
-                  >
-                    {unreadCount}
-                  </span>
-                )}
-              </div>
-              <span className="m01-contact-name">{contact.name}</span>
-              <span className="m01-contact-role">{contact.role}</span>
-            </button>
+                    className={`m01-contact-presence ${
+                      isOnline ? "m01-contact-presence--online" : ""
+                    }`}
+                    title={isOnline ? "آنلاین" : "آفلاین"}
+                  />
+                  {hasStories && (
+                    <span
+                      className="m01-contact-unread"
+                      style={{ backgroundColor: ringColor }}
+                    >
+                      {unreadCount}
+                    </span>
+                  )}
+                </div>
+              </button>
+              <button
+                type="button"
+                className="m01-contact-text-btn"
+                onClick={() =>
+                  onSelectContact(isSelected ? null : contact.email)
+                }
+                aria-label={`مشاهده مکاتبات با ${contact.name}`}
+              >
+                <span className="m01-contact-name">{contact.name}</span>
+                <span className="m01-contact-role">{contact.role}</span>
+              </button>
+            </div>
           );
         })}
       </div>

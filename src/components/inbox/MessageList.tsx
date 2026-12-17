@@ -2,7 +2,7 @@ import React, { useRef, useState, useLayoutEffect, useEffect } from "react";
 import { motion, Reorder } from "framer-motion";
 import {
   Search, Star, Check, Pin, Trash2, Pencil, Send, Ban,
-  ArchiveRestore, ShieldCheck, Clock3, Plus,
+  ArchiveRestore, ShieldCheck, Clock3, Plus, X,
 } from "lucide-react";
 import type { MailFolder } from "../../types/mail";
 import type {
@@ -20,6 +20,8 @@ interface MessageListProps {
   onSelectContact: (email: string | null) => void;
   unreadByEmail: Record<string, number>;
   onAddContact: () => void;
+  onOpenStories: (email: string) => void;
+  onQuickCompose: (email: string) => void;
   messages: MailMessage[];
   selectedMessageId: string;
   onSelectMessage: (id: string) => void;
@@ -350,6 +352,8 @@ export const MessageList: React.FC<MessageListProps> = ({
   onSelectContact,
   unreadByEmail,
   onAddContact,
+  onOpenStories,
+  onQuickCompose,
   messages,
   selectedMessageId,
   onSelectMessage,
@@ -433,7 +437,46 @@ export const MessageList: React.FC<MessageListProps> = ({
         }}
         unreadByEmail={unreadByEmail}
         onAddContact={onAddContact}
+        onOpenStories={onOpenStories}
       />
+
+      {activeFolder === "inbox" && selectedContactEmail && (
+        <div className="m01-contact-filter-banner">
+          <div className="m01-contact-filter-info">
+            <span className="m01-contact-filter-title">
+              مکاتبات با{" "}
+              {contacts.find((contact) => contact.email === selectedContactEmail)
+                ?.name ?? selectedContactEmail}
+            </span>
+            <span className="m01-contact-filter-sub">
+              {contacts.find((contact) => contact.email === selectedContactEmail)
+                ?.role ?? ""}
+              {contacts.find((contact) => contact.email === selectedContactEmail)
+                ? " • "
+                : ""}
+              {selectedContactEmail}
+            </span>
+          </div>
+          <div className="m01-contact-filter-actions">
+            <button
+              type="button"
+              className="m01-contact-filter-close"
+              onClick={() => onSelectContact(null)}
+            >
+              <X size={13} strokeWidth={2.6} />
+              <span>لغو فیلتر</span>
+            </button>
+            <button
+              type="button"
+              className="m01-contact-filter-compose"
+              onClick={() => onQuickCompose(selectedContactEmail)}
+            >
+              <Plus size={13} strokeWidth={2.6} />
+              <span>مکاتبه سریع</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="m01-inbox-title-row">
         <h2 className="m01-inbox-title">{FOLDER_META[activeFolder]?.title ?? "مکاتبات"}</h2>

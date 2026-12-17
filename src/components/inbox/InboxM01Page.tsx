@@ -1,10 +1,11 @@
-import React, { useState, useMemo } from "react";
+import React, { useCallback, useState, useMemo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { InboxSidebar } from "./InboxSidebar";
 import { Mail, Users, FolderOpen } from "lucide-react";
 import type { GlassSearchItem, GlassSearchLayer } from "../shared/GlassSearch";
 import type { AppNotification } from "../shared/NotificationBell";
 import { MessageList } from "./MessageList";
+import { ContactStoryViewer } from "./ContactStoryViewer";
 import { MessageReader } from "./MessageReader";
 import { TemplateGallery } from "./TemplateGallery";
 import { ComposeWindow } from "./ComposeWindow";
@@ -17,6 +18,7 @@ import {
   INITIAL_TEMPLATES,
 } from "../../data/mockMessages";
 import type {
+  FavoriteContact,
   MailCategory,
   MailFolder,
   MailMessage,
@@ -122,6 +124,8 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   const [toastText, setToastText] = useState<string | null>(null);
   const [isReaderSettingsOpen, setIsReaderSettingsOpen] = useState(false);
   const [composeRequest, setComposeRequest] = useState<ComposeRequest | null>(null);
+  const [storyContactEmail, setStoryContactEmail] = useState<string | null>(null);
+  const [storySlides, setStorySlides] = useState<MailMessage[]>([]);
   const [composeOrigin, setComposeOrigin] = useState<{ x: number; y: number } | null>(null);
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
   const [wordTargetEnabled, setWordTargetEnabled] = useState<boolean>(() => {
@@ -636,6 +640,69 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     return counts;
   }, [messages]);
 
+  const markStorySeen = useCallback((messageId: string) => {
+    setMessages((prev) =>
+      prev.some((message) => message.id === messageId && message.isUnread)
+        ? prev.map((message) =>
+            message.id === messageId ? { ...message, isUnread: false } : message,
+          )
+        : prev,
+    );
+  }, []);
+
+  const handleOpenStories = (email: string) => {
+    const unreads = messages
+      .filter(
+        (message) =>
+          message.senderEmail === email &&
+          (message.folder ?? "inbox") === "inbox" &&
+          message.isUnread,
+      )
+      .reverse();
+    if (unreads.length === 0) return;
+    setStorySlides(unreads);
+    setStoryContactEmail(email);
+  };
+
+  const handleViewStoryFullMessage = (messageId: string) => {
+    setStoryContactEmail(null);
+    setActiveFolder("inbox");
+    handleSelectMessage(messageId);
+  };
+
+  const handleQuickReplyToContact = (contact: FavoriteContact) => {
+    playUiButtonClick("default");
+    setStoryContactEmail(null);
+    setComposeRequest({
+      mode: "draft",
+      draft: {
+        to: contact.email,
+        cc: "",
+        bcc: "",
+        subject: "",
+        body: "",
+        isHighPriority: false,
+        schedule: "now",
+      },
+    });
+  };
+
+  const handleQuickComposeToContact = (email: string) => {
+    playUiButtonClick("default");
+    setComposeRequest({
+      mode: "draft",
+      draft: {
+        to: email,
+        cc: "",
+        bcc: "",
+        subject: "",
+        body: "",
+        isHighPriority: false,
+        schedule: "now",
+      },
+    });
+  };
+
   const folderCounts = useMemo(() => {
     const counts: Partial<Record<MailFolder | "reminders", number>> = {};
     const bump = (key: MailFolder | "reminders", by = 1) => {
@@ -753,12 +820,15 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
               onSelectContact={(mail) => {
                 playUiButtonClick("default");
                 setSelectedContactEmail(mail);
+                if (mail) setActiveFolder("inbox");
               }}
               unreadByEmail={contactUnreadByEmail}
               onAddContact={() => {
                 playUiButtonClick("default");
                 triggerToast("افزودن مخاطب جدید به‌زودی فعال می‌شود");
               }}
+              onOpenStories={handleOpenStories}
+              onQuickCompose={handleQuickComposeToContact}
               messages={filteredMessages}
               selectedMessageId={activeMessage?.id ?? ""}
               onSelectMessage={handleSelectMessage}
@@ -868,6 +938,25 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             onPreview={() => triggerToast("پیش‌نمایش نامه در پنجره نگارش")}
             isMuted={isMuted}
             templates={templates}
+          />
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {storyContactEmail && storySlides.length > 0 && (
+          <ContactStoryViewer
+            key="contact-story-viewer"
+            contact={
+              FAVORITE_CONTACTS.find(
+                (contact) => contact.email === storyContactEmail,
+              ) as FavoriteContact
+            }
+            stories={storySlides}
+            isMuted={isMuted}
+            onClose={() => setStoryContactEmail(null)}
+            onViewFullMessage={handleViewStoryFullMessage}
+            onMarkStorySeen={markStorySeen}
+            onQuickReply={handleQuickReplyToContact}
           />
         )}
       </AnimatePresence>
