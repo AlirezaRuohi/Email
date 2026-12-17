@@ -35,14 +35,17 @@ const StoryRing: React.FC<{ segments: number; color: string }> = ({
     strokeLinecap: "round" as const,
   };
 
-  if (segments <= 0) {
+  if (segments <= 1) {
     return (
       <svg
         viewBox={`0 0 ${RING_VIEWBOX} ${RING_VIEWBOX}`}
         aria-hidden="true"
         className="m01-contact-ring"
       >
-        <circle {...common} stroke={color} />
+        <circle
+          {...common}
+          stroke={segments === 1 ? color : "rgba(17, 17, 17, 0.22)"}
+        />
       </svg>
     );
   }
@@ -143,7 +146,7 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
         </div>
       </div>
 
-      <div className="m01-contacts-row" ref={rowRef} data-no-osb>
+      <div className="m01-contacts-row" ref={rowRef}>
         <button
           type="button"
           className="m01-contact-add"

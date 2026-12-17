@@ -1018,7 +1018,7 @@
   flex-direction: row;
   align-items: stretch;
   gap: 10px;
-  padding: 2px 0;
+  padding: 2px 0 18px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -1247,8 +1247,6 @@
 .m01-clean-arrow:hover {
   background-color: var(--brand-primary);
   color: #111111;
-  transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 var(--border-ink);
 }
 
 .m01-clean-arrow:focus-visible {
