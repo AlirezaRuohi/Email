@@ -113,6 +113,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   const [selectedMessageId, setSelectedMessageId] = useState<string>(
     INITIAL_MESSAGES[0].id,
   );
+  const [readerSuspended, setReaderSuspended] = useState(false);
   const [activeFolder, setActiveFolder] = useState<
     MailFolder | SidebarSectionId
   >("inbox");
@@ -247,6 +248,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
 
   const handleSelectMessage = (id: string) => {
     playUiButtonClick("default");
+    setReaderSuspended(false);
     const message = messages.find((m) => m.id === id);
     if (message?.folder === "drafts") {
       openDraftComposer(id);
@@ -832,6 +834,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
               messages={filteredMessages}
               selectedMessageId={activeMessage?.id ?? ""}
               onSelectMessage={handleSelectMessage}
+              onDeselectMessage={() => setReaderSuspended(true)}
               onToggleStar={handleToggleStar}
               activeCategory={activeCategory}
               onSelectCategory={(cat) => {
@@ -885,7 +888,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             <div className="m01-dashed-divider" aria-hidden="true" />
 
             <MessageReader
-              message={activeMessage}
+              message={readerSuspended ? undefined : activeMessage}
               folder={activeFolder as MailFolder}
               onToggleStar={handleToggleStar}
               onActionFeedback={triggerToast}

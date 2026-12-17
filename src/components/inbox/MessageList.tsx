@@ -26,6 +26,7 @@ interface MessageListProps {
   messages: MailMessage[];
   selectedMessageId: string;
   onSelectMessage: (id: string) => void;
+  onDeselectMessage?: () => void;
   onToggleStar: (id: string, e: React.MouseEvent) => void;
   onReorderMessages: (draggedId: string, targetId: string) => void;
   activeCategory: MailCategory;
@@ -421,6 +422,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   messages,
   selectedMessageId,
   onSelectMessage,
+  onDeselectMessage,
   onToggleStar,
   onReorderMessages,
   activeCategory,
@@ -523,6 +525,7 @@ export const MessageList: React.FC<MessageListProps> = ({
     });
     setExcludedSelectedId(selectedMessageId);
     markUnselecting(selectedMessageId);
+    onDeselectMessage?.();
   };
 
   const prevSelectedRef = useRef(selectedMessageId);
