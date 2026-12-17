@@ -1643,7 +1643,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  padding-right: 4px;
+  padding-right: 18px;
 }
 
 .m01-msg-checkbox {
@@ -6616,19 +6616,6 @@ body:has(.utl-night) .m01-osb-thumb,
   z-index: 1400;
 }
 
-.m01-glass-select-neck {
-  position: fixed;
-  z-index: 1402;
-  width: 12px;
-  height: 11px;
-  background: rgba(255, 255, 255, 0.62);
-  border-left: 2px solid var(--border-ink);
-  border-right: 2px solid var(--border-ink);
-  backdrop-filter: blur(14px) saturate(1.5);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  transform-origin: top center;
-}
-
 .m01-glass-select-panel {
   position: fixed;
   z-index: 1401;
@@ -6687,7 +6674,6 @@ body:has(.utl-night) .m01-osb-thumb,
   opacity: 0.6;
 }
 
-.utl-night .m01-glass-select-neck,
 .utl-night .m01-glass-select-panel {
   background: rgba(28, 30, 38, 0.66);
   border-color: #07080B;
@@ -6701,9 +6687,9 @@ body:has(.utl-night) .m01-osb-thumb,
   gap: 6px;
   padding: 5px 8px 5px 6px;
   border-radius: 999px;
-  border: 2px solid #3B6EF6;
-  background: #EBF1FE;
-  color: #2B5BD7;
+  border: 2px solid var(--border-ink);
+  background: var(--brand-primary);
+  color: #111111;
   font-family: var(--font-sans);
   font-size: 0.72rem;
   font-weight: 800;
@@ -6718,13 +6704,13 @@ body:has(.utl-night) .m01-osb-thumb,
   height: 18px;
   border-radius: 50%;
   border: none;
-  background: #3B6EF6;
+  background: #111111;
   color: #FFFFFF;
   transition: background-color 0.14s ease, transform 0.14s ease;
 }
 
 .m01-checked-chip-clear:hover {
-  background: #2B5BD7;
+  background: #333333;
 }
 
 .m01-checked-chip-clear:active {
@@ -6733,9 +6719,10 @@ body:has(.utl-night) .m01-osb-thumb,
 
 /* ================= تیک چندانتخابی کارت‌ها ================= */
 .m01-msg-check {
-  width: 16px;
-  height: 16px;
-  border-radius: 5px;
+  width: 15px;
+  height: 15px;
+  margin-inline-start: -14px;
+  border-radius: 4px;
   border: 2px solid var(--border-ink);
   background: var(--bg-surface);
   flex-shrink: 0;
@@ -6743,20 +6730,13 @@ body:has(.utl-night) .m01-osb-thumb,
   align-items: center;
   justify-content: center;
   padding: 0;
-  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+  transition: background-color 0.14s ease;
 }
 
 .m01-msg-check:hover {
-  border-color: #3B6EF6;
-  transform: scale(1.12);
+  background: var(--bg-subtle);
 }
 
 .m01-msg-check.is-checked {
-  background: #3B6EF6;
-  border-color: #3B6EF6;
-}
-
-.m01-msg-card--checked:not(.m01-msg-card--selected) {
-  border-color: #3B6EF6;
-  box-shadow: 4px 4px 0px #3B6EF6;
+  background: #111111;
 }

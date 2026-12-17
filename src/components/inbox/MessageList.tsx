@@ -2,7 +2,7 @@ import React, { useRef, useState, useLayoutEffect, useEffect } from "react";
 import { AnimatePresence, motion, Reorder } from "framer-motion";
 import {
   Search, Star, Check, Pin, Trash2, Pencil, Send, Ban,
-  ArchiveRestore, ShieldCheck, Clock3, Plus, X,
+  ArchiveRestore, ShieldCheck, Clock3, Plus, X, ArrowUpDown,
 } from "lucide-react";
 import type { MailFolder } from "../../types/mail";
 import type {
@@ -11,6 +11,7 @@ import type {
   MailMessage,
 } from "../../types/mail";
 import { FavoriteContacts } from "./FavoriteContacts";
+import { PluckedTab } from "./PluckedTab";
 import { CategoryGlassSelect } from "./CategoryGlassSelect";
 import { playActivitySound } from "../../utils/soundEffects";
 
@@ -64,6 +65,13 @@ const CATEGORY_LABELS: { id: MailCategory; label: string }[] = [
   { id: "admin", label: "اداری" },
 ];
 
+const SORT_OPTIONS: { id: string; label: string }[] = [
+  { id: "newest", label: "جدیدترین" },
+  { id: "oldest", label: "قدیمی‌ترین" },
+  { id: "unread", label: "خوانده‌نشده‌ها اول" },
+  { id: "starred", label: "ستاره‌دارها اول" },
+];
+
 interface SelectedCardShapeProps {
   width: number;
   height: number;
@@ -82,12 +90,8 @@ const SelectedCardShape: React.FC<SelectedCardShapeProps> = ({
 
   const d = [
     `M ${s + R} ${s}`,
-    `L ${W - 44} ${s}`,
-    `Q ${W - 36} ${s} ${W - 36} ${s + 8}`,
-    `L ${W - 36} 15`,
-    `A 21 21 0 0 0 ${W - 15} 36`,
-    `L ${W - s - 8} 36`,
-    `Q ${W - s} 36 ${W - s} 44`,
+    `L ${W - s - R} ${s}`,
+    `A ${R} ${R} 0 0 1 ${W - s} ${s + R}`,
     `L ${W - s} ${H - s - R}`,
     `A ${R} ${R} 0 0 1 ${W - s - R} ${H - s}`,
     `L ${s + R} ${H - s}`,
@@ -120,6 +124,7 @@ interface MessageCardItemProps {
   isSelected: boolean;
   isChecked: boolean;
   isDragging: boolean;
+  dragDisabled: boolean;
   onDragStartItem: (id: string) => void;
   onDragEndItem: () => void;
   onSelectMessage: (id: string) => void;
@@ -143,6 +148,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   isSelected,
   isChecked,
   isDragging,
+  dragDisabled,
   onDragStartItem,
   onDragEndItem,
   onSelectMessage,
@@ -222,6 +228,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
       whileDrag={{
         scale: 1.015,
       }}
+      dragListener={!dragDisabled}
       onDragStart={() => onDragStartItem(msg.id)}
       onDragEnd={onDragEndItem}
       onClick={() => {
@@ -234,7 +241,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
       }}
       className={`m01-msg-card ${
         isSelected ? "m01-msg-card--selected" : ""
-      } ${isChecked ? "m01-msg-card--checked" : ""} ${hasMeasuredShape ? "m01-msg-card--shaped" : ""} ${
+      } ${hasMeasuredShape ? "m01-msg-card--shaped" : ""} ${
         isDragging ? "m01-msg-card--dragging" : ""
       } ${hasRevealed ? "m01-msg-card--revealed" : "m01-msg-card--reveal-pending"} m01-msg-card--from-${revealDirection}` }
     >
@@ -400,6 +407,20 @@ export const MessageList: React.FC<MessageListProps> = ({
   const draggingIdRef = useRef<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
+  const [sortMode, setSortMode] = useState<string>("newest");
+
+  const sortedMessages = React.useMemo(() => {
+    if (sortMode === "newest") return messages;
+    const list = [...messages];
+    if (sortMode === "oldest") {
+      list.reverse();
+    } else if (sortMode === "unread") {
+      list.sort((a, b) => Number(b.isUnread) - Number(a.isUnread));
+    } else if (sortMode === "starred") {
+      list.sort((a, b) => Number(b.isStarred) - Number(a.isStarred));
+    }
+    return list;
+  }, [messages, sortMode]);
 
   const checkedCount = messages.reduce(
     (count, message) => count + (checkedIds.has(message.id) ? 1 : 0),
@@ -557,40 +578,51 @@ export const MessageList: React.FC<MessageListProps> = ({
           </button>
         )}
 
-        {(checkedCount > 0 ||
-          activeFolder === "inbox" ||
-          activeFolder === "starred" ||
-          activeFolder === "faculty") && (
-          <div className="m01-title-actions">
-            {checkedCount > 0 && (
-              <span className="m01-checked-chip">
-                <span>
-                  {checkedCount.toLocaleString("fa-IR")} نامه انتخاب شد
-                </span>
-                <button
-                  type="button"
-                  className="m01-checked-chip-clear"
-                  aria-label="لغو انتخاب‌ها"
-                  title="لغو انتخاب‌ها"
-                  onClick={() => setCheckedIds(new Set())}
-                >
-                  <X size={12} strokeWidth={2.8} />
-                </button>
+        <div className="m01-title-actions">
+          {checkedCount > 0 && (
+            <span className="m01-checked-chip">
+              <span>
+                {checkedCount.toLocaleString("fa-IR")} نامه انتخاب شد
               </span>
-            )}
-            {(activeFolder === "inbox" ||
-              activeFolder === "starred" ||
-              activeFolder === "faculty") && (
-              <CategoryGlassSelect
-                options={categories}
-                value={activeCategory}
-                isMuted={isMuted}
-                onSelect={(id) => onSelectCategory(id as MailCategory)}
-              />
-            )}
-          </div>
-        )}
+              <button
+                type="button"
+                className="m01-checked-chip-clear"
+                aria-label="لغو انتخاب‌ها"
+                title="لغو انتخاب‌ها"
+                onClick={() => setCheckedIds(new Set())}
+              >
+                <X size={12} strokeWidth={2.8} />
+              </button>
+            </span>
+          )}
+          <CategoryGlassSelect
+            options={SORT_OPTIONS}
+            value={sortMode}
+            isMuted={isMuted}
+            icon={<ArrowUpDown size={13} strokeWidth={2.6} />}
+            onSelect={setSortMode}
+          />
+        </div>
       </div>
+
+      {(activeFolder === "inbox" || activeFolder === "starred" || activeFolder === "faculty") && (
+        <div className="m01-tabs-row" role="tablist" aria-label="دسته‌بندی مکاتبات">
+          {categories.map((tab) => {
+            const isActive = activeCategory === tab.id;
+            return (
+              <PluckedTab
+                key={tab.id}
+                label={`${tab.label} (${tab.count})`}
+                isActive={isActive}
+                onSelect={() => {
+                  playActivitySound("tab-switch", isMuted);
+                  onSelectCategory(tab.id);
+                }}
+              />
+            );
+          })}
+        </div>
+      )}
 
       <div className="m01-local-search">
         <Search size={15} className="m01-local-search-icon" />
@@ -612,19 +644,20 @@ export const MessageList: React.FC<MessageListProps> = ({
       <Reorder.Group
         as="div"
         axis="y"
-        values={messages}
+        values={sortedMessages}
         onReorder={handleReorder}
         className={`m01-cards-stack m01-custom-scroll ${
           draggingId ? "m01-cards-stack--dragging" : ""
         }`}
       >
-        {messages.map((msg, index) => (
+        {sortedMessages.map((msg, index) => (
           <MessageCardItem
             key={msg.id}
             msg={msg}
             isSelected={msg.id === selectedMessageId}
             isChecked={checkedIds.has(msg.id)}
             isDragging={draggingId === msg.id}
+            dragDisabled={sortMode !== "newest"}
             onDragStartItem={handleDragStartItem}
             onDragEndItem={handleDragEndItem}
             onSelectMessage={onSelectMessage}

@@ -6,7 +6,7 @@ import { playActivitySound } from "../../utils/soundEffects";
 export interface GlassCategoryOption {
   id: string;
   label: string;
-  count: number;
+  count?: number;
 }
 
 interface CategoryGlassSelectProps {
@@ -14,15 +14,16 @@ interface CategoryGlassSelectProps {
   value: string;
   onSelect: (id: string) => void;
   isMuted: boolean;
+  icon?: React.ReactNode;
 }
 
 const PANEL_WIDTH = 236;
 const PANEL_GAP = 10;
+const PANEL_MARGIN = 14;
 
 interface PanelCoords {
   top: number;
   right: number;
-  neckRight: number;
   originX: number;
 }
 
@@ -31,6 +32,7 @@ export const CategoryGlassSelect: React.FC<CategoryGlassSelectProps> = ({
   value,
   onSelect,
   isMuted,
+  icon,
 }) => {
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<PanelCoords | null>(null);
@@ -40,8 +42,8 @@ export const CategoryGlassSelect: React.FC<CategoryGlassSelectProps> = ({
     const rect = buttonRef.current?.getBoundingClientRect();
     if (!rect) return null;
     const clampedRight = Math.min(
-      Math.max(8, window.innerWidth - rect.right),
-      window.innerWidth - PANEL_WIDTH - 8,
+      Math.max(PANEL_MARGIN, window.innerWidth - rect.right),
+      window.innerWidth - PANEL_WIDTH - PANEL_MARGIN,
     );
     const panelLeft = window.innerWidth - clampedRight - PANEL_WIDTH;
     const originX = Math.min(
@@ -51,7 +53,6 @@ export const CategoryGlassSelect: React.FC<CategoryGlassSelectProps> = ({
     return {
       top: rect.bottom + PANEL_GAP,
       right: clampedRight,
-      neckRight: window.innerWidth - (rect.left + rect.width / 2) - 6,
       originX,
     };
   }, []);
@@ -94,11 +95,13 @@ export const CategoryGlassSelect: React.FC<CategoryGlassSelectProps> = ({
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <Filter size={13} strokeWidth={2.6} />
+        {icon ?? <Filter size={13} strokeWidth={2.6} />}
         <span className="m01-glass-select-label">{active?.label ?? "دسته‌بندی"}</span>
-        <span className="m01-glass-select-count">
-          {active ? `(${active.count.toLocaleString("fa-IR")})` : ""}
-        </span>
+        {active?.count !== undefined && (
+          <span className="m01-glass-select-count">
+            ({active.count.toLocaleString("fa-IR")})
+          </span>
+        )}
         <motion.span
           className="m01-glass-select-chevron"
           animate={{ rotate: open ? 180 : 0 }}
@@ -119,23 +122,6 @@ export const CategoryGlassSelect: React.FC<CategoryGlassSelectProps> = ({
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15 }}
               onClick={closePanel}
-            />
-            <motion.span
-              key="glass-select-neck"
-              className="m01-glass-select-neck"
-              style={{ top: coords.top - PANEL_GAP, right: coords.neckRight }}
-              initial={{ scaleY: 0, opacity: 0 }}
-              animate={{
-                scaleY: 1,
-                opacity: 1,
-                transition: { type: "spring", stiffness: 520, damping: 24 },
-              }}
-              exit={{
-                scaleY: 0,
-                opacity: 0,
-                transition: { duration: 0.16, ease: "easeIn" },
-              }}
-              aria-hidden="true"
             />
             <motion.ul
               key="glass-select-panel"
@@ -193,9 +179,11 @@ export const CategoryGlassSelect: React.FC<CategoryGlassSelectProps> = ({
                   >
                     <span className="m01-glass-select-item-label">{option.label}</span>
                     <span className="m01-glass-select-item-side">
-                      <span className="m01-glass-select-item-count">
-                        {option.count.toLocaleString("fa-IR")}
-                      </span>
+                      {option.count !== undefined && (
+                        <span className="m01-glass-select-item-count">
+                          {option.count.toLocaleString("fa-IR")}
+                        </span>
+                      )}
                       {option.id === value && (
                         <Check size={14} strokeWidth={3} />
                       )}
