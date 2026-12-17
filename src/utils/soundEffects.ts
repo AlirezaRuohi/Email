@@ -146,6 +146,15 @@ export function playActivitySound(
   const ctx = getAudioContext();
   if (!ctx) return;
 
+  if (ctx.state !== "running") {
+    ctx.resume()
+      .then(() => {
+        if (ctx.state === "running") playActivitySound(activity, isMuted);
+      })
+      .catch(() => {});
+    return;
+  }
+
   switch (activity) {
     case "select-card":
       playNoiseBurst(ctx, {

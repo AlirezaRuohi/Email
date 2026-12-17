@@ -245,7 +245,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
       }}
       className={`m01-msg-card ${
         isSelected ? "m01-msg-card--selected" : ""
-      } ${hasMeasuredShape ? "m01-msg-card--shaped" : ""} ${
+      } ${isChecked && !isSelected ? "m01-msg-card--ticked" : ""} ${hasMeasuredShape ? "m01-msg-card--shaped" : ""} ${
         isDragging ? "m01-msg-card--dragging" : ""
       } ${hasRevealed ? "m01-msg-card--revealed" : "m01-msg-card--reveal-pending"} m01-msg-card--from-${revealDirection}` }
     >
@@ -273,7 +273,9 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
               onToggleChecked(msg.id);
             }}
           >
-            {isChecked && <Check size={11} strokeWidth={3.4} color="#FFFFFF" />}
+            <span className="m01-msg-check-box" aria-hidden="true">
+              {isChecked && <Check size={10} strokeWidth={4.5} color="#111111" />}
+            </span>
           </button>
         )}
         <div className="m01-msg-avatar">{msg.senderInitials}</div>
@@ -426,8 +428,19 @@ export const MessageList: React.FC<MessageListProps> = ({
     return list;
   }, [messages, sortMode]);
 
+  const effectiveCheckedIds = React.useMemo(() => {
+    const set = new Set(checkedIds);
+    if (
+      selectedMessageId &&
+      messages.some((message) => message.id === selectedMessageId)
+    ) {
+      set.add(selectedMessageId);
+    }
+    return set;
+  }, [checkedIds, selectedMessageId, messages]);
+
   const checkedCount = messages.reduce(
-    (count, message) => count + (checkedIds.has(message.id) ? 1 : 0),
+    (count, message) => count + (effectiveCheckedIds.has(message.id) ? 1 : 0),
     0,
   );
 
@@ -659,7 +672,7 @@ export const MessageList: React.FC<MessageListProps> = ({
             key={msg.id}
             msg={msg}
             isSelected={msg.id === selectedMessageId}
-            isChecked={checkedIds.has(msg.id)}
+            isChecked={effectiveCheckedIds.has(msg.id)}
             isDragging={draggingId === msg.id}
             dragDisabled={sortMode !== "newest"}
             onDragStartItem={handleDragStartItem}
