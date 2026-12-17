@@ -100,6 +100,27 @@ const markActivity = (el: HTMLElement) => {
   }, IDLE_HIDE_DELAY);
 };
 
+const isCoveringOverlay = (probe: Element) => {
+  let node: Element | null = probe;
+  while (node && node !== document.body) {
+    if (node instanceof HTMLElement) {
+      const cls = typeof node.className === "string" ? node.className : "";
+      if (cls.includes("backdrop")) return true;
+      const style = window.getComputedStyle(node);
+      const rect = node.getBoundingClientRect();
+      if (
+        style.position === "fixed" &&
+        rect.width >= window.innerWidth - 8 &&
+        rect.height >= window.innerHeight - 8
+      ) {
+        return true;
+      }
+    }
+    node = node.parentElement;
+  }
+  return false;
+};
+
 const isThumbCovered = (el: HTMLElement, thumb: HTMLDivElement) => {
   const rect = thumb.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return true;
@@ -114,7 +135,8 @@ const isThumbCovered = (el: HTMLElement, thumb: HTMLDivElement) => {
   if (probe instanceof HTMLElement && probe.classList.contains("m01-osb-thumb")) {
     return false;
   }
-  return !el.contains(probe);
+  if (el.contains(probe)) return false;
+  return isCoveringOverlay(probe);
 };
 
 const positionThumbs = (el: HTMLElement) => {
@@ -158,7 +180,7 @@ const positionThumbs = (el: HTMLElement) => {
     const maxScroll = el.scrollHeight - el.clientHeight;
     const progress = maxScroll > 0 ? el.scrollTop / maxScroll : 0;
     const top = rect.top + 4 + progress * (trackLength - thumbLength);
-    const left = appRtl ? rect.left + 3 : rect.right - 11;
+    const left = appRtl ? rect.left - 15 : rect.right + 7;
     const thumb = entry.vThumb;
     thumb.style.top = `${top}px`;
     thumb.style.left = `${left}px`;
@@ -190,7 +212,7 @@ const positionThumbs = (el: HTMLElement) => {
       : rect.left + 4 + progress * (trackLength - thumbLength);
     const thumb = entry.hThumb;
     thumb.style.left = `${left}px`;
-    thumb.style.top = `${rect.bottom - 11}px`;
+    thumb.style.top = `${rect.bottom + 7}px`;
     thumb.style.width = `${thumbLength}px`;
     thumb.style.height = "8px";
     thumb.classList.toggle("is-covered", isThumbCovered(el, thumb));
