@@ -6764,6 +6764,42 @@ body:has(.utl-night) .m01-osb-thumb,
   background: var(--bg-subtle);
 }
 
+/* هاور: قاب کمی از هم باز می‌شود و دوباره بسته می‌شود */
+@keyframes m01-check-spread-y {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  45% {
+    transform: scaleY(1.3);
+  }
+}
+
+@keyframes m01-check-spread-x {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  45% {
+    transform: scaleX(1.3);
+  }
+}
+
+.m01-msg-check:hover::before {
+  animation: m01-check-spread-y 0.45s ease;
+}
+
+.m01-msg-check:hover::after {
+  animation: m01-check-spread-x 0.45s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m01-msg-check:hover::before,
+  .m01-msg-check:hover::after {
+    animation: none;
+  }
+}
+
 .m01-msg-check.is-checked {
   background: #FFD400;
 }
