@@ -22,6 +22,7 @@ export interface FavoriteContact {
   avatarUrl?: string;
   badgeColor: string;
   badgeBg?: string;
+  ringColor?: string;
   unreadCount?: number;
   isOnline: boolean;
   online?: boolean;

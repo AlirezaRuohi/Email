@@ -622,6 +622,20 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     handleSelectFolder(item.value as MailFolder);
   };
 
+  const contactUnreadByEmail = useMemo(() => {
+    const counts: Record<string, number> = {};
+    messages.forEach((message) => {
+      if (
+        (message.folder ?? "inbox") === "inbox" &&
+        message.isUnread &&
+        message.senderEmail
+      ) {
+        counts[message.senderEmail] = (counts[message.senderEmail] ?? 0) + 1;
+      }
+    });
+    return counts;
+  }, [messages]);
+
   const folderCounts = useMemo(() => {
     const counts: Partial<Record<MailFolder | "reminders", number>> = {};
     const bump = (key: MailFolder | "reminders", by = 1) => {
@@ -739,6 +753,11 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
               onSelectContact={(mail) => {
                 playUiButtonClick("default");
                 setSelectedContactEmail(mail);
+              }}
+              unreadByEmail={contactUnreadByEmail}
+              onAddContact={() => {
+                playUiButtonClick("default");
+                triggerToast("افزودن مخاطب جدید به‌زودی فعال می‌شود");
               }}
               messages={filteredMessages}
               selectedMessageId={activeMessage?.id ?? ""}

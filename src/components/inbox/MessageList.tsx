@@ -18,6 +18,8 @@ interface MessageListProps {
   contacts: FavoriteContact[];
   selectedContactEmail: string | null;
   onSelectContact: (email: string | null) => void;
+  unreadByEmail: Record<string, number>;
+  onAddContact: () => void;
   messages: MailMessage[];
   selectedMessageId: string;
   onSelectMessage: (id: string) => void;
@@ -346,6 +348,8 @@ export const MessageList: React.FC<MessageListProps> = ({
   contacts,
   selectedContactEmail,
   onSelectContact,
+  unreadByEmail,
+  onAddContact,
   messages,
   selectedMessageId,
   onSelectMessage,
@@ -427,6 +431,8 @@ export const MessageList: React.FC<MessageListProps> = ({
           playActivitySound("select-card", isMuted);
           onSelectContact(email);
         }}
+        unreadByEmail={unreadByEmail}
+        onAddContact={onAddContact}
       />
 
       <div className="m01-inbox-title-row">
