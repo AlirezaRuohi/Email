@@ -2,7 +2,7 @@ import React, { useRef, useState, useLayoutEffect, useEffect } from "react";
 import { AnimatePresence, motion, Reorder } from "framer-motion";
 import {
   Search, Star, Check, Pin, Trash2, Pencil, Send, Ban,
-  ArchiveRestore, ShieldCheck, Clock3, Plus, X, ArrowUpDown,
+  ArchiveRestore, ShieldCheck, Clock3, Plus, X, ArrowUpDown, Filter,
 } from "lucide-react";
 import type { MailFolder } from "../../types/mail";
 import type {
@@ -68,8 +68,16 @@ const CATEGORY_LABELS: { id: MailCategory; label: string }[] = [
 const SORT_OPTIONS: { id: string; label: string }[] = [
   { id: "newest", label: "جدیدترین" },
   { id: "oldest", label: "قدیمی‌ترین" },
-  { id: "unread", label: "خوانده‌نشده‌ها اول" },
-  { id: "starred", label: "ستاره‌دارها اول" },
+  { id: "sender", label: "فرستنده (الفبا)" },
+  { id: "subject", label: "موضوع (الفبا)" },
+];
+
+const FILTER_OPTIONS: { id: string; label: string }[] = [
+  { id: "all", label: "همه نامه‌ها" },
+  { id: "unread", label: "خوانده‌نشده" },
+  { id: "starred", label: "ستاره‌دار" },
+  { id: "attachment", label: "دارای پیوست" },
+  { id: "priority", label: "اولویت بالا" },
 ];
 
 interface SelectedCardShapeProps {
@@ -409,24 +417,49 @@ export const MessageList: React.FC<MessageListProps> = ({
     ...tab,
     count: tab.id === "all" ? messages.length : messages.filter((message) => message.category === tab.id).length,
   }));
+  const filterOptions = React.useMemo(
+    () =>
+      FILTER_OPTIONS.map((option) => ({
+        ...option,
+        count:
+          option.id === "all"
+            ? messages.length
+            : messages.filter((message) => {
+                if (option.id === "unread") return message.isUnread;
+                if (option.id === "starred") return message.isStarred;
+                if (option.id === "attachment") return message.attachments.length > 0;
+                return Boolean(message.isHighPriority);
+              }).length,
+      })),
+    [messages],
+  );
+
   const isDraggingRef = useRef(false);
   const draggingIdRef = useRef<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
   const [sortMode, setSortMode] = useState<string>("newest");
+  const [filterMode, setFilterMode] = useState<string>("all");
 
-  const sortedMessages = React.useMemo(() => {
-    if (sortMode === "newest") return messages;
-    const list = [...messages];
+  const visibleMessages = React.useMemo(() => {
+    const filtered = messages.filter((message) => {
+      if (filterMode === "unread") return message.isUnread;
+      if (filterMode === "starred") return message.isStarred;
+      if (filterMode === "attachment") return message.attachments.length > 0;
+      if (filterMode === "priority") return Boolean(message.isHighPriority);
+      return true;
+    });
+    if (sortMode === "newest") return filtered;
+    const list = [...filtered];
     if (sortMode === "oldest") {
       list.reverse();
-    } else if (sortMode === "unread") {
-      list.sort((a, b) => Number(b.isUnread) - Number(a.isUnread));
-    } else if (sortMode === "starred") {
-      list.sort((a, b) => Number(b.isStarred) - Number(a.isStarred));
+    } else if (sortMode === "sender") {
+      list.sort((a, b) => a.senderName.localeCompare(b.senderName, "fa"));
+    } else if (sortMode === "subject") {
+      list.sort((a, b) => a.subject.localeCompare(b.subject, "fa"));
     }
     return list;
-  }, [messages, sortMode]);
+  }, [messages, sortMode, filterMode]);
 
   const effectiveCheckedIds = React.useMemo(() => {
     const set = new Set(checkedIds);
@@ -619,6 +652,13 @@ export const MessageList: React.FC<MessageListProps> = ({
             icon={<ArrowUpDown size={13} strokeWidth={2.6} />}
             onSelect={setSortMode}
           />
+          <CategoryGlassSelect
+            options={filterOptions}
+            value={filterMode}
+            isMuted={isMuted}
+            icon={<Filter size={13} strokeWidth={2.6} />}
+            onSelect={setFilterMode}
+          />
         </div>
       </div>
 
@@ -661,20 +701,20 @@ export const MessageList: React.FC<MessageListProps> = ({
       <Reorder.Group
         as="div"
         axis="y"
-        values={sortedMessages}
+        values={visibleMessages}
         onReorder={handleReorder}
         className={`m01-cards-stack m01-custom-scroll ${
           draggingId ? "m01-cards-stack--dragging" : ""
         }`}
       >
-        {sortedMessages.map((msg, index) => (
+        {visibleMessages.map((msg, index) => (
           <MessageCardItem
             key={msg.id}
             msg={msg}
             isSelected={msg.id === selectedMessageId}
             isChecked={effectiveCheckedIds.has(msg.id)}
             isDragging={draggingId === msg.id}
-            dragDisabled={sortMode !== "newest"}
+            dragDisabled={sortMode !== "newest" || filterMode !== "all"}
             onDragStartItem={handleDragStartItem}
             onDragEndItem={handleDragEndItem}
             onSelectMessage={onSelectMessage}
