@@ -6718,58 +6718,53 @@ body:has(.utl-night) .m01-osb-thumb,
 }
 
 /* ================= تیک چندانتخابی کارت‌ها ================= */
-/* ================= تیک ۸-بیتی کارت‌ها ================= */
+/* ================= تیک ۸-بیتی کارت‌ها =================
+   ساختار مرجع: کادر داخلی ۱۴×۱۴ + نوارهای بالا/پایین و چپ/راست ۳px
+   که در چهار pseudo کشیده می‌شوند → مربع ۲۰×۲۰ با گوشه‌های پیکسلی توخالی */
 .m01-msg-check {
   position: relative;
-  width: 22px;
-  height: 22px;
-  margin-inline-start: -15px;
+  width: 14px;
+  height: 14px;
+  margin-inline-start: -14px;
+  background: var(--bg-surface);
   border: none;
-  background: transparent;
   padding: 0;
   flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.m01-msg-check::before,
-.m01-msg-check::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-}
-
-.m01-msg-check::before {
-  inset: 0;
-  border-top: 3px solid var(--border-ink);
-  border-bottom: 3px solid var(--border-ink);
-}
-
-.m01-msg-check::after {
-  top: 0;
-  bottom: 0;
-  left: -3px;
-  right: -3px;
-  border-left: 3px solid var(--border-ink);
-  border-right: 3px solid var(--border-ink);
-}
-
-.m01-msg-check-box {
-  width: 12px;
-  height: 12px;
-  background: var(--bg-surface);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   transition: background-color 0.12s ease;
 }
 
-.m01-msg-check:hover .m01-msg-check-box {
+.m01-msg-check::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 0;
+  right: 0;
+  border-top: 3px solid var(--border-ink);
+  border-bottom: 3px solid var(--border-ink);
+  pointer-events: none;
+}
+
+.m01-msg-check::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  right: -3px;
+  border-left: 3px solid var(--border-ink);
+  border-right: 3px solid var(--border-ink);
+  pointer-events: none;
+}
+
+.m01-msg-check:hover {
   background: var(--bg-subtle);
 }
 
-.m01-msg-check.is-checked .m01-msg-check-box {
+.m01-msg-check.is-checked {
   background: #FFD400;
 }
 

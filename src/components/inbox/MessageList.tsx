@@ -281,9 +281,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
               onToggleChecked(msg.id);
             }}
           >
-            <span className="m01-msg-check-box" aria-hidden="true">
-              {isChecked && <Check size={10} strokeWidth={4.5} color="#111111" />}
-            </span>
+            {isChecked && <Check size={12} strokeWidth={4.5} color="#111111" />}
           </button>
         )}
         <div className="m01-msg-avatar">{msg.senderInitials}</div>
