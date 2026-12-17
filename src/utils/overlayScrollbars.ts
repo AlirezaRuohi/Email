@@ -142,6 +142,7 @@ const positionThumbs = (el: HTMLElement) => {
   }
 
   const rect = el.getBoundingClientRect();
+  const appRtl = window.getComputedStyle(document.documentElement).direction === "rtl";
   const rtl = window.getComputedStyle(el).direction === "rtl";
 
   if (canY) {
@@ -157,7 +158,7 @@ const positionThumbs = (el: HTMLElement) => {
     const maxScroll = el.scrollHeight - el.clientHeight;
     const progress = maxScroll > 0 ? el.scrollTop / maxScroll : 0;
     const top = rect.top + 4 + progress * (trackLength - thumbLength);
-    const left = rtl ? rect.left + 3 : rect.right - 11;
+    const left = appRtl ? rect.left + 3 : rect.right - 11;
     const thumb = entry.vThumb;
     thumb.style.top = `${top}px`;
     thumb.style.left = `${left}px`;
@@ -275,6 +276,18 @@ const scan = () => {
   });
 };
 
+const refreshCoverage = () => {
+  if (!active) return;
+  tracked.forEach((entry, el) => {
+    if (entry.vThumb) {
+      entry.vThumb.classList.toggle("is-covered", isThumbCovered(el, entry.vThumb));
+    }
+    if (entry.hThumb) {
+      entry.hThumb.classList.toggle("is-covered", isThumbCovered(el, entry.hThumb));
+    }
+  });
+};
+
 const scheduleScan = () => {
   if (scanTimer !== null) return;
   scanTimer = window.setTimeout(() => {
@@ -311,7 +324,10 @@ export const mountOverlayScrollbars = (): (() => void) => {
   resizeObserver = new ResizeObserver(() => scheduleScan());
   resizeObserver.observe(document.body);
 
-  mutationObserver = new MutationObserver(() => scheduleScan());
+  mutationObserver = new MutationObserver(() => {
+    refreshCoverage();
+    scheduleScan();
+  });
   mutationObserver.observe(document.body, { childList: true, subtree: true });
 
   scan();
