@@ -628,7 +628,14 @@ export const MessageList: React.FC<MessageListProps> = ({
 
         <div className="m01-title-actions">
           {checkedCount >= 2 && (
-            <span className="m01-checked-chip">
+          <span
+            className="m01-checked-chip"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedMessageId(null);
+              setCheckedIds(new Set());
+            }}
+          >
               <span>
                 {checkedCount.toLocaleString("fa-IR")} نامه انتخاب شد
               </span>
@@ -637,12 +644,41 @@ export const MessageList: React.FC<MessageListProps> = ({
                 className="m01-checked-chip-clear"
                 aria-label="لغو انتخاب‌ها"
                 title="لغو انتخاب‌ها"
-                onClick={() => setCheckedIds(new Set())}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCheckedIds(new Set());
+                }}
               >
                 <X size={12} strokeWidth={2.8} />
               </button>
             </span>
           )}
+          <div className="m01-custom-scroll m01-custom-scroll--shaped" onClick={(e) => e.stopPropagation()}>
+            <span
+              className="m01-checked-chip"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedMessageId(null);
+                setCheckedIds(new Set());
+              }}
+            >
+              <span>
+                {checkedCount.toLocaleString("fa-IR")} نامه انتخاب شد
+              </span>
+              <button
+                type="button"
+                className="m01-checked-chip-clear"
+                aria-label="لغو انتخاب‌ها"
+                title="لغو انتخاب‌ها"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCheckedIds(new Set());
+                }}
+              >
+                <X size={12} strokeWidth={2.8} />
+              </button>
+            </span>
+          </div>
           <CategoryGlassSelect
             options={SORT_OPTIONS}
             value={sortMode}
