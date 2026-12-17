@@ -208,7 +208,8 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
     }
   }, [isSelected]);
 
-  const hasMeasuredShape = isSelected && cardSize.w > 0 && cardSize.h > 0;
+  const cardSelected = isSelected && mainTickIncluded;
+  const hasMeasuredShape = cardSelected && cardSize.w > 0 && cardSize.h > 0;
   const [hasRevealed, setHasRevealed] = useState(false);
 
   useEffect(() => {
@@ -256,8 +257,8 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
         zIndex: isDragging ? 999 : isSelected ? 2 : 1,
       }}
       className={`m01-msg-card ${
-        isSelected ? "m01-msg-card--selected" : ""
-      } ${isChecked && !isSelected ? "m01-msg-card--ticked" : ""} ${hasMeasuredShape ? "m01-msg-card--shaped" : ""} ${
+        cardSelected ? "m01-msg-card--selected" : ""
+      } ${isChecked && !cardSelected ? "m01-msg-card--ticked" : ""} ${hasMeasuredShape ? "m01-msg-card--shaped" : ""} ${
         isDragging ? "m01-msg-card--dragging" : ""
       } ${hasRevealed ? "m01-msg-card--revealed" : "m01-msg-card--reveal-pending"} m01-msg-card--from-${revealDirection}` }
     >
@@ -265,33 +266,24 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
         <SelectedCardShape width={cardSize.w} height={cardSize.h} />
       )}
 
-      {isSelected && (
+      {cardSelected && (
         <button
           type="button"
-          className={`m01-corner-check-badge ${
-            mainTickIncluded ? "" : "is-empty"
-          }`}
-          aria-pressed={mainTickIncluded}
-          aria-label={
-            mainTickIncluded ? "حذف این نامه از انتخاب‌ها" : "افزودن این نامه به انتخاب‌ها"
-          }
-          title={
-            mainTickIncluded ? "حذف این نامه از انتخاب‌ها" : "افزودن این نامه به انتخاب‌ها"
-          }
+          className="m01-corner-check-badge"
+          aria-label="حذف این نامه از انتخاب‌ها"
+          title="حذف این نامه از انتخاب‌ها"
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();
             onToggleMainTick();
           }}
         >
-          {mainTickIncluded && (
-            <Check size={15} strokeWidth={3.2} color="#FFFFFF" />
-          )}
+          <Check size={15} strokeWidth={3.2} color="#FFFFFF" />
         </button>
       )}
 
       <div className="m01-msg-card-right">
-        {!isSelected && (
+        {!cardSelected && (
           <button
             type="button"
             className={`m01-msg-check ${isChecked ? "is-checked" : ""}`}
@@ -497,13 +489,13 @@ export const MessageList: React.FC<MessageListProps> = ({
 
   const handleToggleMainTick = () => {
     if (!selectedMessageId) return;
-    playActivitySound(
-      effectiveCheckedIds.has(selectedMessageId) ? "star-off" : "star-on",
-      isMuted,
-    );
-    setExcludedSelectedId((prev) =>
-      prev === selectedMessageId ? null : selectedMessageId,
-    );
+    playActivitySound("star-off", isMuted);
+    setCheckedIds((prev) => {
+      const next = new Set(prev);
+      next.delete(selectedMessageId);
+      return next;
+    });
+    setExcludedSelectedId(selectedMessageId);
   };
 
   const checkedCount = messages.reduce(
@@ -771,7 +763,10 @@ export const MessageList: React.FC<MessageListProps> = ({
             dragDisabled={sortMode !== "newest" || filterMode !== "all"}
             onDragStartItem={handleDragStartItem}
             onDragEndItem={handleDragEndItem}
-            onSelectMessage={onSelectMessage}
+            onSelectMessage={(id) => {
+              setExcludedSelectedId(null);
+              onSelectMessage(id);
+            }}
             onToggleChecked={handleToggleChecked}
             onToggleStar={onToggleStar}
             isDraggingRef={isDraggingRef}

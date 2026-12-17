@@ -6706,11 +6706,6 @@ body:has(.utl-night) .m01-osb-thumb,
   filter: brightness(1.05);
 }
 
-.m01-corner-check-badge.is-empty {
-  background-color: var(--bg-surface);
-  box-shadow: inset 0 0 0 2.5px #5585F7;
-}
-
 .m01-checked-chip-clear {
   display: inline-flex;
   align-items: center;
