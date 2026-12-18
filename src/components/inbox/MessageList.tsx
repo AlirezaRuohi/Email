@@ -139,6 +139,7 @@ interface MessageCardItemProps {
   isUnselecting: boolean;
   mainTickIncluded: boolean;
   onToggleMainTick: () => void;
+  onRightClickDeselect: (id: string) => void;
   isDragging: boolean;
   dragDisabled: boolean;
   onDragStartItem: (id: string) => void;
@@ -166,6 +167,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   isUnselecting,
   mainTickIncluded,
   onToggleMainTick,
+  onRightClickDeselect,
   isDragging,
   dragDisabled,
   onDragStartItem,
@@ -291,6 +293,11 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
             event.stopPropagation();
             onToggleMainTick();
           }}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onRightClickDeselect(msg.id);
+          }}
         >
           <Check size={15} strokeWidth={3.2} color="#FFFFFF" />
         </button>
@@ -308,6 +315,11 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
             onClick={(event) => {
               event.stopPropagation();
               onToggleChecked(msg.id);
+            }}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onRightClickDeselect(msg.id);
             }}
           >
             {isChecked && <Check size={12} strokeWidth={4.5} color="#111111" />}
@@ -470,6 +482,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   const [filterMode, setFilterMode] = useState<string>("all");
   const [excludedSelectedId, setExcludedSelectedId] = useState<string | null>(null);
   const [unselectingId, setUnselectingId] = useState<string | null>(null);
+  const [keptSelectedId, setKeptSelectedId] = useState<string | null>(null);
   const unselectTimerRef = useRef<number | null>(null);
 
   const markUnselecting = (id: string) => {
@@ -525,8 +538,31 @@ export const MessageList: React.FC<MessageListProps> = ({
     });
     setExcludedSelectedId(selectedMessageId);
     markUnselecting(selectedMessageId);
+    setKeptSelectedId(null);
     onDeselectMessage?.();
   };
+
+  const handleRightClickDeselect = (id: string) => {
+    if (!effectiveCheckedIds.has(id)) return;
+    playActivitySound("star-off", isMuted);
+    setCheckedIds((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    if (id === selectedMessageId) {
+      setExcludedSelectedId(id);
+      markUnselecting(id);
+      setKeptSelectedId(id);
+      return;
+    }
+    setKeptSelectedId((prev) => (prev === id ? null : prev));
+  };
+
+  const keptSelectedVisible =
+    keptSelectedId !== null &&
+    messages.some((message) => message.id === keptSelectedId);
 
   const prevSelectedRef = useRef(selectedMessageId);
   useLayoutEffect(() => {
@@ -534,6 +570,7 @@ export const MessageList: React.FC<MessageListProps> = ({
     prevSelectedRef.current = selectedMessageId;
     if (prev && prev !== selectedMessageId) {
       markUnselecting(prev);
+      setKeptSelectedId(null);
     }
   }, [selectedMessageId]);
 
@@ -541,6 +578,13 @@ export const MessageList: React.FC<MessageListProps> = ({
     (count, message) => count + (effectiveCheckedIds.has(message.id) ? 1 : 0),
     0,
   );
+  const chipCount = Math.max(checkedCount, keptSelectedVisible ? 1 : 0);
+  const showCheckedChip = checkedCount >= 2 || keptSelectedVisible;
+
+  const clearAllChecked = () => {
+    setCheckedIds(new Set());
+    setKeptSelectedId(null);
+  };
 
   const handleToggleChecked = (id: string) => {
     playActivitySound(checkedIds.has(id) ? "star-off" : "star-on", isMuted);
@@ -694,7 +738,7 @@ export const MessageList: React.FC<MessageListProps> = ({
         )}
 
         <div className="m01-title-actions">
-          {checkedCount >= 2 && (
+          {showCheckedChip && (
             <span
               className="m01-checked-chip"
               role="button"
@@ -702,17 +746,17 @@ export const MessageList: React.FC<MessageListProps> = ({
               title="لغو انتخاب‌ها"
               onClick={(e) => {
                 e.stopPropagation();
-                setCheckedIds(new Set());
+                clearAllChecked();
               }}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
-                  setCheckedIds(new Set());
+                  clearAllChecked();
                 }
               }}
             >
               <span>
-                {checkedCount.toLocaleString("fa-IR")} نامه انتخاب شد
+                {chipCount.toLocaleString("fa-IR")} نامه انتخاب شد
               </span>
               <button
                 type="button"
@@ -721,7 +765,7 @@ export const MessageList: React.FC<MessageListProps> = ({
                 title="لغو انتخاب‌ها"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setCheckedIds(new Set());
+                  clearAllChecked();
                 }}
               >
                 <X size={12} strokeWidth={2.8} />
@@ -799,12 +843,14 @@ export const MessageList: React.FC<MessageListProps> = ({
             isUnselecting={unselectingId === msg.id}
             mainTickIncluded={effectiveCheckedIds.has(msg.id)}
             onToggleMainTick={handleToggleMainTick}
+            onRightClickDeselect={handleRightClickDeselect}
             isDragging={draggingId === msg.id}
             dragDisabled={sortMode !== "newest" || filterMode !== "all"}
             onDragStartItem={handleDragStartItem}
             onDragEndItem={handleDragEndItem}
             onSelectMessage={(id) => {
               setExcludedSelectedId(null);
+              setKeptSelectedId(null);
               onSelectMessage(id);
             }}
             onToggleChecked={handleToggleChecked}
