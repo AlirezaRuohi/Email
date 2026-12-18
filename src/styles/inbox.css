@@ -1717,6 +1717,7 @@
 .m01-msg-card--read {
   border-color: rgba(17, 17, 17, 0.22);
   background-color: #fafaf8;
+  box-shadow: 4px 4px 0px rgba(17, 17, 17, 0.16);
 }
 
 .m01-msg-card--read:hover:not(.m01-msg-card--dragging):not(.m01-msg-card--selected) {
@@ -1732,6 +1733,48 @@
 
 .m01-msg-card--read .m01-msg-time {
   color: #b6bbc6;
+}
+
+.m01-selected-shape-wrap--plain .m01-selected-shape-shadow {
+  fill: rgba(17, 17, 17, 0.16);
+}
+
+.m01-selected-shape-wrap--plain .m01-selected-shape-body {
+  fill: var(--bg-surface);
+  stroke: var(--border-card);
+}
+
+.m01-msg-card--read .m01-selected-shape-wrap--plain .m01-selected-shape-shadow {
+  fill: rgba(17, 17, 17, 0.1);
+}
+
+.m01-msg-card--read .m01-selected-shape-wrap--plain .m01-selected-shape-body {
+  fill: #fafaf8;
+  stroke: rgba(17, 17, 17, 0.22);
+}
+
+.utl-night .m01-selected-shape-wrap--plain .m01-selected-shape-shadow {
+  fill: rgba(0, 0, 0, 0.55);
+}
+
+.utl-night .m01-msg-card--read .m01-selected-shape-wrap--plain .m01-selected-shape-body {
+  fill: #1a1d26;
+  stroke: rgba(255, 255, 255, 0.18);
+}
+
+.m01-msg-avatar-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: block;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.m01-msg-avatar-btn:focus-visible {
+  outline: 2px solid var(--action-primary);
+  outline-offset: 2px;
+  border-radius: 12px;
 }
 
 .m01-msg-card--read .m01-msg-avatar {

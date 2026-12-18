@@ -147,6 +147,7 @@ interface MessageCardItemProps {
   senderUnreadCount: number;
   senderOnline?: boolean;
   senderRingColor: string;
+  onOpenStories: (email: string) => void;
   onToggleMainTick: () => void;
   onRightClickDeselect: (id: string) => void;
   isDragging: boolean;
@@ -178,6 +179,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   senderUnreadCount,
   senderOnline,
   senderRingColor,
+  onOpenStories,
   onToggleMainTick,
   onRightClickDeselect,
   isDragging,
@@ -243,8 +245,23 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   const showReadStyle = !msg.isUnread && receivedFolders.includes(folder);
   const showStoryRing = msg.isUnread && senderUnreadCount > 0;
   const shapeReady = cardSize.w > 0 && cardSize.h > 0;
-  const shaped = (cardSelected || isUnselecting) && shapeReady;
+  const shaped = (cardSelected || isUnselecting || isKeptDeselected) && shapeReady;
   const [hasRevealed, setHasRevealed] = useState(false);
+
+  const avatarCircle = (
+    <>
+      {showStoryRing && (
+        <StoryRing segments={senderUnreadCount} color={senderRingColor} />
+      )}
+      <div className="m01-msg-avatar">{msg.senderInitials}</div>
+      {senderOnline && (
+        <span
+          className="m01-msg-avatar-presence m01-msg-avatar-presence--online"
+          title="آنلاین"
+        />
+      )}
+    </>
+  );
 
   useEffect(() => {
     const element = cardRef.current;
@@ -288,10 +305,12 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
       } ${hasRevealed ? "m01-msg-card--revealed" : "m01-msg-card--reveal-pending"} m01-msg-card--from-${revealDirection}` }
     >
       <AnimatePresence initial={false}>
-        {cardSelected && shapeReady && (
+        {(cardSelected || isKeptDeselected) && shapeReady && (
           <motion.div
             key="selected-shape"
-            className="m01-selected-shape-wrap"
+            className={`m01-selected-shape-wrap ${
+              isKeptDeselected ? "m01-selected-shape-wrap--plain" : ""
+            }`}
             initial={false}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.24, ease: "easeOut" } }}
@@ -352,18 +371,23 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
             {isChecked && <Check size={12} strokeWidth={4.5} color="#111111" />}
           </button>
         )}
-        <div className="m01-msg-avatar-wrap">
-          {showStoryRing && (
-            <StoryRing segments={senderUnreadCount} color={senderRingColor} />
-          )}
-          <div className="m01-msg-avatar">{msg.senderInitials}</div>
-          {senderOnline && (
-            <span
-              className="m01-msg-avatar-presence m01-msg-avatar-presence--online"
-              title="آنلاین"
-            />
-          )}
-        </div>
+        {showStoryRing ? (
+          <button
+            type="button"
+            className="m01-msg-avatar-btn"
+            aria-label={`نمایش استوری‌های ${msg.senderName}`}
+            title="نمایش استوری‌ها"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenStories(msg.senderEmail);
+            }}
+          >
+            <div className="m01-msg-avatar-wrap">{avatarCircle}</div>
+          </button>
+        ) : (
+          <div className="m01-msg-avatar-wrap">{avatarCircle}</div>
+        )}
         <div className="m01-msg-texts">
           <div className="m01-msg-sender">
             {(msg.folder === "sent" || msg.folder === "outbox" || msg.folder === "drafts") &&
@@ -908,6 +932,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               senderUnreadCount={senderUnreadByEmail[msg.senderEmail] ?? 0}
               senderOnline={contactsByEmail.get(msg.senderEmail)?.isOnline}
               senderRingColor={contactsByEmail.get(msg.senderEmail)?.ringColor ?? "#3B6EF6"}
+              onOpenStories={onOpenStories}
               onToggleMainTick={handleToggleMainTick}
               onRightClickDeselect={handleRightClickDeselect}
               isDragging={draggingId === msg.id}
