@@ -107,15 +107,10 @@ const isCoveringOverlay = (probe: Element) => {
     if (node instanceof HTMLElement) {
       const cls = typeof node.className === "string" ? node.className : "";
       if (cls.includes("backdrop")) return true;
-      const style = window.getComputedStyle(node);
-      const rect = node.getBoundingClientRect();
-      if (
-        style.position === "fixed" &&
-        rect.width >= window.innerWidth - 8 &&
-        rect.height >= window.innerHeight - 8
-      ) {
-        return true;
-      }
+      // Any fixed popup surface (glass select panel, notif popover, toast,
+      // compose/logout/story backdrops) floats above scroll containers, so a
+      // thumb positioned beneath it must be hidden.
+      if (window.getComputedStyle(node).position === "fixed") return true;
     }
     node = node.parentElement;
   }
