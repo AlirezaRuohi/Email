@@ -180,7 +180,7 @@ const positionThumbs = (el: HTMLElement) => {
     const maxScroll = el.scrollHeight - el.clientHeight;
     const progress = maxScroll > 0 ? el.scrollTop / maxScroll : 0;
     const top = rect.top + 4 + progress * (trackLength - thumbLength);
-    const left = appRtl ? rect.left - 9 : rect.right + 1;
+    const left = appRtl ? rect.left - 3 : rect.right + 1;
     const thumb = entry.vThumb;
     thumb.style.top = `${top}px`;
     thumb.style.left = `${left}px`;
