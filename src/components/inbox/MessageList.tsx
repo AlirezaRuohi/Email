@@ -1,5 +1,6 @@
 import React, { useRef, useState, useLayoutEffect, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Feedback } from "@dnd-kit/dom";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import {
@@ -1046,6 +1047,13 @@ export const MessageList: React.FC<MessageListProps> = ({
       )}
 
       <DragDropProvider
+        plugins={(plugins) =>
+          plugins.map((plugin) =>
+            plugin === Feedback
+              ? Feedback.configure({ dropAnimation: null })
+              : plugin,
+          )
+        }
         onDragStart={({ operation }) => {
           const source = operation.source;
           if (!isSortable(source)) return;
