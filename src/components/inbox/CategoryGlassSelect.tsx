@@ -39,6 +39,17 @@ export const CategoryGlassSelect: React.FC<CategoryGlassSelectProps> = ({
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<PanelCoords | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const clickTimerRef = useRef<number | null>(null);
+  const pendingClickIdRef = useRef<string | null>(null);
+
+  useEffect(
+    () => () => {
+      if (clickTimerRef.current !== null) {
+        window.clearTimeout(clickTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const measure = useCallback((): PanelCoords | null => {
     const rect = buttonRef.current?.getBoundingClientRect();
@@ -86,6 +97,42 @@ export const CategoryGlassSelect: React.FC<CategoryGlassSelectProps> = ({
   }, [open, closePanel, measure]);
 
   const active = options.find((option) => option.id === value) ?? options[0];
+
+  const handleOptionActivate = (option: GlassCategoryOption) => {
+    if (!onReverseSelect) {
+      if (option.id !== value) {
+        playActivitySound("tab-switch", isMuted);
+        onSelect(option.id);
+      }
+      closePanel();
+      return;
+    }
+    if (pendingClickIdRef.current === option.id) {
+      if (clickTimerRef.current !== null) {
+        window.clearTimeout(clickTimerRef.current);
+        clickTimerRef.current = null;
+      }
+      pendingClickIdRef.current = null;
+      playActivitySound("tab-switch", isMuted);
+      onReverseSelect(option.id);
+      closePanel();
+      return;
+    }
+    pendingClickIdRef.current = option.id;
+    if (clickTimerRef.current !== null) {
+      window.clearTimeout(clickTimerRef.current);
+    }
+    clickTimerRef.current = window.setTimeout(() => {
+      clickTimerRef.current = null;
+      if (pendingClickIdRef.current !== option.id) return;
+      pendingClickIdRef.current = null;
+      if (option.id !== value) {
+        playActivitySound("tab-switch", isMuted);
+        onSelect(option.id);
+      }
+      closePanel();
+    }, 240);
+  };
 
   return (
     <>
@@ -171,19 +218,7 @@ export const CategoryGlassSelect: React.FC<CategoryGlassSelectProps> = ({
                     className={`m01-glass-select-item ${
                       option.id === value ? "is-active" : ""
                     }`}
-                    onClick={() => {
-                      if (option.id !== value) {
-                        playActivitySound("tab-switch", isMuted);
-                        onSelect(option.id);
-                      }
-                      closePanel();
-                    }}
-                    onDoubleClick={() => {
-                      if (!onReverseSelect) return;
-                      playActivitySound("tab-switch", isMuted);
-                      onReverseSelect(option.id);
-                      closePanel();
-                    }}
+                    onClick={() => handleOptionActivate(option)}
                   >
                     <span className="m01-glass-select-item-label">{option.label}</span>
                     <span className="m01-glass-select-item-side">

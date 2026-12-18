@@ -50,18 +50,16 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
     playActivitySound("select-card", isMuted);
   }, [isMuted]);
 
-  useEffect(() => {
-    if (current) onMarkStorySeen(current.id);
-  }, [current, onMarkStorySeen]);
-
   const goNext = useCallback(() => {
+    const currentSlide = slides[index];
+    if (currentSlide) onMarkStorySeen(currentSlide.id);
     setDirection("next");
-    setIndex((prev) => {
-      if (prev < slides.length - 1) return prev + 1;
+    if (index < slides.length - 1) {
+      setIndex(index + 1);
+    } else {
       onClose();
-      return prev;
-    });
-  }, [slides.length, onClose]);
+    }
+  }, [slides, index, onMarkStorySeen, onClose]);
 
   const goPrev = useCallback(() => {
     setDirection("prev");
