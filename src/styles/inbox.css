@@ -961,12 +961,209 @@
 
 /* ================= ستون میانی: مخاطبان برگزیده و لیست پیام‌ها ================= */
 .m01-list-column {
+  position: relative;
   height: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
   overflow: hidden;
+}
+
+.m01-bulk-dock {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: #f6d658;
+  border: 2.5px solid #111111;
+  border-radius: 16px;
+  box-shadow: 4px 4px 0px #111111;
+  padding: 8px 12px;
+  z-index: 30;
+}
+
+.m01-bulk-dock-counter {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.m01-bulk-counter-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: #5585f7;
+  border: 2px solid #111111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.m01-bulk-counter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #ffffff;
+  border: 2px solid #111111;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 900;
+  color: #111111;
+  cursor: pointer;
+  box-shadow: 2px 2px 0px #111111;
+  white-space: nowrap;
+}
+
+.m01-bulk-counter:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #111111;
+}
+
+.m01-bulk-clear {
+  width: 28px;
+  height: 28px;
+  border: 2px solid #111111;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #111111;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 2px 2px 0px #111111;
+  flex-shrink: 0;
+}
+
+.m01-bulk-clear:hover {
+  background-color: #fee2e2;
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #111111;
+}
+
+.m01-bulk-dock-divider {
+  width: 2.5px;
+  align-self: stretch;
+  background-color: #111111;
+  border-radius: 2px;
+  opacity: 0.85;
+}
+
+.m01-bulk-actions-track {
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+.m01-bulk-action {
+  height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  background-color: #ffffff;
+  color: #111111;
+  border: 2px solid #111111;
+  border-radius: 10px;
+  box-shadow: 2px 2px 0px #111111;
+  font-size: 0.74rem;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.m01-bulk-action:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #111111;
+}
+
+.m01-bulk-action--danger {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.m01-bulk-toggle {
+  background-color: #f6d658;
+  color: #111111;
+  border: 2px solid #111111;
+  border-radius: 10px;
+  box-shadow: 2px 2px 0px #111111;
+  cursor: pointer;
+}
+
+.m01-bulk-toggle:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #111111;
+}
+
+.m01-bulk-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+}
+
+.m01-bulk-menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 6px;
+  width: 200px;
+  background-color: #ffffff;
+  border: 2.5px solid #111111;
+  border-radius: 12px;
+  box-shadow: 4px 4px 0px #111111;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 40;
+}
+
+.m01-bulk-menu button {
+  text-align: right;
+  padding: 8px 10px;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #111111;
+  cursor: pointer;
+}
+
+.m01-bulk-menu button:hover {
+  background-color: #eef1fe;
+}
+
+.m01-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.m01-toast-undo {
+  background-color: #ffffff;
+  color: #111111;
+  border: 2px solid #111111;
+  border-radius: 8px;
+  padding: 3px 10px;
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 2px 2px 0px #111111;
+}
+
+.m01-toast-undo:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #111111;
 }
 
 .m01-contacts-block {
@@ -7279,48 +7476,6 @@ body:has(.utl-night) .m01-osb-thumb,
 }
 
 /* ================= چیپ شمارش انتخاب چندتایی ================= */
-.m01-checked-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px 5px 6px;
-  border-radius: 999px;
-  border: 2px solid var(--border-ink);
-  background: var(--brand-primary);
-  color: #111111;
-  cursor: pointer;
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-weight: 800;
-  white-space: nowrap;
-  transition: filter 0.14s ease;
-}
-
-.m01-checked-chip:hover {
-  filter: brightness(1.05);
-}
-
-.m01-checked-chip-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: none;
-  background: #111111;
-  color: #FFFFFF;
-  transition: background-color 0.14s ease, transform 0.14s ease;
-}
-
-.m01-checked-chip-clear:hover {
-  background: #333333;
-}
-
-.m01-checked-chip-clear:active {
-  transform: scale(0.9);
-}
-
 /* ================= تیک چندانتخابی کارت‌ها ================= */
 /* ================= تیک ۸-بیتی کارت‌ها =================
    ساختار مرجع: کادر داخلی ۱۴×۱۴ + نوارهای بالا/پایین و چپ/راست ۳px

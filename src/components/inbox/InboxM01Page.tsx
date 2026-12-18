@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState, useMemo } from "react";
+import React, { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { InboxSidebar } from "./InboxSidebar";
 import { Mail, Users, FolderOpen } from "lucide-react";
@@ -127,6 +127,8 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   >(null);
   const [localSearch, setLocalSearch] = useState("");
   const [toastText, setToastText] = useState<string | null>(null);
+  const [toastUndo, setToastUndo] = useState<(() => void) | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const [isReaderSettingsOpen, setIsReaderSettingsOpen] = useState(false);
   const [composeRequest, setComposeRequest] = useState<ComposeRequest | null>(null);
   const [storyContactEmail, setStoryContactEmail] = useState<string | null>(null);
@@ -152,8 +154,110 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
 
   const triggerToast = (label: string) => {
     playUiButtonClick("default");
+    setToastUndo(null);
     setToastText(label);
-    setTimeout(() => setToastText(null), 2400);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastText(null);
+      setToastUndo(null);
+      toastTimerRef.current = null;
+    }, 2400);
+  };
+
+  const triggerBulkToast = (label: string, onUndo?: () => void) => {
+    setToastUndo(onUndo ?? null);
+    setToastText(label);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastText(null);
+      setToastUndo(null);
+      toastTimerRef.current = null;
+    }, 5000);
+  };
+
+  const runBulkWithUndo = (
+    ids: string[],
+    label: string,
+    mutate: (message: MailMessage) => MailMessage | null,
+  ) => {
+    const snapshot = messages;
+    setMessages((prev) =>
+      prev
+        .map((message) =>
+          ids.includes(message.id) ? mutate(message) : message,
+        )
+        .filter((message): message is MailMessage => message !== null),
+    );
+    triggerBulkToast(
+      `${ids.length.toLocaleString("fa-IR")} ${label}`,
+      () => setMessages(snapshot),
+    );
+  };
+
+  const handleBulkMarkRead = (ids: string[], unread: boolean) => {
+    setMessages((prev) =>
+      prev.map((message) =>
+        ids.includes(message.id) ? { ...message, isUnread: unread } : message,
+      ),
+    );
+    triggerToast(
+      unread
+        ? `${ids.length.toLocaleString("fa-IR")} پیام خوانده‌نشده علامت خورد`
+        : `${ids.length.toLocaleString("fa-IR")} پیام خوانده‌شده شد`,
+    );
+  };
+
+  const handleBulkArchive = (ids: string[]) =>
+    runBulkWithUndo(ids, "پیام بایگانی شد", (message) => ({
+      ...message,
+      folder: "archive",
+    }));
+
+  const handleBulkTrash = (ids: string[]) =>
+    runBulkWithUndo(ids, "پیام به زباله‌دان منتقل شد", (message) => ({
+      ...message,
+      folder: "trash",
+    }));
+
+  const handleBulkDeleteForever = (ids: string[]) =>
+    runBulkWithUndo(ids, "پیام برای همیشه حذف شد", () => null);
+
+  const handleBulkRestore = (ids: string[]) =>
+    runBulkWithUndo(ids, "پیام به صندوق ورودی بازگشت", (message) => ({
+      ...message,
+      folder: "inbox",
+    }));
+
+  const handleBulkJunk = (ids: string[]) =>
+    runBulkWithUndo(ids, "پیام به هرزنامه منتقل شد", (message) => ({
+      ...message,
+      folder: "junk",
+    }));
+
+  const handleBulkStar = (ids: string[], starred: boolean) => {
+    setMessages((prev) =>
+      prev.map((message) =>
+        ids.includes(message.id) ? { ...message, isStarred: starred } : message,
+      ),
+    );
+    triggerToast(
+      starred
+        ? "ستاره به پیام‌های انتخاب‌شده افزوده شد"
+        : "ستاره پیام‌های انتخاب‌شده برداشته شد",
+    );
+  };
+
+  const handleBulkPriority = (ids: string[], high: boolean) => {
+    setMessages((prev) =>
+      prev.map((message) =>
+        ids.includes(message.id)
+          ? { ...message, isHighPriority: high }
+          : message,
+      ),
+    );
+    triggerToast(
+      high ? "اولویت پیام‌ها به بالا تغییر کرد" : "اولویت پیام‌ها به عادی تغییر کرد",
+    );
   };
 
   const patchMessage = (id: string, patch: Partial<MailMessage>) => {
@@ -888,6 +992,14 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
                 triggerToast("یادآور لغو شد");
               }}
               onEmptyFolder={handleEmptyFolder}
+              onBulkMarkRead={handleBulkMarkRead}
+              onBulkArchive={handleBulkArchive}
+              onBulkTrash={handleBulkTrash}
+              onBulkDeleteForever={handleBulkDeleteForever}
+              onBulkRestore={handleBulkRestore}
+              onBulkJunk={handleBulkJunk}
+              onBulkStar={handleBulkStar}
+              onBulkPriority={handleBulkPriority}
               onNewDraft={(origin) => {
                 playUiButtonClick("default");
                 setEditingTemplateId(null);
@@ -945,7 +1057,20 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             exit={{ opacity: 0, y: 12 }}
             className="m01-toast"
           >
-            {toastText}
+            <span>{toastText}</span>
+            {toastUndo && (
+              <button
+                type="button"
+                className="m01-toast-undo"
+                onClick={() => {
+                  toastUndo();
+                  setToastText(null);
+                  setToastUndo(null);
+                }}
+              >
+                بازگردانی
+              </button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
