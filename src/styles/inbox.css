@@ -7005,6 +7005,14 @@ body:has(.utl-night) .m01-osb-thumb,
   flex-shrink: 0;
 }
 
+.m01-story-avatar .m01-contact-presence {
+  top: -4px;
+  right: -4px;
+  width: 14px;
+  height: 14px;
+  z-index: 2;
+}
+
 .m01-story-identity {
   display: flex;
   flex-direction: column;
