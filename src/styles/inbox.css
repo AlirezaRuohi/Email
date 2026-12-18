@@ -975,7 +975,7 @@
   border: 2px solid var(--border-card);
   border-radius: 18px;
   box-shadow: 4px 4px 0 var(--border-ink);
-  padding: 10px 12px 12px;
+  padding: 10px 12px 8px;
 }
 
 .m01-contacts-header {
@@ -1019,7 +1019,7 @@
   flex-direction: row;
   align-items: stretch;
   gap: 10px;
-  padding: 2px 0 30px;
+  padding: 4px 6px 16px;
   overflow-x: auto;
   scrollbar-width: none;
 }

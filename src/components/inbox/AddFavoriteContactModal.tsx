@@ -58,7 +58,189 @@ const CONTACT_CANDIDATES: ContactCandidate[] = [
     avatarBg: "#FCE7F3",
     avatarColor: "#9D174D",
   },
+  {
+    id: "p5",
+    name: "دکتر کیوان فرهادی",
+    email: "k.ferhadi@ustmb.ac.ir",
+    department: "گروه علوم و کامپیوتر",
+    letter: "ک",
+    avatarBg: "#EDE9FE",
+    avatarColor: "#5B21B6",
+  },
+  {
+    id: "p6",
+    name: "مهندس سارا محمدی",
+    email: "s.mohammadi@ustmb.ac.ir",
+    department: "مدیریت فناوری",
+    letter: "س",
+    avatarBg: "#CCFBF1",
+    avatarColor: "#0F766E",
+  },
+  {
+    id: "p7",
+    name: "علی اکبر نجفی",
+    email: "a.najafi@ustmb.ac.ir",
+    department: "امور اداری",
+    letter: "ن",
+    avatarBg: "#FFEDD5",
+    avatarColor: "#C2410C",
+  },
+  {
+    id: "p8",
+    name: "مریم اسدی",
+    email: "m.asadi@ustmb.ac.ir",
+    department: "ندای اتفاقیات",
+    letter: "ا",
+    avatarBg: "#FCE7F3",
+    avatarColor: "#BE185D",
+  },
+  {
+    id: "p9",
+    name: "دکتر حمید رضایی",
+    email: "h.rezaei@ustmb.ac.ir",
+    department: "گروه علوم و کامپیوتر",
+    letter: "ر",
+    avatarBg: "#DBEAFE",
+    avatarColor: "#1D4ED8",
+  },
+  {
+    id: "p10",
+    name: "زهرا کریمی",
+    email: "z.karimi@ustmb.ac.ir",
+    department: "امور اداری",
+    letter: "ک",
+    avatarBg: "#FEF9C3",
+    avatarColor: "#A16207",
+  },
+  {
+    id: "p11",
+    name: "امیرحسین صادقی",
+    email: "a.sadeghi@ustmb.ac.ir",
+    department: "مدیریت فناوری",
+    letter: "ص",
+    avatarBg: "#DCFCE7",
+    avatarColor: "#15803D",
+  },
+  {
+    id: "p12",
+    name: "نرگس شریفی",
+    email: "n.sharifi@ustmb.ac.ir",
+    department: "ندای اتفاقیات",
+    letter: "ش",
+    avatarBg: "#EDE9FE",
+    avatarColor: "#6D28D9",
+  },
+  {
+    id: "p13",
+    name: "دکتر مهدی توکلی",
+    email: "m.tavakoli@ustmb.ac.ir",
+    department: "گروه علوم و کامپیوتر",
+    letter: "ت",
+    avatarBg: "#CCFBF1",
+    avatarColor: "#115E59",
+  },
+  {
+    id: "p14",
+    name: "فاطمه حسین‌زاده",
+    email: "f.hosseinzadeh@ustmb.ac.ir",
+    department: "امور اداری",
+    letter: "ح",
+    avatarBg: "#FFEDD5",
+    avatarColor: "#9A3412",
+  },
+  {
+    id: "p15",
+    name: "سینا عباسی",
+    email: "a.abbasi@ustmb.ac.ir",
+    department: "مدیریت فناوری",
+    letter: "ع",
+    avatarBg: "#DBEAFE",
+    avatarColor: "#1E3A8A",
+  },
+  {
+    id: "p16",
+    name: "الهام رستمی",
+    email: "e.rostami@ustmb.ac.ir",
+    department: "ندای اتفاقیات",
+    letter: "ر",
+    avatarBg: "#FCE7F3",
+    avatarColor: "#9D174D",
+  },
+  {
+    id: "p17",
+    name: "پارسا نادری",
+    email: "p.naderi@ustmb.ac.ir",
+    department: "گروه علوم و کامپیوتر",
+    letter: "ن",
+    avatarBg: "#FEF3C7",
+    avatarColor: "#B45309",
+  },
+  {
+    id: "p18",
+    name: "شیما قنبری",
+    email: "sh.ghanbari@ustmb.ac.ir",
+    department: "امور اداری",
+    letter: "ق",
+    avatarBg: "#DCFCE7",
+    avatarColor: "#166534",
+  },
+  {
+    id: "p19",
+    name: "دکتر فرزاد امینی",
+    email: "f.amini@ustmb.ac.ir",
+    department: "مدیریت فناوری",
+    letter: "ا",
+    avatarBg: "#EDE9FE",
+    avatarColor: "#5B21B6",
+  },
+  {
+    id: "p20",
+    name: "لیلا موسوی",
+    email: "l.mousavi@ustmb.ac.ir",
+    department: "ندای اتفاقیات",
+    letter: "م",
+    avatarBg: "#CCFBF1",
+    avatarColor: "#0F766E",
+  },
+  {
+    id: "p21",
+    name: "بهنام کاظمی",
+    email: "b.kazemi@ustmb.ac.ir",
+    department: "گروه علوم و کامپیوتر",
+    letter: "ک",
+    avatarBg: "#FFEDD5",
+    avatarColor: "#C2410C",
+  },
+  {
+    id: "p22",
+    name: "آتنا صالحی",
+    email: "a.salehi@ustmb.ac.ir",
+    department: "امور اداری",
+    letter: "ص",
+    avatarBg: "#DBEAFE",
+    avatarColor: "#1E40AF",
+  },
+  {
+    id: "p23",
+    name: "دکتر یاسر ملکی",
+    email: "y.maleki@ustmb.ac.ir",
+    department: "مدیریت فناوری",
+    letter: "م",
+    avatarBg: "#FEF9C3",
+    avatarColor: "#A16207",
+  },
+  {
+    id: "p24",
+    name: "رؤیا حیدری",
+    email: "r.heydari@ustmb.ac.ir",
+    department: "ندای اتفاقیات",
+    letter: "ح",
+    avatarBg: "#FCE7F3",
+    avatarColor: "#BE185D",
+  },
 ];
+
+const DEFAULT_VISIBLE_CANDIDATES = 10;
 
 const DEPARTMENT_PILLS = [
   { id: "admin", label: "اداری", bg: "#FEE2E2", color: "#B91C1C" },
@@ -94,14 +276,17 @@ export const AddFavoriteContactModal: React.FC<AddFavoriteContactModalProps> = (
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return CONTACT_CANDIDATES;
-    return CONTACT_CANDIDATES.filter(
+    const pool = showAllRegistered
+      ? CONTACT_CANDIDATES
+      : CONTACT_CANDIDATES.slice(0, DEFAULT_VISIBLE_CANDIDATES);
+    if (!query) return pool;
+    return pool.filter(
       (candidate) =>
         candidate.name.toLowerCase().includes(query) ||
         candidate.email.toLowerCase().includes(query) ||
         candidate.department.toLowerCase().includes(query),
     );
-  }, [search]);
+  }, [search, showAllRegistered]);
 
   const toggleSelected = (id: string) => {
     playUiButtonClick("default");
