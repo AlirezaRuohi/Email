@@ -22,6 +22,7 @@ const ALLOWED_SELECTORS = [
   ".m01-attachments-list--scrollable",
   ".m01-notif-list",
   ".m01-gsearch-results",
+  ".m01-contacts-row",
 ].join(", ");
 
 const isAllowedHost = (el: HTMLElement) => el.matches(ALLOWED_SELECTORS);
@@ -203,7 +204,7 @@ const positionThumbs = (el: HTMLElement) => {
     let progress = 0;
     if (maxScroll > 0) {
       progress = rtl
-        ? (maxScroll + el.scrollLeft) / maxScroll
+        ? -el.scrollLeft / maxScroll
         : el.scrollLeft / maxScroll;
       progress = Math.min(1, Math.max(0, progress));
     }

@@ -12,8 +12,8 @@ interface FavoriteContactsProps {
 }
 
 const MORPH_PATHS = {
-  previous: { chevron: "M14 7L9 12L14 17", stem: "M16 12H8" },
-  next: { chevron: "M10 7L15 12L10 17", stem: "M8 12H16" },
+  previous: { chevron: "M10 7L15 12L10 17", stem: "M8 12H16" },
+  next: { chevron: "M14 7L9 12L14 17", stem: "M16 12H8" },
 } as const;
 
 const RING_VIEWBOX = 56;
