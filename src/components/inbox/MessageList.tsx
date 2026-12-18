@@ -560,6 +560,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
   const [sortMode, setSortMode] = useState<string>("newest");
+  const [sortReversed, setSortReversed] = useState<boolean>(false);
   const [filterMode, setFilterMode] = useState<string>("all");
   const [excludedSelectedId, setExcludedSelectedId] = useState<string | null>(null);
   const [unselectingId, setUnselectingId] = useState<string | null>(null);
@@ -603,8 +604,23 @@ export const MessageList: React.FC<MessageListProps> = ({
     } else if (sortMode === "subject") {
       list.sort((a, b) => a.subject.localeCompare(b.subject, "fa"));
     }
+    if (sortReversed && sortMode !== "newest" && sortMode !== "oldest") {
+      list.reverse();
+    }
     return list;
-  }, [messages, sortMode, filterMode]);
+  }, [messages, sortMode, sortReversed, filterMode]);
+
+  const REVERSIBLE_SORT_IDS = new Set(["unread", "sender", "subject"]);
+
+  const handleSortSelect = (id: string) => {
+    setSortMode(id);
+    setSortReversed(false);
+  };
+
+  const handleSortReverseSelect = (id: string) => {
+    setSortMode(id);
+    setSortReversed(REVERSIBLE_SORT_IDS.has(id));
+  };
 
   const effectiveCheckedIds = React.useMemo(() => {
     const set = new Set(checkedIds);
@@ -838,7 +854,8 @@ export const MessageList: React.FC<MessageListProps> = ({
             value={sortMode}
             isMuted={isMuted}
             icon={<ArrowUpDown size={13} strokeWidth={2.6} />}
-            onSelect={setSortMode}
+            onSelect={handleSortSelect}
+            onReverseSelect={handleSortReverseSelect}
           />
           <CategoryGlassSelect
             options={filterOptions}

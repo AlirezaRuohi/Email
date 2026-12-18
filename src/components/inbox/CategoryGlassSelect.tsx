@@ -13,6 +13,7 @@ interface CategoryGlassSelectProps {
   options: GlassCategoryOption[];
   value: string;
   onSelect: (id: string) => void;
+  onReverseSelect?: (id: string) => void;
   isMuted: boolean;
   icon?: React.ReactNode;
 }
@@ -31,6 +32,7 @@ export const CategoryGlassSelect: React.FC<CategoryGlassSelectProps> = ({
   options,
   value,
   onSelect,
+  onReverseSelect,
   isMuted,
   icon,
 }) => {
@@ -174,6 +176,12 @@ export const CategoryGlassSelect: React.FC<CategoryGlassSelectProps> = ({
                         playActivitySound("tab-switch", isMuted);
                         onSelect(option.id);
                       }
+                      closePanel();
+                    }}
+                    onDoubleClick={() => {
+                      if (!onReverseSelect) return;
+                      playActivitySound("tab-switch", isMuted);
+                      onReverseSelect(option.id);
                       closePanel();
                     }}
                   >
