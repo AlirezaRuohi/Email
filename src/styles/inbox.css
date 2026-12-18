@@ -6152,6 +6152,7 @@ html.m01-overlay-scroll *::-webkit-scrollbar {
 .m01-osb-thumb.is-covered {
   opacity: 0 !important;
   pointer-events: none !important;
+  transition: none;
 }
 
 .m01-osb-thumb.is-active,
