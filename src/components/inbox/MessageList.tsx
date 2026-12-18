@@ -10,7 +10,7 @@ import type {
   MailCategory,
   MailMessage,
 } from "../../types/mail";
-import { FavoriteContacts } from "./FavoriteContacts";
+import { FavoriteContacts, StoryRing } from "./FavoriteContacts";
 import { PluckedTab } from "./PluckedTab";
 import { CategoryGlassSelect } from "./CategoryGlassSelect";
 import { playActivitySound } from "../../utils/soundEffects";
@@ -139,6 +139,9 @@ interface MessageCardItemProps {
   isUnselecting: boolean;
   isKeptDeselected: boolean;
   mainTickIncluded: boolean;
+  senderUnreadCount: number;
+  senderOnline?: boolean;
+  senderRingColor: string;
   onToggleMainTick: () => void;
   onRightClickDeselect: (id: string) => void;
   isDragging: boolean;
@@ -168,6 +171,9 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   isUnselecting,
   isKeptDeselected,
   mainTickIncluded,
+  senderUnreadCount,
+  senderOnline,
+  senderRingColor,
   onToggleMainTick,
   onRightClickDeselect,
   isDragging,
@@ -216,6 +222,9 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   }, [isSelected]);
 
   const cardSelected = isSelected && mainTickIncluded;
+  const receivedFolders = ["inbox", "starred", "faculty", "archive", "junk", "trash"];
+  const showReadStyle = !msg.isUnread && receivedFolders.includes(folder);
+  const showStoryRing = msg.isUnread && senderUnreadCount > 0;
   const shapeReady = cardSize.w > 0 && cardSize.h > 0;
   const shaped = (cardSelected || isUnselecting || isKeptDeselected) && shapeReady;
   const [hasRevealed, setHasRevealed] = useState(false);
@@ -266,7 +275,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
       }}
       className={`m01-msg-card ${
         cardSelected ? "m01-msg-card--selected" : ""
-      } ${isChecked && !cardSelected ? "m01-msg-card--ticked" : ""} ${shaped ? "m01-msg-card--shaped" : ""} ${
+      } ${isChecked && !cardSelected ? "m01-msg-card--ticked" : ""} ${shaped ? "m01-msg-card--shaped" : ""} ${showReadStyle ? "m01-msg-card--read" : ""} ${
         isKeptDeselected ? "m01-msg-card--kept-deselected" : ""
       } ${
         isDragging ? "m01-msg-card--dragging" : ""
@@ -337,7 +346,26 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
             {isChecked && <Check size={12} strokeWidth={4.5} color="#111111" />}
           </button>
         )}
-        <div className="m01-msg-avatar">{msg.senderInitials}</div>
+        <div className="m01-msg-avatar-wrap">
+          {showStoryRing && (
+            <StoryRing segments={senderUnreadCount} color={senderRingColor} />
+          )}
+          <div className="m01-msg-avatar">{msg.senderInitials}</div>
+          {showStoryRing && (
+            <span
+              className="m01-msg-avatar-unread"
+              style={{ backgroundColor: senderRingColor }}
+            >
+              {senderUnreadCount.toLocaleString("fa-IR")}
+            </span>
+          )}
+          {senderOnline && (
+            <span
+              className="m01-msg-avatar-presence m01-msg-avatar-presence--online"
+              title="آنلاین"
+            />
+          )}
+        </div>
         <div className="m01-msg-texts">
           <div className="m01-msg-sender">
             {(msg.folder === "sent" || msg.folder === "outbox" || msg.folder === "drafts") &&
@@ -345,7 +373,10 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
               ? `به: ${msg.toRecipients?.join("، ")}`
               : msg.senderName}
           </div>
-          <div className="m01-msg-subject">{msg.subject}</div>
+          <div className="m01-msg-subject">
+            {msg.isUnread && <span className="m01-msg-unread-dot" aria-hidden="true" />}
+            {msg.subject}
+          </div>
           <div className="m01-msg-preview">{msg.preview}</div>
         </div>
       </div>
@@ -384,7 +415,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
             <Star
               size={16}
               fill={msg.isStarred ? "#FFD400" : "none"}
-              color={msg.isStarred ? "#111111" : "#6B7280"}
+              color={msg.isStarred ? "#111111" : showReadStyle ? "#C4C9D4" : "#6B7280"}
             />
           </motion.button>
         </div>
@@ -576,6 +607,21 @@ export const MessageList: React.FC<MessageListProps> = ({
     keptSelectedId !== null &&
     messages.some((message) => message.id === keptSelectedId);
   const isKeptDeselected = Boolean(selectedMessageId) && keptSelectedVisible;
+
+  const senderUnreadByEmail = React.useMemo(() => {
+    const counts: Record<string, number> = {};
+    messages.forEach((message) => {
+      if (message.isUnread && message.senderEmail) {
+        counts[message.senderEmail] = (counts[message.senderEmail] ?? 0) + 1;
+      }
+    });
+    return counts;
+  }, [messages]);
+
+  const contactsByEmail = React.useMemo(
+    () => new Map(contacts.map((contact) => [contact.email, contact])),
+    [contacts],
+  );
 
   const prevSelectedRef = useRef(selectedMessageId);
   useLayoutEffect(() => {
@@ -856,6 +902,9 @@ export const MessageList: React.FC<MessageListProps> = ({
             isUnselecting={unselectingId === msg.id}
             isKeptDeselected={isKeptDeselected && keptSelectedId === msg.id}
             mainTickIncluded={effectiveCheckedIds.has(msg.id)}
+            senderUnreadCount={senderUnreadByEmail[msg.senderEmail] ?? 0}
+            senderOnline={contactsByEmail.get(msg.senderEmail)?.isOnline}
+            senderRingColor={contactsByEmail.get(msg.senderEmail)?.ringColor ?? "#3B6EF6"}
             onToggleMainTick={handleToggleMainTick}
             onRightClickDeselect={handleRightClickDeselect}
             isDragging={draggingId === msg.id}
