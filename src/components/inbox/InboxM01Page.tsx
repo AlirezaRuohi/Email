@@ -6,6 +6,7 @@ import type { GlassSearchItem, GlassSearchLayer } from "../shared/GlassSearch";
 import type { AppNotification } from "../shared/NotificationBell";
 import { MessageList } from "./MessageList";
 import { ContactStoryViewer } from "./ContactStoryViewer";
+import { AddFavoriteContactModal } from "./AddFavoriteContactModal";
 import { MessageReader } from "./MessageReader";
 import { TemplateGallery } from "./TemplateGallery";
 import { ComposeWindow } from "./ComposeWindow";
@@ -114,6 +115,9 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     null,
   );
   const [readerSuspended, setReaderSuspended] = useState(false);
+  const [favoriteContacts, setFavoriteContacts] =
+    useState<FavoriteContact[]>(FAVORITE_CONTACTS);
+  const [isAddContactOpen, setIsAddContactOpen] = useState(false);
   const [activeFolder, setActiveFolder] = useState<
     MailFolder | SidebarSectionId
   >("inbox");
@@ -239,12 +243,12 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (composeRequest || storyContactEmail) return;
+      if (composeRequest || storyContactEmail || isAddContactOpen) return;
       setSelectedMessageId(null);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [composeRequest, storyContactEmail]);
+  }, [composeRequest, storyContactEmail, isAddContactOpen]);
 
   const handleToggleStar = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -589,7 +593,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       label: "مخاطبان",
       icon: <Users size={13} />,
       emptyLabel: "مخاطبی با این نام",
-      items: FAVORITE_CONTACTS.map((contact) => ({
+      items: favoriteContacts.map((contact) => ({
         value: contact.email,
         label: contact.name,
         description: contact.role,
@@ -614,7 +618,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
         { value: "reminders", label: "یادآورها" },
       ],
     },
-  ], [messages]);
+  ], [messages, favoriteContacts]);
 
   const handleSearchAction = (item: GlassSearchItem, layer: GlassSearchLayer) => {
     playUiButtonClick("default");
@@ -825,7 +829,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           <>
             <MessageList
               onReorderMessages={handleReorderMessages}
-              contacts={FAVORITE_CONTACTS}
+              contacts={favoriteContacts}
               selectedContactEmail={selectedContactEmail}
               onSelectContact={(mail) => {
                 playUiButtonClick("default");
@@ -835,7 +839,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
               unreadByEmail={contactUnreadByEmail}
               onAddContact={() => {
                 playUiButtonClick("default");
-                triggerToast("افزودن مخاطب جدید به‌زودی فعال می‌شود");
+                setIsAddContactOpen(true);
               }}
               onOpenStories={handleOpenStories}
               onQuickCompose={handleQuickComposeToContact}
@@ -920,6 +924,19 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
         )}
       </main>
 
+      {isAddContactOpen && (
+        <AddFavoriteContactModal
+          existingEmails={favoriteContacts.map((contact) => contact.email)}
+          isMuted={isMuted}
+          onClose={() => setIsAddContactOpen(false)}
+          onAdd={(picked) => {
+            setFavoriteContacts((prev) => [...prev, ...picked]);
+            setIsAddContactOpen(false);
+            triggerToast("مخاطب به برگزیده‌ها اضافه شد");
+          }}
+        />
+      )}
+
       <AnimatePresence>
         {toastText && (
           <motion.div
@@ -958,7 +975,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           <ContactStoryViewer
             key="contact-story-viewer"
             contact={
-              FAVORITE_CONTACTS.find(
+              favoriteContacts.find(
                 (contact) => contact.email === storyContactEmail,
               ) as FavoriteContact
             }

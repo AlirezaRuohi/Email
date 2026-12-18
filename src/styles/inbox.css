@@ -1029,6 +1029,7 @@
 }
 
 .m01-contact-item {
+  position: relative;
   flex-shrink: 0;
   width: 96px;
   padding: 11px 6px 9px;
@@ -1091,13 +1092,14 @@
 
 .m01-contact-presence {
   position: absolute;
-  top: -2px;
-  right: -2px;
+  top: 7px;
+  right: 7px;
   width: 12px;
   height: 12px;
   border-radius: 50%;
   background: #9CA3AF;
   border: 2px solid rgba(255, 255, 255, 0.92);
+  z-index: 1;
 }
 
 .m01-contact-presence--online {
@@ -6172,6 +6174,367 @@ body:has(.utl-night) .m01-osb-thumb,
   background: #FFD629;
   border-color: #07080B;
   box-shadow: 0 0 0 2px rgba(10, 12, 18, 0.75);
+}
+
+/* ================= پاپ‌آپ افزودن مخاطب برگزیده ================= */
+.m01-addcontact-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(12, 18, 32, 0.58);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.m01-addcontact-panel {
+  width: min(520px, 100%);
+  max-height: min(640px, 92vh);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 20px;
+  box-shadow: 8px 8px 0 rgba(17, 17, 17, 0.9);
+  padding: 16px 18px;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.m01-addcontact-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.m01-addcontact-titles {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.m01-addcontact-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.m01-addcontact-star {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #FFD400;
+  border: 2px solid #111111;
+  border-radius: 8px;
+  box-shadow: 2px 2px 0 #111111;
+  color: #111111;
+}
+
+.m01-addcontact-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.m01-addcontact-desc {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.m01-addcontact-close {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-surface);
+  border: 2px solid var(--border-card);
+  border-radius: 9px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color 0.14s ease, transform 0.14s ease;
+}
+
+.m01-addcontact-close:hover {
+  background: #FEE2E2;
+  border-color: #B91C1C;
+  color: #B91C1C;
+}
+
+.m01-addcontact-close:active {
+  transform: translate(1px, 1px);
+}
+
+.m01-addcontact-searches {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.m01-addcontact-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 36px;
+  background: var(--bg-subtle);
+  border: 2px solid var(--border-card);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  cursor: text;
+}
+
+.m01-addcontact-search:focus-within {
+  border-color: #3B6EF6;
+}
+
+.m01-addcontact-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.m01-addcontact-search input::placeholder {
+  color: var(--text-secondary);
+}
+
+.m01-addcontact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px;
+  min-height: 150px;
+  overflow-y: auto;
+}
+
+.m01-addcontact-empty {
+  margin: auto 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.m01-addcontact-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  background: var(--bg-surface);
+  border: 2px solid var(--border-card);
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: right;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.m01-addcontact-person:hover {
+  border-color: #5B76E8;
+}
+
+.m01-addcontact-person.is-selected {
+  border-color: #16A34A;
+  background: #F0FDF4;
+}
+
+.m01-addcontact-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.m01-addcontact-avatar {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 2px solid var(--border-card);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.m01-addcontact-texts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.m01-addcontact-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.m01-addcontact-name em {
+  font-style: normal;
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-right: 4px;
+}
+
+.m01-addcontact-email {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  direction: ltr;
+}
+
+.m01-addcontact-dept {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-card);
+  background: var(--bg-subtle);
+  font-size: 0.66rem;
+  color: var(--text-secondary);
+}
+
+.m01-addcontact-check {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--border-card);
+  border-radius: 6px;
+  background: var(--bg-surface);
+}
+
+.m01-addcontact-check.is-checked {
+  background: #16A34A;
+  border-color: #166534;
+}
+
+.m01-addcontact-pills {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.m01-addcontact-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border: 2px solid var(--border-card);
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.m01-addcontact-pill:active {
+  transform: translate(1px, 1px);
+}
+
+.m01-addcontact-exception {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.m01-addcontact-exception input {
+  width: 15px;
+  height: 15px;
+  accent-color: #16A34A;
+  cursor: pointer;
+}
+
+.m01-addcontact-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.m01-addcontact-cancel {
+  flex: 1;
+  order: 1;
+  height: 38px;
+  border: 2px solid var(--border-card);
+  border-radius: 11px;
+  background: var(--bg-surface);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.m01-addcontact-cancel:hover {
+  background: var(--bg-subtle);
+}
+
+.m01-addcontact-confirm {
+  flex: 1.4;
+  order: 2;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid var(--border-ink);
+  border-radius: 11px;
+  background: #FFD400;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #111111;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--border-ink);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.m01-addcontact-confirm:hover {
+  background: #FFE033;
+}
+
+.m01-addcontact-confirm:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--border-ink);
+}
+
+.m01-addcontact-confirm-plus {
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.utl-night .m01-addcontact-panel {
+  background: #19243B;
 }
 
 /* ================= پاپ‌آپ استوری مخاطبان ================= */

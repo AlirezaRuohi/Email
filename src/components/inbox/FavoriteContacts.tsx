@@ -12,8 +12,8 @@ interface FavoriteContactsProps {
 }
 
 const MORPH_PATHS = {
-  previous: { chevron: "M10 7L15 12L10 17", stem: "M8 12H16" },
-  next: { chevron: "M14 7L9 12L14 17", stem: "M16 12H8" },
+  previous: { chevron: "M14 7L9 12L14 17", stem: "M16 12H8" },
+  next: { chevron: "M10 7L15 12L10 17", stem: "M8 12H16" },
 } as const;
 
 const RING_VIEWBOX = 56;
@@ -149,19 +149,6 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
       </div>
 
       <div className="m01-contacts-row" ref={rowRef}>
-        <button
-          type="button"
-          className="m01-contact-add"
-          onClick={onAddContact}
-          aria-label="افزودن مخاطب"
-          title="افزودن مخاطب"
-        >
-          <span className="m01-contact-add-icon">
-            <Plus size={20} strokeWidth={2.6} />
-          </span>
-          <span className="m01-contact-add-label">افزودن مخاطب</span>
-        </button>
-
         {contacts.map((contact) => {
           const isSelected = selectedContactEmail === contact.email;
           const cardBg = contact.badgeBg ?? contact.badgeColor ?? "#E8E6F8";
@@ -179,6 +166,12 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
               }`}
               style={{ backgroundColor: cardBg }}
             >
+              <span
+                className={`m01-contact-presence ${
+                  isOnline ? "m01-contact-presence--online" : ""
+                }`}
+                title={isOnline ? "آنلاین" : "آفلاین"}
+              />
               <button
                 type="button"
                 className="m01-contact-avatar-btn"
@@ -197,12 +190,6 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
                 <div className="m01-contact-avatar">
                   <StoryRing segments={unreadCount} color={ringColor} />
                   <span className="m01-contact-letter">{contact.initials}</span>
-                  <span
-                    className={`m01-contact-presence ${
-                      isOnline ? "m01-contact-presence--online" : ""
-                    }`}
-                    title={isOnline ? "آنلاین" : "آفلاین"}
-                  />
                   {hasStories && (
                     <span
                       className="m01-contact-unread"
@@ -227,6 +214,19 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
             </div>
           );
         })}
+
+        <button
+          type="button"
+          className="m01-contact-add"
+          onClick={onAddContact}
+          aria-label="افزودن مخاطب"
+          title="افزودن مخاطب"
+        >
+          <span className="m01-contact-add-icon">
+            <Plus size={20} strokeWidth={2.6} />
+          </span>
+          <span className="m01-contact-add-label">افزودن مخاطب</span>
+        </button>
       </div>
     </div>
   );
