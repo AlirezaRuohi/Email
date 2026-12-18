@@ -1685,25 +1685,6 @@
   overflow: visible;
 }
 
-.m01-msg-avatar-unread {
-  position: absolute;
-  bottom: -4px;
-  right: -6px;
-  min-width: 19px;
-  height: 19px;
-  padding: 0 4px;
-  border-radius: 999px;
-  border: 2px solid rgba(255, 255, 255, 0.92);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 800;
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-}
-
 .m01-msg-avatar-presence {
   position: absolute;
   bottom: -1px;
@@ -1726,8 +1707,15 @@
   height: 9px;
   border-radius: 50%;
   background: #3b6ef6;
-  margin-inline-end: 7px;
+  margin-inline-end: 6px;
   vertical-align: 1px;
+}
+
+.m01-msg-unread-count {
+  color: #3b6ef6;
+  font-size: 0.72rem;
+  font-weight: 900;
+  margin-inline-end: 6px;
 }
 
 .m01-msg-card--read {
