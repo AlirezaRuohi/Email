@@ -5,46 +5,66 @@
  * app-wide custom cursor. When a fine pointer is available we hide the native
  * scrollbars and paint our own overlay thumbs (same yellow/ink design) that
  * obey the custom cursor, support dragging and respect RTL.
+ *
+ * Every allowed scroll container owns an independent scrollbar skin
+ * (`OSB_SKINS`), so tweaking the spacing of one pane never moves another
+ * pane's thumb.
  */
 
 const THUMB_MIN = 26;
 const IDLE_HIDE_DELAY = 900;
 
 /**
- * Only the app's primary scroll containers get overlay thumbs. Popup and
- * modal surfaces (glass selects, compose window, story viewer, templates,
- * dialogs) are deliberately excluded so thumbs never float above them.
+ * Per-container scrollbar skins. Each pane defines its own thumb thickness
+ * and its own inset (distance to the container's border / content), fully
+ * independent from the other panes.
+ *
+ * - `inset`: gap between the thumb and the container's inner edge.
+ * - `hInside`: when true the horizontal thumb is painted inside the
+ *   container's bottom padding, `hGap` px below the content, instead of
+ *   hanging below the container's border.
  */
-const ALLOWED_SELECTORS = [
-  ".m01-nav-list",
-  ".m01-cards-stack",
-  ".m01-letter-grid-box",
-  ".m01-attachments-list--scrollable",
-  ".m01-notif-list",
-  ".m01-gsearch-results",
-  ".m01-contacts-row",
-].join(", ");
-
-const isAllowedHost = (el: HTMLElement) => el.matches(ALLOWED_SELECTORS);
-
-interface TrackedEntry {
-  vThumb: HTMLDivElement | null;
-  hThumb: HTMLDivElement | null;
-  idleTimer: number | null;
+interface OsbSkin {
+  thickness: number;
+  inset: number;
+  hInside: boolean;
+  hGap: number;
 }
 
-const tracked = new Map<HTMLElement, TrackedEntry>();
-let rafHandle: number | null = null;
-let scanTimer: number | null = null;
-let mutationObserver: MutationObserver | null = null;
-let resizeObserver: ResizeObserver | null = null;
-let windowScrollHandler: (() => void) | null = null;
-let active = false;
+const OSB_SKINS: Record<string, OsbSkin> = {
+  ".m01-nav-list": { thickness: 7, inset: 2, hInside: false, hGap: 4 },
+  ".m01-cards-stack": { thickness: 8, inset: 3, hInside: false, hGap: 4 },
+  ".m01-contacts-row": { thickness: 8, inset: 4, hInside: true, hGap: 3 },
+  ".m01-letter-grid-box": { thickness: 8, inset: 3, hInside: false, hGap: 4 },
+  ".m01-attachments-list--scrollable": {
+    thickness: 7,
+    inset: 3,
+    hInside: false,
+    hGap: 4,
+  },
+  ".m01-notif-list": { thickness: 7, inset: 3, hInside: false, hGap: 4 },
+  ".m01-gsearch-results": { thickness: 7, inset: 3, hInside: false, hGap: 4 },
+  ".m01-addcontact-list": { thickness: 8, inset: 3, hInside: false, hGap: 4 },
+};
 
-const isFinePointer = () =>
-  typeof window !== "undefined" &&
-  typeof window.matchMedia === "function" &&
-  window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+const DEFAULT_SKIN: OsbSkin = { thickness: 8, inset: 3, hInside: false, hGap: 4 };
+
+const skinFor = (el: HTMLElement): OsbSkin => {
+  for (const selector of Object.keys(OSB_SKINS)) {
+    if (el.matches(selector)) return OSB_SKINS[selector];
+  }
+  return DEFAULT_SKIN;
+};
+
+/**
+ * Only the app's primary scroll containers get overlay thumbs. Popup
+ * surfaces (glass selects, compose window, story viewer, templates,
+ * dialogs) are deliberately excluded so thumbs never float above them.
+ */
+const ALLOWED_SELECTORS = Object.keys(OSB_SKINS).join(", ");
+
+const PAGE_THUMB_Z = "85";
+const MODAL_THUMB_Z = "1500";
 
 const isScrollable = (el: HTMLElement) => {
   if (el === document.documentElement || el === document.body) {
@@ -101,15 +121,34 @@ const markActivity = (el: HTMLElement) => {
   }, IDLE_HIDE_DELAY);
 };
 
-const isCoveringOverlay = (probe: Element) => {
+/**
+ * True when the element lives inside a fixed popup layer (modal, popover,
+ * dialog). Thumbs of such hosts must paint above that layer's backdrop,
+ * while page-level thumbs stay underneath it.
+ */
+const insideFixedLayer = (el: HTMLElement) => {
+  let node: Element | null = el.parentElement;
+  while (node && node !== document.body) {
+    if (node instanceof HTMLElement && window.getComputedStyle(node).position === "fixed") {
+      return true;
+    }
+    node = node.parentElement;
+  }
+  return false;
+};
+
+const isCoveringOverlay = (probe: Element, host: HTMLElement) => {
   let node: Element | null = probe;
   while (node && node !== document.body) {
     if (node instanceof HTMLElement) {
+      // A fixed layer that contains the host is the host's own popup
+      // (e.g. a modal around its scroll list), never a cover.
+      if (node.contains(host) && node !== host) return false;
       const cls = typeof node.className === "string" ? node.className : "";
       if (cls.includes("backdrop")) return true;
-      // Any fixed popup surface (glass select panel, notif popover, toast,
-      // compose/logout/story backdrops) floats above scroll containers, so a
-      // thumb positioned beneath it must be hidden.
+      // Any other fixed popup surface (glass select panel, notif popover,
+      // toast, compose/logout/story backdrops) floats above scroll
+      // containers, so a thumb positioned beneath it must be hidden.
       if (window.getComputedStyle(node).position === "fixed") return true;
     }
     node = node.parentElement;
@@ -132,7 +171,7 @@ const isThumbCovered = (el: HTMLElement, thumb: HTMLDivElement) => {
     return false;
   }
   if (el.contains(probe)) return false;
-  return isCoveringOverlay(probe);
+  return isCoveringOverlay(probe, el);
 };
 
 const positionThumbs = (el: HTMLElement) => {
@@ -160,28 +199,33 @@ const positionThumbs = (el: HTMLElement) => {
   }
 
   const rect = el.getBoundingClientRect();
+  const style = window.getComputedStyle(el);
+  const skin = skinFor(el);
   const appRtl = window.getComputedStyle(document.documentElement).direction === "rtl";
-  const rtl = window.getComputedStyle(el).direction === "rtl";
+  const rtl = style.direction === "rtl";
 
   if (canY) {
     if (!entry.vThumb) {
       entry.vThumb = createThumb("v");
       attachThumbDrag(el, entry.vThumb, "v");
     }
-    const trackLength = rect.height - 8;
+    const trackLength = rect.height - skin.inset * 2;
     const thumbLength = Math.max(
       THUMB_MIN,
       Math.min(trackLength, trackLength * (el.clientHeight / el.scrollHeight)),
     );
     const maxScroll = el.scrollHeight - el.clientHeight;
     const progress = maxScroll > 0 ? el.scrollTop / maxScroll : 0;
-    const top = rect.top + 4 + progress * (trackLength - thumbLength);
-    const left = appRtl ? rect.left - 3 : rect.right + 1;
+    const top = rect.top + skin.inset + progress * (trackLength - thumbLength);
+    const left = appRtl
+      ? rect.left + skin.inset
+      : rect.right - skin.inset - skin.thickness;
     const thumb = entry.vThumb;
     thumb.style.top = `${top}px`;
     thumb.style.left = `${left}px`;
     thumb.style.height = `${thumbLength}px`;
-    thumb.style.width = "8px";
+    thumb.style.width = `${skin.thickness}px`;
+    thumb.style.zIndex = insideFixedLayer(el) ? MODAL_THUMB_Z : PAGE_THUMB_Z;
     thumb.classList.toggle("is-covered", isThumbCovered(el, thumb));
   }
 
@@ -190,7 +234,7 @@ const positionThumbs = (el: HTMLElement) => {
       entry.hThumb = createThumb("h");
       attachThumbDrag(el, entry.hThumb, "h");
     }
-    const trackLength = rect.width - 8;
+    const trackLength = rect.width - skin.inset * 2;
     const thumbLength = Math.max(
       THUMB_MIN,
       Math.min(trackLength, trackLength * (el.clientWidth / el.scrollWidth)),
@@ -204,13 +248,20 @@ const positionThumbs = (el: HTMLElement) => {
       progress = Math.min(1, Math.max(0, progress));
     }
     const left = rtl
-      ? rect.right - 4 - thumbLength - progress * (trackLength - thumbLength)
-      : rect.left + 4 + progress * (trackLength - thumbLength);
+      ? rect.right - skin.inset - thumbLength - progress * (trackLength - thumbLength)
+      : rect.left + skin.inset + progress * (trackLength - thumbLength);
+    const contentBottom =
+      rect.bottom -
+      (skin.hInside ? Number.parseFloat(style.paddingBottom) || 0 : 0);
+    const top = skin.hInside
+      ? contentBottom - skin.hGap - skin.thickness
+      : rect.bottom + 1;
     const thumb = entry.hThumb;
     thumb.style.left = `${left}px`;
-    thumb.style.top = `${rect.bottom + 1}px`;
+    thumb.style.top = `${top}px`;
     thumb.style.width = `${thumbLength}px`;
-    thumb.style.height = "8px";
+    thumb.style.height = `${skin.thickness}px`;
+    thumb.style.zIndex = insideFixedLayer(el) ? MODAL_THUMB_Z : PAGE_THUMB_Z;
     thumb.classList.toggle("is-covered", isThumbCovered(el, thumb));
   }
 };
@@ -245,7 +296,11 @@ const attachThumbDrag = (
     if (maxScroll <= 0) return;
     const thumbRect = thumb.getBoundingClientRect();
     const thumbLength = axis === "v" ? thumbRect.height : thumbRect.width;
-    const trackLength = (axis === "v" ? rect.height : rect.width) - 8 - thumbLength;
+    const skin = skinFor(el);
+    const trackLength =
+      (axis === "v" ? rect.height : rect.width) -
+      skin.inset * 2 -
+      thumbLength;
 
     const onMove = (moveEvent: PointerEvent) => {
       const delta =
@@ -255,9 +310,12 @@ const attachThumbDrag = (
       if (axis === "v") {
         el.scrollTop = startScroll + scrollDelta;
       } else {
-        const rtl = window.getComputedStyle(el).direction === "rtl";
-        el.scrollLeft = startScroll + (rtl ? -scrollDelta : scrollDelta);
+        // In RTL the scroll position runs from 0 (right edge) to
+        // -maxScroll (left edge), so the same signed delta applies in
+        // both directions: dragging the thumb left must scroll left.
+        el.scrollLeft = startScroll + scrollDelta;
       }
+      schedulePositionUpdate(el);
     };
     const onUp = () => {
       thumb.classList.remove("is-dragging");
@@ -293,6 +351,27 @@ const scan = () => {
     }
   });
 };
+
+const isAllowedHost = (el: HTMLElement) => el.matches(ALLOWED_SELECTORS);
+
+interface TrackedEntry {
+  vThumb: HTMLDivElement | null;
+  hThumb: HTMLDivElement | null;
+  idleTimer: number | null;
+}
+
+const tracked = new Map<HTMLElement, TrackedEntry>();
+let rafHandle: number | null = null;
+let scanTimer: number | null = null;
+let mutationObserver: MutationObserver | null = null;
+let resizeObserver: ResizeObserver | null = null;
+let windowScrollHandler: (() => void) | null = null;
+let active = false;
+
+const isFinePointer = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 const refreshCoverage = () => {
   if (!active) return;
@@ -342,11 +421,26 @@ export const mountOverlayScrollbars = (): (() => void) => {
   resizeObserver = new ResizeObserver(() => scheduleScan());
   resizeObserver.observe(document.body);
 
-  mutationObserver = new MutationObserver(() => {
+  const isThumbNode = (node: Node) =>
+    node instanceof HTMLElement && !!node.closest(".m01-osb-thumb");
+
+  mutationObserver = new MutationObserver((records) => {
+    if (records.every((record) => isThumbNode(record.target))) return;
     refreshCoverage();
     scheduleScan();
   });
-  mutationObserver.observe(document.body, { childList: true, subtree: true });
+  // Attributes are observed too: open/close animations mutate inline styles
+  // without touching the DOM tree, and hosts only become scrollable (and so
+  // eligible for thumbs) once their surface finishes animating in. Mutations
+  // caused by the thumbs themselves (coverage probing toggles their inline
+  // visibility) are ignored, otherwise they would re-trigger this observer
+  // forever.
+  mutationObserver.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["style", "class"],
+  });
 
   scan();
 
