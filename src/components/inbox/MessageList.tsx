@@ -228,7 +228,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   const showReadStyle = !msg.isUnread && receivedFolders.includes(folder);
   const showStoryRing = msg.isUnread && senderUnreadCount > 0;
   const shapeReady = cardSize.w > 0 && cardSize.h > 0;
-  const shaped = (cardSelected || isUnselecting || isKeptDeselected) && shapeReady;
+  const shaped = (cardSelected || isUnselecting) && shapeReady;
   const [hasRevealed, setHasRevealed] = useState(false);
 
   useEffect(() => {
@@ -284,7 +284,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
       } ${hasRevealed ? "m01-msg-card--revealed" : "m01-msg-card--reveal-pending"} m01-msg-card--from-${revealDirection}` }
     >
       <AnimatePresence initial={false}>
-        {(cardSelected || isKeptDeselected) && shapeReady && (
+        {cardSelected && shapeReady && (
           <motion.div
             key="selected-shape"
             className="m01-selected-shape-wrap"
@@ -645,12 +645,10 @@ export const MessageList: React.FC<MessageListProps> = ({
     (count, message) => count + (effectiveCheckedIds.has(message.id) ? 1 : 0),
     0,
   );
-  const chipCount = Math.max(checkedCount, keptSelectedVisible ? 1 : 0);
-  const showCheckedChip = checkedCount >= 2 || keptSelectedVisible;
+  const showCheckedChip = checkedCount >= 2;
 
   const clearAllChecked = () => {
     setCheckedIds(new Set());
-    setKeptSelectedId(null);
   };
 
   const handleToggleChecked = (id: string) => {
@@ -823,7 +821,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               }}
             >
               <span>
-                {chipCount.toLocaleString("fa-IR")} نامه انتخاب شد
+                {checkedCount.toLocaleString("fa-IR")} نامه انتخاب شد
               </span>
               <button
                 type="button"
