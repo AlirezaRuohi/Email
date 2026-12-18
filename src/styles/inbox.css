@@ -1649,6 +1649,24 @@
   pointer-events: auto;
 }
 
+.m01-corner-check-badge--empty {
+  background-color: #ffffff;
+  border: 2.5px solid #3b6ef6;
+}
+
+.m01-corner-check-badge--empty:hover {
+  background-color: #eef3fe;
+}
+
+.utl-night .m01-corner-check-badge--empty {
+  background-color: #19243b;
+  border-color: #5585f7;
+}
+
+.utl-night .m01-corner-check-badge--empty:hover {
+  background-color: #24334f;
+}
+
 .m01-msg-card-right {
   position: relative;
   z-index: 1;

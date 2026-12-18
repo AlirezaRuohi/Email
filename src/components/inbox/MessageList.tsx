@@ -137,6 +137,7 @@ interface MessageCardItemProps {
   isSelected: boolean;
   isChecked: boolean;
   isUnselecting: boolean;
+  isKeptDeselected: boolean;
   mainTickIncluded: boolean;
   onToggleMainTick: () => void;
   onRightClickDeselect: (id: string) => void;
@@ -165,6 +166,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   isSelected,
   isChecked,
   isUnselecting,
+  isKeptDeselected,
   mainTickIncluded,
   onToggleMainTick,
   onRightClickDeselect,
@@ -215,7 +217,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
 
   const cardSelected = isSelected && mainTickIncluded;
   const shapeReady = cardSize.w > 0 && cardSize.h > 0;
-  const shaped = (cardSelected || isUnselecting) && shapeReady;
+  const shaped = (cardSelected || isUnselecting || isKeptDeselected) && shapeReady;
   const [hasRevealed, setHasRevealed] = useState(false);
 
   useEffect(() => {
@@ -265,11 +267,13 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
       className={`m01-msg-card ${
         cardSelected ? "m01-msg-card--selected" : ""
       } ${isChecked && !cardSelected ? "m01-msg-card--ticked" : ""} ${shaped ? "m01-msg-card--shaped" : ""} ${
+        isKeptDeselected ? "m01-msg-card--kept-deselected" : ""
+      } ${
         isDragging ? "m01-msg-card--dragging" : ""
       } ${hasRevealed ? "m01-msg-card--revealed" : "m01-msg-card--reveal-pending"} m01-msg-card--from-${revealDirection}` }
     >
       <AnimatePresence initial={false}>
-        {cardSelected && shapeReady && (
+        {(cardSelected || isKeptDeselected) && shapeReady && (
           <motion.div
             key="selected-shape"
             className="m01-selected-shape-wrap"
@@ -282,16 +286,22 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
         )}
       </AnimatePresence>
 
-      {cardSelected && (
+      {(cardSelected || isKeptDeselected) && (
         <button
           type="button"
-          className="m01-corner-check-badge"
-          aria-label="حذف این نامه از انتخاب‌ها"
-          title="حذف این نامه از انتخاب‌ها"
+          className={`m01-corner-check-badge ${
+            isKeptDeselected ? "m01-corner-check-badge--empty" : ""
+          }`}
+          aria-label={isKeptDeselected ? "انتخاب این نامه" : "حذف این نامه از انتخاب‌ها"}
+          title={isKeptDeselected ? "انتخاب این نامه" : "حذف این نامه از انتخاب‌ها"}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation();
-            onToggleMainTick();
+            if (isKeptDeselected) {
+              onSelectMessage(msg.id);
+            } else {
+              onToggleMainTick();
+            }
           }}
           onContextMenu={(event) => {
             event.preventDefault();
@@ -299,12 +309,14 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
             onRightClickDeselect(msg.id);
           }}
         >
-          <Check size={15} strokeWidth={3.2} color="#FFFFFF" />
+          {!isKeptDeselected && (
+            <Check size={15} strokeWidth={3.2} color="#FFFFFF" />
+          )}
         </button>
       )}
 
       <div className="m01-msg-card-right">
-        {!cardSelected && (
+        {!cardSelected && !isKeptDeselected && (
           <button
             type="button"
             className={`m01-msg-check ${isChecked ? "is-checked" : ""}`}
@@ -563,6 +575,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   const keptSelectedVisible =
     keptSelectedId !== null &&
     messages.some((message) => message.id === keptSelectedId);
+  const isKeptDeselected = Boolean(selectedMessageId) && keptSelectedVisible;
 
   const prevSelectedRef = useRef(selectedMessageId);
   useLayoutEffect(() => {
@@ -841,6 +854,7 @@ export const MessageList: React.FC<MessageListProps> = ({
             isSelected={msg.id === selectedMessageId}
             isChecked={effectiveCheckedIds.has(msg.id)}
             isUnselecting={unselectingId === msg.id}
+            isKeptDeselected={isKeptDeselected && keptSelectedId === msg.id}
             mainTickIncluded={effectiveCheckedIds.has(msg.id)}
             onToggleMainTick={handleToggleMainTick}
             onRightClickDeselect={handleRightClickDeselect}
