@@ -1,8 +1,10 @@
 import React, { useRef, useState, useLayoutEffect, useEffect } from "react";
-import { AnimatePresence, motion, Reorder } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { DragDropProvider } from "@dnd-kit/react";
+import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import {
   Search, Star, Check, Pin, Trash2, Pencil, Send, Ban,
-  ArchiveRestore, ShieldCheck, Clock3, Plus, X, ArrowUpDown, Filter,
+  ArchiveRestore, ShieldCheck, Clock3, Plus, X, ArrowUpDown, Filter, GripVertical,
 } from "lucide-react";
 import type { MailFolder } from "../../types/mail";
 import type {
@@ -134,6 +136,7 @@ const SelectedCardShape: React.FC<SelectedCardShapeProps> = ({
 
 interface MessageCardItemProps {
   msg: MailMessage;
+  index: number;
   isSelected: boolean;
   isChecked: boolean;
   isUnselecting: boolean;
@@ -146,8 +149,6 @@ interface MessageCardItemProps {
   onRightClickDeselect: (id: string) => void;
   isDragging: boolean;
   dragDisabled: boolean;
-  onDragStartItem: (id: string) => void;
-  onDragEndItem: () => void;
   onSelectMessage: (id: string) => void;
   onToggleChecked: (id: string) => void;
   onToggleStar: (id: string, e: React.MouseEvent) => void;
@@ -166,6 +167,7 @@ interface MessageCardItemProps {
 
 const MessageCardItem: React.FC<MessageCardItemProps> = ({
   msg,
+  index,
   isSelected,
   isChecked,
   isUnselecting,
@@ -178,8 +180,6 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   onRightClickDeselect,
   isDragging,
   dragDisabled,
-  onDragStartItem,
-  onDragEndItem,
   onSelectMessage,
   onToggleChecked,
   onToggleStar,
@@ -196,6 +196,21 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   onRemoveReminder,
 }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const {
+    ref: setSortableRef,
+    handleRef: setSortableHandleRef,
+  } = useSortable({
+    id: msg.id,
+    index,
+    disabled: dragDisabled,
+  });
+  const setCardRef = React.useCallback(
+    (element: HTMLDivElement | null) => {
+      cardRef.current = element;
+      setSortableRef(element);
+    },
+    [setSortableRef],
+  );
   const [cardSize, setCardSize] = useState<{ w: number; h: number }>({
     w: 0,
     h: 0,
@@ -251,20 +266,9 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   }, []);
 
   return (
-    <Reorder.Item
-      as="div"
-      value={msg}
-      ref={cardRef}
-      layout="position"
-      transition={{
-        layout: { type: "spring", stiffness: 520, damping: 36, mass: 0.7 },
-      }}
-      whileDrag={{
-        scale: 1.015,
-      }}
-      dragListener={!dragDisabled}
-      onDragStart={() => onDragStartItem(msg.id)}
-      onDragEnd={onDragEndItem}
+    <div
+      ref={setCardRef}
+      draggable={false}
       onClick={() => {
         if (isDraggingRef.current) return;
         playActivitySound("select-card", isMuted);
@@ -382,7 +386,19 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
       </div>
 
       <div className="m01-msg-card-left">
-        <span className="m01-msg-time">{msg.timestamp}</span>
+        <div className="m01-msg-time-row">
+          <span className="m01-msg-time">{msg.timestamp}</span>
+          <button
+            ref={setSortableHandleRef}
+            type="button"
+            className="m01-msg-drag-handle"
+            aria-label="جابجایی نامه"
+            title="برای جابه‌جایی بکشید"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <GripVertical size={15} aria-hidden="true" />
+          </button>
+        </div>
         {msg.folder === "outbox" && (
           <span className={`m01-outbox-pill m01-outbox-pill--${msg.outboxState ?? "queued"}`}>
             {msg.outboxState === "failed"
@@ -462,7 +478,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
           )}
         </div>
       </div>
-    </Reorder.Item>
+    </div>
   );
 };
 
@@ -518,7 +534,6 @@ export const MessageList: React.FC<MessageListProps> = ({
   );
 
   const isDraggingRef = useRef(false);
-  const draggingIdRef = useRef<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
   const [sortMode, setSortMode] = useState<string>("newest");
@@ -656,49 +671,6 @@ export const MessageList: React.FC<MessageListProps> = ({
       }
       return next;
     });
-  };
-
-  const handleDragStartItem = (id: string) => {
-    isDraggingRef.current = true;
-    draggingIdRef.current = id;
-    setDraggingId(id);
-    playActivitySound("select-card", isMuted);
-  };
-
-  const handleDragEndItem = () => {
-    draggingIdRef.current = null;
-    setDraggingId(null);
-    setTimeout(() => {
-      isDraggingRef.current = false;
-    }, 50);
-  };
-
-  const handleReorder = (newOrder: MailMessage[]) => {
-    if (newOrder.length !== messages.length) return;
-
-    const activeId = draggingIdRef.current;
-    if (activeId) {
-      const oldIndex = messages.findIndex((m) => m.id === activeId);
-      const newIndex = newOrder.findIndex((m) => m.id === activeId);
-      if (
-        oldIndex !== -1 &&
-        newIndex !== -1 &&
-        oldIndex !== newIndex &&
-        messages[newIndex]
-      ) {
-        playActivitySound("reorder-swap", isMuted);
-        onReorderMessages(activeId, messages[newIndex].id);
-        return;
-      }
-    }
-
-    for (let i = 0; i < newOrder.length; i++) {
-      if (newOrder[i].id !== messages[i].id) {
-        playActivitySound("reorder-swap", isMuted);
-        onReorderMessages(newOrder[i].id, messages[i].id);
-        break;
-      }
-    }
   };
 
   return (
@@ -884,54 +856,78 @@ export const MessageList: React.FC<MessageListProps> = ({
         </div>
       )}
 
-      <Reorder.Group
-        as="div"
-        axis="y"
-        values={visibleMessages}
-        onReorder={handleReorder}
-        className={`m01-cards-stack m01-custom-scroll ${
-          draggingId ? "m01-cards-stack--dragging" : ""
-        }`}
+      <DragDropProvider
+        onDragStart={({ operation }) => {
+          const source = operation.source;
+          if (!isSortable(source)) return;
+
+          const id = String(source.id);
+          isDraggingRef.current = true;
+          setDraggingId(id);
+          playActivitySound("select-card", isMuted);
+        }}
+        onDragEnd={(event) => {
+          const source = event.operation.source;
+          if (!event.canceled && isSortable(source)) {
+            const draggedId = String(source.id);
+            const target = visibleMessages[source.index];
+            if (source.index !== source.initialIndex && target) {
+              playActivitySound("reorder-swap", isMuted);
+              onReorderMessages(draggedId, target.id);
+            }
+          }
+
+          setDraggingId(null);
+          window.setTimeout(() => {
+            isDraggingRef.current = false;
+          }, 50);
+        }}
       >
-        {visibleMessages.map((msg, index) => (
-          <MessageCardItem
-            key={msg.id}
-            msg={msg}
-            isSelected={msg.id === selectedMessageId}
-            isChecked={effectiveCheckedIds.has(msg.id)}
-            isUnselecting={unselectingId === msg.id}
-            isKeptDeselected={isKeptDeselected && keptSelectedId === msg.id}
-            mainTickIncluded={effectiveCheckedIds.has(msg.id)}
-            senderUnreadCount={senderUnreadByEmail[msg.senderEmail] ?? 0}
-            senderOnline={contactsByEmail.get(msg.senderEmail)?.isOnline}
-            senderRingColor={contactsByEmail.get(msg.senderEmail)?.ringColor ?? "#3B6EF6"}
-            onToggleMainTick={handleToggleMainTick}
-            onRightClickDeselect={handleRightClickDeselect}
-            isDragging={draggingId === msg.id}
-            dragDisabled={sortMode !== "newest" || filterMode !== "all"}
-            onDragStartItem={handleDragStartItem}
-            onDragEndItem={handleDragEndItem}
-            onSelectMessage={(id) => {
-              setExcludedSelectedId(null);
-              setKeptSelectedId(null);
-              onSelectMessage(id);
-            }}
-            onToggleChecked={handleToggleChecked}
-            onToggleStar={onToggleStar}
-            isDraggingRef={isDraggingRef}
-            isMuted={isMuted}
-            revealDirection={index % 3 === 0 ? "right" : index % 3 === 1 ? "left" : "center"}
-            folder={activeFolder}
-            onDeleteMessageForever={onDeleteMessageForever}
-            onRestoreMessage={onRestoreMessage}
-            onEditDraft={onEditDraft}
-            onDeleteDraft={onDeleteDraft}
-            onSendNow={onSendNow}
-            onCancelScheduled={onCancelScheduled}
-            onRemoveReminder={onRemoveReminder}
-          />
-        ))}
-      </Reorder.Group>
+        <div
+          className={`m01-cards-stack m01-custom-scroll ${
+            draggingId ? "m01-cards-stack--dragging" : ""
+          }`}
+          style={{ overflowAnchor: "none" }}
+        >
+          {visibleMessages.map((msg, index) => (
+            <MessageCardItem
+              key={msg.id}
+              msg={msg}
+              index={index}
+              isSelected={msg.id === selectedMessageId}
+              isChecked={effectiveCheckedIds.has(msg.id)}
+              isUnselecting={unselectingId === msg.id}
+              isKeptDeselected={isKeptDeselected && keptSelectedId === msg.id}
+              mainTickIncluded={effectiveCheckedIds.has(msg.id)}
+              senderUnreadCount={senderUnreadByEmail[msg.senderEmail] ?? 0}
+              senderOnline={contactsByEmail.get(msg.senderEmail)?.isOnline}
+              senderRingColor={contactsByEmail.get(msg.senderEmail)?.ringColor ?? "#3B6EF6"}
+              onToggleMainTick={handleToggleMainTick}
+              onRightClickDeselect={handleRightClickDeselect}
+              isDragging={draggingId === msg.id}
+              dragDisabled={sortMode !== "newest" || filterMode !== "all"}
+              onSelectMessage={(id) => {
+                setExcludedSelectedId(null);
+                setKeptSelectedId(null);
+                onSelectMessage(id);
+              }}
+              onToggleChecked={handleToggleChecked}
+              onToggleStar={onToggleStar}
+              isDraggingRef={isDraggingRef}
+              isMuted={isMuted}
+              revealDirection={index % 3 === 0 ? "right" : index % 3 === 1 ? "left" : "center"}
+              folder={activeFolder}
+              onDeleteMessageForever={onDeleteMessageForever}
+              onRestoreMessage={onRestoreMessage}
+              onEditDraft={onEditDraft}
+              onDeleteDraft={onDeleteDraft}
+              onSendNow={onSendNow}
+              onCancelScheduled={onCancelScheduled}
+              onRemoveReminder={onRemoveReminder}
+            />
+          ))}
+        </div>
+      </DragDropProvider>
     </section>
   );
 };

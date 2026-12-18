@@ -158,18 +158,30 @@ const isCoveringOverlay = (probe: Element, host: HTMLElement) => {
 const isThumbCovered = (el: HTMLElement, thumb: HTMLDivElement) => {
   const rect = thumb.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return true;
-  const previousVisibility = thumb.style.visibility;
-  thumb.style.visibility = "hidden";
-  const probe = document.elementFromPoint(
-    rect.left + rect.width / 2,
-    rect.top + rect.height / 2,
+  const thumbs = Array.from(
+    document.querySelectorAll<HTMLDivElement>(".m01-osb-thumb"),
   );
-  thumb.style.visibility = previousVisibility;
+  const previousVisibility = thumbs.map((candidate) => candidate.style.visibility);
+  const probe = (() => {
+    try {
+      thumbs.forEach((candidate) => {
+        candidate.style.visibility = "hidden";
+      });
+      return document.elementFromPoint(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+      );
+    } finally {
+      thumbs.forEach((candidate, index) => {
+        candidate.style.visibility = previousVisibility[index];
+      });
+    }
+  })();
+
   if (!probe) return true;
-  if (probe instanceof HTMLElement && probe.classList.contains("m01-osb-thumb")) {
-    return false;
-  }
-  if (el.contains(probe)) return false;
+  const probeHost =
+    probe instanceof HTMLElement ? probe.closest(ALLOWED_SELECTORS) : null;
+  if (probeHost !== el) return true;
   return isCoveringOverlay(probe, el);
 };
 
