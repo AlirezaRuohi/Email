@@ -16,6 +16,7 @@ import { FavoriteContacts, StoryRing } from "./FavoriteContacts";
 import { PluckedTab } from "./PluckedTab";
 import { CategoryGlassSelect } from "./CategoryGlassSelect";
 import { playActivitySound } from "../../utils/soundEffects";
+import { parseMessageTimestamp } from "../../utils/mailSort";
 
 interface MessageListProps {
   contacts: FavoriteContact[];
@@ -71,6 +72,7 @@ const CATEGORY_LABELS: { id: MailCategory; label: string }[] = [
 const SORT_OPTIONS: { id: string; label: string }[] = [
   { id: "newest", label: "جدیدترین" },
   { id: "oldest", label: "قدیمی‌ترین" },
+  { id: "unread", label: "خوانده‌نشده‌ها" },
   { id: "sender", label: "فرستنده (الفبا)" },
   { id: "subject", label: "موضوع (الفبا)" },
 ];
@@ -241,7 +243,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   const showReadStyle = !msg.isUnread && receivedFolders.includes(folder);
   const showStoryRing = msg.isUnread && senderUnreadCount > 0;
   const shapeReady = cardSize.w > 0 && cardSize.h > 0;
-  const shaped = (cardSelected || isUnselecting || isKeptDeselected) && shapeReady;
+  const shaped = (cardSelected || isUnselecting) && shapeReady;
   const [hasRevealed, setHasRevealed] = useState(false);
 
   useEffect(() => {
@@ -286,7 +288,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
       } ${hasRevealed ? "m01-msg-card--revealed" : "m01-msg-card--reveal-pending"} m01-msg-card--from-${revealDirection}` }
     >
       <AnimatePresence initial={false}>
-        {(cardSelected || isKeptDeselected) && shapeReady && (
+        {cardSelected && shapeReady && (
           <motion.div
             key="selected-shape"
             className="m01-selected-shape-wrap"
@@ -355,14 +357,6 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
             <StoryRing segments={senderUnreadCount} color={senderRingColor} />
           )}
           <div className="m01-msg-avatar">{msg.senderInitials}</div>
-          {showStoryRing && (
-            <span
-              className="m01-msg-avatar-unread"
-              style={{ backgroundColor: senderRingColor }}
-            >
-              {senderUnreadCount.toLocaleString("fa-IR")}
-            </span>
-          )}
           {senderOnline && (
             <span
               className="m01-msg-avatar-presence m01-msg-avatar-presence--online"
@@ -379,6 +373,11 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
           </div>
           <div className="m01-msg-subject">
             {msg.isUnread && <span className="m01-msg-unread-dot" aria-hidden="true" />}
+            {msg.isUnread && senderUnreadCount > 1 && (
+              <span className="m01-msg-unread-count">
+                {senderUnreadCount.toLocaleString("fa-IR")}
+              </span>
+            )}
             {msg.subject}
           </div>
           <div className="m01-msg-preview">{msg.preview}</div>
@@ -565,7 +564,16 @@ export const MessageList: React.FC<MessageListProps> = ({
     if (sortMode === "newest") return filtered;
     const list = [...filtered];
     if (sortMode === "oldest") {
-      list.reverse();
+      list.sort(
+        (a, b) =>
+          parseMessageTimestamp(a.timestamp) - parseMessageTimestamp(b.timestamp),
+      );
+    } else if (sortMode === "unread") {
+      list.sort(
+        (a, b) =>
+          Number(b.isUnread) - Number(a.isUnread) ||
+          parseMessageTimestamp(b.timestamp) - parseMessageTimestamp(a.timestamp),
+      );
     } else if (sortMode === "sender") {
       list.sort((a, b) => a.senderName.localeCompare(b.senderName, "fa"));
     } else if (sortMode === "subject") {
@@ -652,12 +660,10 @@ export const MessageList: React.FC<MessageListProps> = ({
     (count, message) => count + (effectiveCheckedIds.has(message.id) ? 1 : 0),
     0,
   );
-  const chipCount = Math.max(checkedCount, keptSelectedVisible ? 1 : 0);
-  const showCheckedChip = checkedCount >= 2 || keptSelectedVisible;
+  const showCheckedChip = checkedCount >= 2;
 
   const clearAllChecked = () => {
     setCheckedIds(new Set());
-    setKeptSelectedId(null);
   };
 
   const handleToggleChecked = (id: string) => {
@@ -787,7 +793,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               }}
             >
               <span>
-                {chipCount.toLocaleString("fa-IR")} نامه انتخاب شد
+                {checkedCount.toLocaleString("fa-IR")} نامه انتخاب شد
               </span>
               <button
                 type="button"

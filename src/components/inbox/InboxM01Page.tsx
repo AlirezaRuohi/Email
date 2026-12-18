@@ -18,6 +18,7 @@ import {
   FOLDER_MESSAGES,
   INITIAL_TEMPLATES,
 } from "../../data/mockMessages";
+import { sortMessagesNewestFirst } from "../../utils/mailSort";
 import type {
   FavoriteContact,
   MailCategory,
@@ -106,10 +107,9 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   onToggleNightShift,
   onLogout,
 }) => {
-  const [messages, setMessages] = useState<MailMessage[]>([
-    ...INITIAL_MESSAGES,
-    ...FOLDER_MESSAGES,
-  ]);
+  const [messages, setMessages] = useState<MailMessage[]>(() =>
+    sortMessagesNewestFirst([...INITIAL_MESSAGES, ...FOLDER_MESSAGES]),
+  );
   const [templates, setTemplates] = useState<MailTemplate[]>(INITIAL_TEMPLATES);
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(
     null,
