@@ -292,6 +292,7 @@
   left: 0;
   max-height: 300px;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 6px;
   border: 2px solid var(--border-input);
   border-radius: 12px;
@@ -1019,8 +1020,9 @@
   flex-direction: row;
   align-items: stretch;
   gap: 10px;
-  padding: 4px 6px 16px;
+  padding: 4px 6px 24px;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
 }
 
@@ -1514,7 +1516,7 @@
   justify-content: flex-start;
   gap: 10px;
   overflow-y: auto;
-  overflow-x: visible;
+  overflow-x: hidden;
   padding: 4px 8px 8px 8px;
   user-select: none;
 }
@@ -2003,6 +2005,7 @@
   height: auto;
   max-height: clamp(145px, 34dvh, 270px);
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 15px 18px;
   border-radius: 12px;
   border: 2px solid var(--border-ink);
@@ -2050,6 +2053,7 @@
 .m01-attachments-list--scrollable {
   max-height: 112px;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .m01-attachment-card {
@@ -6137,6 +6141,26 @@ html.m01-overlay-scroll *::-webkit-scrollbar {
   height: 0 !important;
 }
 
+@media (min-width: 1024px) {
+  html.m01-overlay-scroll .m01-nav-list {
+    padding-left: 14px;
+  }
+}
+
+html.m01-overlay-scroll .m01-cards-stack {
+  padding-left: 16px;
+}
+
+html.m01-overlay-scroll .m01-attachments-list--scrollable,
+html.m01-overlay-scroll .m01-gsearch-results,
+html.m01-overlay-scroll .m01-addcontact-list {
+  padding-left: 14px;
+}
+
+html.m01-overlay-scroll .m01-notif-list {
+  padding: 6px 6px 6px 14px !important;
+}
+
 .m01-osb-thumb {
   position: fixed;
   z-index: 85;
@@ -6318,9 +6342,10 @@ body:has(.utl-night) .m01-osb-thumb,
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 2px;
+  padding: 2px 2px 2px 14px;
   min-height: 150px;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .m01-addcontact-empty {

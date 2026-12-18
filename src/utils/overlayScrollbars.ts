@@ -20,9 +20,8 @@ const IDLE_HIDE_DELAY = 900;
  * independent from the other panes.
  *
  * - `inset`: gap between the thumb and the container's inner edge.
- * - `hInside`: when true the horizontal thumb is painted inside the
- *   container's bottom padding, `hGap` px below the content, instead of
- *   hanging below the container's border.
+ * - `hInside`: when true the horizontal thumb is painted in the
+ *   container's bottom padding, `hGap` px above its lower edge.
  */
 interface OsbSkin {
   thickness: number;
@@ -250,11 +249,8 @@ const positionThumbs = (el: HTMLElement) => {
     const left = rtl
       ? rect.right - skin.inset - thumbLength - progress * (trackLength - thumbLength)
       : rect.left + skin.inset + progress * (trackLength - thumbLength);
-    const contentBottom =
-      rect.bottom -
-      (skin.hInside ? Number.parseFloat(style.paddingBottom) || 0 : 0);
     const top = skin.hInside
-      ? contentBottom - skin.hGap - skin.thickness
+      ? rect.bottom - skin.hGap - skin.thickness
       : rect.bottom + 1;
     const thumb = entry.hThumb;
     thumb.style.left = `${left}px`;
@@ -296,7 +292,9 @@ const attachThumbDrag = (
     if (maxScroll <= 0) return;
     const thumbRect = thumb.getBoundingClientRect();
     const thumbLength = axis === "v" ? thumbRect.height : thumbRect.width;
+    const startThumbPosition = axis === "v" ? thumbRect.top : thumbRect.left;
     const skin = skinFor(el);
+    const isRtl = axis === "h" && window.getComputedStyle(el).direction === "rtl";
     const trackLength =
       (axis === "v" ? rect.height : rect.width) -
       skin.inset * 2 -
@@ -305,15 +303,22 @@ const attachThumbDrag = (
     const onMove = (moveEvent: PointerEvent) => {
       const delta =
         (axis === "v" ? moveEvent.clientY : moveEvent.clientX) - startPointer;
-      const progress = trackLength > 0 ? delta / trackLength : 0;
-      const scrollDelta = progress * maxScroll;
       if (axis === "v") {
-        el.scrollTop = startScroll + scrollDelta;
+        const progress = trackLength > 0 ? delta / trackLength : 0;
+        el.scrollTop = startScroll + progress * maxScroll;
       } else {
-        // In RTL the scroll position runs from 0 (right edge) to
-        // -maxScroll (left edge), so the same signed delta applies in
-        // both directions: dragging the thumb left must scroll left.
-        el.scrollLeft = startScroll + scrollDelta;
+        const trackStart = rect.left + skin.inset;
+        const thumbPosition = Math.min(
+          trackStart + trackLength,
+          Math.max(trackStart, startThumbPosition + delta),
+        );
+        const progress =
+          trackLength > 0
+            ? (isRtl
+                ? trackStart + trackLength - thumbPosition
+                : thumbPosition - trackStart) / trackLength
+            : 0;
+        el.scrollLeft = (isRtl ? -1 : 1) * progress * maxScroll;
       }
       schedulePositionUpdate(el);
     };
