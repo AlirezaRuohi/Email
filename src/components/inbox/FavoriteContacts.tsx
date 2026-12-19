@@ -7,6 +7,7 @@ interface FavoriteContactsProps {
   selectedContactEmail: string | null;
   onSelectContact: (email: string | null) => void;
   unreadByEmail: Record<string, number>;
+  storyCountByEmail: Record<string, number>;
   onAddContact?: () => void;
   onOpenStories: (email: string) => void;
 }
@@ -94,6 +95,7 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
   selectedContactEmail,
   onSelectContact,
   unreadByEmail,
+  storyCountByEmail,
   onAddContact,
   onOpenStories,
 }) => {
@@ -154,9 +156,10 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
           const cardBg = contact.badgeBg ?? contact.badgeColor ?? "#E8E6F8";
           const ringColor = contact.ringColor ?? "#111111";
           const unreadCount = unreadByEmail[contact.email] ?? 0;
+          const storyCount = storyCountByEmail[contact.email] ?? 0;
           const isOnline = contact.isOnline ?? contact.online ?? false;
 
-          const hasStories = unreadCount > 0;
+          const hasStories = storyCount > 0;
 
           return (
             <div
@@ -182,20 +185,20 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
                 }
                 aria-label={
                   hasStories
-                    ? `نمایش استوری‌های ${contact.name}`
+                    ? `نمایش ${storyCount.toLocaleString("fa-IR")} استوری ${contact.name}`
                     : `مشاهده مکاتبات با ${contact.name}`
                 }
                 title={hasStories ? "نمایش استوری‌ها" : "مشاهده مکاتبات"}
               >
                 <div className="m01-contact-avatar">
-                  <StoryRing segments={unreadCount} color={ringColor} />
+                  <StoryRing segments={storyCount} color={ringColor} />
                   <span className="m01-contact-letter">{contact.initials}</span>
-                  {hasStories && (
+                  {unreadCount > 0 && (
                     <span
                       className="m01-contact-unread"
                       style={{ backgroundColor: ringColor }}
                     >
-                      {unreadCount}
+                      {unreadCount.toLocaleString("fa-IR")}
                     </span>
                   )}
                 </div>
@@ -209,7 +212,12 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
                 aria-label={`مشاهده مکاتبات با ${contact.name}`}
               >
                 <span className="m01-contact-name">{contact.name}</span>
-                <span className="m01-contact-role">{contact.role}</span>
+                <span className="m01-contact-role">
+                  {contact.role}
+                  {storyCount > 1
+                    ? ` • ${storyCount.toLocaleString("fa-IR")} پیام`
+                    : ""}
+                </span>
               </button>
             </div>
           );

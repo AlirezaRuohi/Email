@@ -758,6 +758,16 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     return counts;
   }, [messages]);
 
+  const contactStoryCountByEmail = useMemo(() => {
+    const counts: Record<string, number> = {};
+    messages.forEach((message) => {
+      if ((message.folder ?? "inbox") === "inbox" && message.senderEmail) {
+        counts[message.senderEmail] = (counts[message.senderEmail] ?? 0) + 1;
+      }
+    });
+    return counts;
+  }, [messages]);
+
   const markStorySeen = useCallback((messageId: string) => {
     setMessages((prev) =>
       prev.some((message) => message.id === messageId && message.isUnread)
@@ -769,16 +779,13 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   }, []);
 
   const handleOpenStories = (email: string) => {
-    const unreads = messages
-      .filter(
-        (message) =>
-          message.senderEmail === email &&
-          (message.folder ?? "inbox") === "inbox" &&
-          message.isUnread,
-      )
-      .reverse();
-    if (unreads.length === 0) return;
-    setStorySlides(unreads);
+    const stories = messages.filter(
+      (message) =>
+        message.senderEmail === email &&
+        (message.folder ?? "inbox") === "inbox",
+    );
+    if (stories.length === 0) return;
+    setStorySlides(stories);
     setStoryContactEmail(email);
   };
 
@@ -941,6 +948,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
                 if (mail) setActiveFolder("inbox");
               }}
               unreadByEmail={contactUnreadByEmail}
+              storyCountByEmail={contactStoryCountByEmail}
               onAddContact={() => {
                 playUiButtonClick("default");
                 setIsAddContactOpen(true);

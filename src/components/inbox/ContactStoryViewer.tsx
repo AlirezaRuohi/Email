@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -40,10 +39,13 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
   onMarkStorySeen,
   onQuickReply,
 }) => {
-  const [slides] = useState<MailMessage[]>(() => [...stories].reverse());
+  const [slides] = useState<MailMessage[]>(() => [...stories]);
   const [index, setIndex] = useState(0);
+  const [loadedSlideId, setLoadedSlideId] = useState<string | null>(null);
   const [direction, setDirection] = useState<"next" | "prev">("next");
   const current = slides[index];
+  const currentId = current?.id;
+  const isLoaded = currentId !== undefined && loadedSlideId === currentId;
   const remaining = slides.length - index;
 
   useEffect(() => {
@@ -51,20 +53,27 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
   }, [isMuted]);
 
   const goNext = useCallback(() => {
-    const currentSlide = slides[index];
-    if (currentSlide) onMarkStorySeen(currentSlide.id);
     setDirection("next");
     if (index < slides.length - 1) {
       setIndex(index + 1);
     } else {
       onClose();
     }
-  }, [slides, index, onMarkStorySeen, onClose]);
+  }, [slides.length, index, onClose]);
 
   const goPrev = useCallback(() => {
     setDirection("prev");
     setIndex((prev) => Math.max(0, prev - 1));
   }, []);
+
+  useEffect(() => {
+    if (!currentId) return;
+    const timer = window.setTimeout(() => {
+      setLoadedSlideId(currentId);
+      onMarkStorySeen(currentId);
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [currentId, onMarkStorySeen]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -151,7 +160,7 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
                 slideIndex === index ? "is-current" : ""
               } ${slideIndex < index ? "is-done" : ""}`}
             >
-              {slideIndex === index && (
+              {slideIndex === index && isLoaded && (
                 <span
                   key={`fill-${index}`}
                   className="m01-story-progress-fill"
@@ -163,43 +172,49 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
           ))}
         </div>
 
-        <div className="m01-story-count">
+        <div className="m01-story-count" aria-live="polite">
           {faNumber(index + 1)} از {faNumber(slides.length)}
         </div>
 
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={current.id}
-            className="m01-story-slide"
-            initial={{ opacity: 0, x: direction === "next" ? -64 : 64 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: direction === "next" ? 64 : -64 }}
-            transition={{ duration: 0.26, ease: "easeOut" }}
-          >
-            <div className="m01-story-time-row">
-              <Clock size={13} />
-              <span>{current.timestamp}</span>
-            </div>
+        {isLoaded ? (
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={current.id}
+              className="m01-story-slide"
+              initial={{ opacity: 0, x: direction === "next" ? -64 : 64 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: direction === "next" ? 64 : -64 }}
+              transition={{ duration: 0.26, ease: "easeOut" }}
+            >
+              <div className="m01-story-time-row">
+                <Clock size={13} />
+                <span>{current.timestamp}</span>
+              </div>
 
-            <span className="m01-story-chip">
-              {current.categoryLabel}
-              {current.isHighPriority ? " • اولویت بالا" : ""}
-            </span>
-
-            <h3 className="m01-story-subject">{current.subject}</h3>
-
-            <p className="m01-story-body">{bodyText}</p>
-
-            {attachment && (
-              <span className="m01-story-attachment">
-                <Paperclip size={13} />
-                <span>
-                  {attachment.name} ({attachment.size})
-                </span>
+              <span className="m01-story-chip">
+                {current.categoryLabel}
+                {current.isHighPriority ? " • اولویت بالا" : ""}
               </span>
-            )}
-          </motion.div>
-        </AnimatePresence>
+
+              <h3 className="m01-story-subject">{current.subject}</h3>
+
+              <p className="m01-story-body">{bodyText}</p>
+
+              {attachment && (
+                <span className="m01-story-attachment">
+                  <Paperclip size={13} />
+                  <span>
+                    {attachment.name} ({attachment.size})
+                  </span>
+                </span>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        ) : (
+          <div className="m01-story-loading" role="status">
+            در حال لود استوری...
+          </div>
+        )}
 
         <div className="m01-story-footer">
           <button
@@ -216,10 +231,10 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
               type="button"
               className="m01-story-btn"
               onClick={goNext}
-              aria-label="خوانده شد؛ استوری بعدی"
+              aria-label="استوری بعدی"
             >
-              <Check size={14} />
-              <span>خوانده شد</span>
+              <ChevronLeft size={14} />
+              <span>استوری بعدی</span>
             </button>
             <button
               type="button"

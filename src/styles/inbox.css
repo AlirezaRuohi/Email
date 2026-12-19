@@ -1904,13 +1904,6 @@
   vertical-align: 1px;
 }
 
-.m01-msg-unread-count {
-  color: #3b6ef6;
-  font-size: 0.72rem;
-  font-weight: 900;
-  margin-inline-end: 6px;
-}
-
 .m01-msg-card--read {
   border-color: rgba(17, 17, 17, 0.22);
   background-color: #fafaf8;
@@ -2048,9 +2041,32 @@
 }
 
 .m01-msg-sender {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
   font-size: 0.85rem;
   font-weight: 900;
   line-height: 1.3;
+}
+
+.m01-msg-sender-count {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border: 1.5px solid #3B6EF6;
+  border-radius: 999px;
+  background: #EBF1FE;
+  color: #3B6EF6;
+  font-size: 0.64rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.utl-night .m01-msg-sender-count {
+  border-color: #5B76E8;
+  background: #19243B;
+  color: #93B4FF;
 }
 
 .m01-msg-subject {
@@ -7110,6 +7126,16 @@ body:has(.utl-night) .m01-osb-thumb,
   color: var(--text-muted);
   text-align: left;
   margin-bottom: 10px;
+}
+
+.m01-story-loading {
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 
 .m01-story-time-row {

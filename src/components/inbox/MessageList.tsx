@@ -27,6 +27,7 @@ interface MessageListProps {
   selectedContactEmail: string | null;
   onSelectContact: (email: string | null) => void;
   unreadByEmail: Record<string, number>;
+  storyCountByEmail: Record<string, number>;
   onAddContact: () => void;
   onOpenStories: (email: string) => void;
   onQuickCompose: (email: string) => void;
@@ -161,7 +162,7 @@ interface MessageCardItemProps {
   isUnselecting: boolean;
   isKeptDeselected: boolean;
   mainTickIncluded: boolean;
-  senderUnreadCount: number;
+  senderStoryCount: number;
   senderOnline?: boolean;
   senderRingColor: string;
   onOpenStories: (email: string) => void;
@@ -193,7 +194,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   isUnselecting,
   isKeptDeselected,
   mainTickIncluded,
-  senderUnreadCount,
+  senderStoryCount,
   senderOnline,
   senderRingColor,
   onOpenStories,
@@ -261,7 +262,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   const cardSelected = isSelected && mainTickIncluded;
   const receivedFolders = ["inbox", "starred", "faculty", "archive", "junk", "trash"];
   const showReadStyle = !msg.isUnread && receivedFolders.includes(folder);
-  const showStoryRing = msg.isUnread && senderUnreadCount > 0;
+  const showStoryRing = folder === "inbox" && senderStoryCount > 0;
   const shapeReady = cardSize.w > 0 && cardSize.h > 0;
   const shaped = (cardSelected || isUnselecting || isKeptDeselected) && shapeReady;
   const [hasRevealed, setHasRevealed] = useState(false);
@@ -269,7 +270,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   const avatarCircle = (
     <>
       {showStoryRing && (
-        <StoryRing segments={senderUnreadCount} color={senderRingColor} />
+        <StoryRing segments={senderStoryCount} color={senderRingColor} />
       )}
       <div className="m01-msg-avatar">{msg.senderInitials}</div>
       {senderOnline && (
@@ -408,18 +409,20 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
         )}
         <div className="m01-msg-texts">
           <div className="m01-msg-sender">
-            {(msg.folder === "sent" || msg.folder === "outbox" || msg.folder === "drafts") &&
-              (msg.toRecipients?.length ?? 0) > 0
-              ? `به: ${msg.toRecipients?.join("، ")}`
-              : msg.senderName}
+            <span>
+              {(msg.folder === "sent" || msg.folder === "outbox" || msg.folder === "drafts") &&
+                (msg.toRecipients?.length ?? 0) > 0
+                ? `به: ${msg.toRecipients?.join("، ")}`
+                : msg.senderName}
+            </span>
+            {folder === "inbox" && senderStoryCount > 1 && (
+              <span className="m01-msg-sender-count">
+                {senderStoryCount.toLocaleString("fa-IR")} پیام
+              </span>
+            )}
           </div>
           <div className="m01-msg-subject">
             {msg.isUnread && <span className="m01-msg-unread-dot" aria-hidden="true" />}
-            {msg.isUnread && senderUnreadCount > 1 && (
-              <span className="m01-msg-unread-count">
-                {senderUnreadCount.toLocaleString("fa-IR")}
-              </span>
-            )}
             {msg.subject}
           </div>
           <div className="m01-msg-preview">{msg.preview}</div>
@@ -528,6 +531,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   selectedContactEmail,
   onSelectContact,
   unreadByEmail,
+  storyCountByEmail,
   onAddContact,
   onOpenStories,
   onQuickCompose,
@@ -696,16 +700,6 @@ export const MessageList: React.FC<MessageListProps> = ({
     keptSelectedId !== null &&
     messages.some((message) => message.id === keptSelectedId);
   const isKeptDeselected = Boolean(selectedMessageId) && keptSelectedVisible;
-
-  const senderUnreadByEmail = React.useMemo(() => {
-    const counts: Record<string, number> = {};
-    messages.forEach((message) => {
-      if (message.isUnread && message.senderEmail) {
-        counts[message.senderEmail] = (counts[message.senderEmail] ?? 0) + 1;
-      }
-    });
-    return counts;
-  }, [messages]);
 
   const contactsByEmail = React.useMemo(
     () => new Map(contacts.map((contact) => [contact.email, contact])),
@@ -913,6 +907,7 @@ export const MessageList: React.FC<MessageListProps> = ({
           onSelectContact(email);
         }}
         unreadByEmail={unreadByEmail}
+        storyCountByEmail={storyCountByEmail}
         onAddContact={onAddContact}
         onOpenStories={onOpenStories}
       />
@@ -1112,7 +1107,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               isUnselecting={unselectingId === msg.id}
               isKeptDeselected={isKeptDeselected && keptSelectedId === msg.id}
               mainTickIncluded={effectiveCheckedIds.has(msg.id)}
-              senderUnreadCount={senderUnreadByEmail[msg.senderEmail] ?? 0}
+              senderStoryCount={storyCountByEmail[msg.senderEmail] ?? 0}
               senderOnline={contactsByEmail.get(msg.senderEmail)?.isOnline}
               senderRingColor={contactsByEmail.get(msg.senderEmail)?.ringColor ?? "#3B6EF6"}
               onOpenStories={onOpenStories}
