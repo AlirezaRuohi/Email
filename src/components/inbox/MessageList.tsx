@@ -895,7 +895,6 @@ export const MessageList: React.FC<MessageListProps> = ({
           playActivitySound("select-card", isMuted);
           onSelectContact(email);
         }}
-        storyCountByEmail={storyCountByEmail}
         storyUnreadByEmail={storyUnreadByEmail}
         onAddContact={onAddContact}
         onOpenStories={(email) => onOpenStories(email, "contacts")}

@@ -132,11 +132,7 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
         <div className="m01-story-head">
           <div className="m01-story-user">
             <div className="m01-story-avatar">
-              <StoryRing
-                segments={remaining}
-                totalSegments={slides.length}
-                color={accent}
-              />
+              <StoryRing segments={remaining} color={accent} />
               <span className="m01-contact-letter">{contact.initials}</span>
               {(contact.isOnline ?? contact.online ?? false) && (
                 <span className="m01-contact-presence m01-contact-presence--online" />

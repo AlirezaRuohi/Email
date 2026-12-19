@@ -6,7 +6,6 @@ interface FavoriteContactsProps {
   contacts: FavoriteContact[];
   selectedContactEmail: string | null;
   onSelectContact: (email: string | null) => void;
-  storyCountByEmail: Record<string, number>;
   storyUnreadByEmail: Record<string, number>;
   onAddContact?: () => void;
   onOpenStories: (email: string) => void;
@@ -26,29 +25,51 @@ const RING_MAX_SEGMENTS = 12;
 
 export const StoryRing: React.FC<{
   segments: number;
-  totalSegments?: number;
   color: string;
   emptyColor?: string;
 }> = ({
   segments,
-  totalSegments = segments,
   color,
-  emptyColor = "rgba(100, 116, 139, 0.32)",
+  emptyColor = "rgba(17, 17, 17, 0.22)",
 }) => {
-  const total = Math.max(0, Math.floor(totalSegments));
-  const remaining = Math.max(0, Math.min(Math.floor(segments), total));
-  const track = {
+  const common = {
     cx: RING_CENTER,
     cy: RING_CENTER,
     r: RING_RADIUS,
     fill: "none",
-    strokeWidth: 2.5,
+    strokeWidth: 3.5,
     strokeLinecap: "round" as const,
   };
-  const progress = {
-    ...track,
-    strokeWidth: 3.5,
-  };
+
+  if (segments <= 0) {
+    return (
+      <svg
+        viewBox={`0 0 ${RING_VIEWBOX} ${RING_VIEWBOX}`}
+        aria-hidden="true"
+        className="m01-contact-ring"
+      >
+        <circle {...common} stroke={emptyColor} />
+      </svg>
+    );
+  }
+
+  if (segments === 1 || segments > RING_MAX_SEGMENTS) {
+    return (
+      <svg
+        viewBox={`0 0 ${RING_VIEWBOX} ${RING_VIEWBOX}`}
+        aria-hidden="true"
+        className="m01-contact-ring"
+      >
+        <circle {...common} stroke={color} />
+      </svg>
+    );
+  }
+
+  const segmentLength = RING_CIRCUMFERENCE / segments;
+  const dashLength = Math.max(
+    segmentLength - RING_SEGMENT_GAP,
+    segmentLength * 0.45,
+  );
 
   return (
     <svg
@@ -56,35 +77,16 @@ export const StoryRing: React.FC<{
       aria-hidden="true"
       className="m01-contact-ring"
     >
-      <circle {...track} stroke={emptyColor} />
-      {total > RING_MAX_SEGMENTS ? (
-        remaining > 0 ? (
-          <circle
-            {...progress}
-            stroke={color}
-            strokeDasharray={`${RING_CIRCUMFERENCE * (remaining / total)} ${RING_CIRCUMFERENCE}`}
-            transform={`rotate(-90 ${RING_CENTER} ${RING_CENTER})`}
-          />
-        ) : null
-      ) : (
-        Array.from({ length: remaining }, (_, index) => {
-          const segmentLength = RING_CIRCUMFERENCE / total;
-          const dashLength = Math.max(
-            segmentLength - RING_SEGMENT_GAP,
-            segmentLength * 0.45,
-          );
-          return (
-            <circle
-              key={index}
-              {...progress}
-              stroke={color}
-              strokeDasharray={`${dashLength} ${RING_CIRCUMFERENCE - dashLength}`}
-              strokeDashoffset={-index * segmentLength}
-              transform={`rotate(-90 ${RING_CENTER} ${RING_CENTER})`}
-            />
-          );
-        })
-      )}
+      {Array.from({ length: segments }, (_, index) => (
+        <circle
+          key={index}
+          {...common}
+          stroke={color}
+          strokeDasharray={`${dashLength} ${RING_CIRCUMFERENCE - dashLength}`}
+          strokeDashoffset={-index * segmentLength}
+          transform={`rotate(-90 ${RING_CENTER} ${RING_CENTER})`}
+        />
+      ))}
     </svg>
   );
 };
@@ -93,7 +95,6 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
   contacts,
   selectedContactEmail,
   onSelectContact,
-  storyCountByEmail,
   storyUnreadByEmail,
   onAddContact,
   onOpenStories,
@@ -154,7 +155,6 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
           const isSelected = selectedContactEmail === contact.email;
           const cardBg = contact.badgeBg ?? contact.badgeColor ?? "#E8E6F8";
           const ringColor = contact.ringColor ?? "#64748B";
-          const storyCount = storyCountByEmail[contact.email] ?? 0;
           const storyUnreadCount = storyUnreadByEmail[contact.email] ?? 0;
           const isOnline = contact.isOnline ?? contact.online ?? false;
 
@@ -192,7 +192,6 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
                 <div className="m01-contact-avatar">
                   <StoryRing
                     segments={storyUnreadCount}
-                    totalSegments={storyCount}
                     color={ringColor}
                   />
                   <span className="m01-contact-letter">{contact.initials}</span>
