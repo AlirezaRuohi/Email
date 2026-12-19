@@ -706,7 +706,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   }, [selectedMessageId]);
 
   const checkedCount = messages.reduce(
-    (count, message) => count + (effectiveCheckedIds.has(message.id) ? 1 : 0),
+    (count, message) => count + (checkedIds.has(message.id) ? 1 : 0),
     0,
   );
 
@@ -717,7 +717,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   };
 
   const selectedMessages = messages.filter((message) =>
-    effectiveCheckedIds.has(message.id),
+    checkedIds.has(message.id),
   );
   const selectedIds = selectedMessages.map((message) => message.id);
   const allSelectedRead =
@@ -736,7 +736,7 @@ export const MessageList: React.FC<MessageListProps> = ({
         if (kind === "unread") return message.isUnread;
         if (kind === "read") return !message.isUnread;
         if (kind === "starred") return message.isStarred;
-        return !effectiveCheckedIds.has(message.id);
+        return !checkedIds.has(message.id);
       })
       .map((message) => message.id);
     const nextSet = new Set(nextIds);
@@ -1128,7 +1128,7 @@ export const MessageList: React.FC<MessageListProps> = ({
       </DragDropProvider>
 
       <AnimatePresence>
-        {checkedCount >= 2 && (
+        {checkedCount >= 1 && (
           <motion.div
             key="bulk-dock"
             className="m01-bulk-dock"
@@ -1163,24 +1163,26 @@ export const MessageList: React.FC<MessageListProps> = ({
               </div>
             )}
             <div className="m01-bulk-dock-counter">
-              <span className="m01-bulk-counter-check" aria-hidden="true">
-                <Check size={13} strokeWidth={3} color="#FFFFFF" />
-              </span>
-              <button
-                type="button"
-                className="m01-bulk-counter"
-                aria-expanded={bulkMenuOpen}
-                onClick={() => setBulkMenuOpen((open) => !open)}
-              >
-                <span>
-                  {checkedCount.toLocaleString("fa-IR")} پیام انتخاب شد
-                </span>
-                <ChevronDown
-                  size={13}
-                  strokeWidth={2.6}
-                  style={{ transform: bulkMenuOpen ? "rotate(180deg)" : undefined }}
-                />
-              </button>
+              {checkedCount >= 2 && (
+                <>
+                  <span className="m01-bulk-counter-check" aria-hidden="true">
+                    {checkedCount.toLocaleString("fa-IR")}
+                  </span>
+                  <button
+                    type="button"
+                    className="m01-bulk-counter"
+                    aria-expanded={bulkMenuOpen}
+                    onClick={() => setBulkMenuOpen((open) => !open)}
+                  >
+                    <span>پیام انتخاب شد</span>
+                    <ChevronDown
+                      size={13}
+                      strokeWidth={2.6}
+                      style={{ transform: bulkMenuOpen ? "rotate(180deg)" : undefined }}
+                    />
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 className="m01-bulk-clear"
