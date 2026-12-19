@@ -26,6 +26,7 @@ import type {
   MailMessage,
   MailTemplate,
   SidebarSectionId,
+  StoryOrigin,
 } from "../../types/mail";
 import { useTelegraphAudio } from "../../hooks/useTelegraphAudio";
 import "../../styles/inbox.css";
@@ -133,6 +134,8 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   const [composeRequest, setComposeRequest] = useState<ComposeRequest | null>(null);
   const [storyContactEmail, setStoryContactEmail] = useState<string | null>(null);
   const [storySlides, setStorySlides] = useState<MailMessage[]>([]);
+  const [storyOrigin, setStoryOrigin] = useState<StoryOrigin>("contacts");
+  const [seenStoryIds, setSeenStoryIds] = useState<Set<string>>(() => new Set());
   const [composeOrigin, setComposeOrigin] = useState<{ x: number; y: number } | null>(null);
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
   const [wordTargetEnabled, setWordTargetEnabled] = useState<boolean>(() => {
@@ -768,7 +771,24 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     return counts;
   }, [messages]);
 
-  const markStorySeen = useCallback((messageId: string) => {
+  const contactStoryUnreadByEmail = useMemo(() => {
+    const counts: Record<string, number> = {};
+    messages.forEach((message) => {
+      if (
+        (message.folder ?? "inbox") === "inbox" &&
+        message.isUnread &&
+        message.senderEmail &&
+        !seenStoryIds.has(message.id)
+      ) {
+        counts[message.senderEmail] = (counts[message.senderEmail] ?? 0) + 1;
+      }
+    });
+    return counts;
+  }, [messages, seenStoryIds]);
+
+  const markStorySeen = useCallback((messageId: string, origin: StoryOrigin) => {
+    setSeenStoryIds((prev) => new Set(prev).add(messageId));
+    if (origin === "contacts") return;
     setMessages((prev) =>
       prev.some((message) => message.id === messageId && message.isUnread)
         ? prev.map((message) =>
@@ -778,13 +798,16 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     );
   }, []);
 
-  const handleOpenStories = (email: string) => {
+  const handleOpenStories = (email: string, origin: StoryOrigin) => {
     const stories = messages.filter(
       (message) =>
         message.senderEmail === email &&
-        (message.folder ?? "inbox") === "inbox",
+        (message.folder ?? "inbox") === "inbox" &&
+        message.isUnread &&
+        (origin === "messages" || !seenStoryIds.has(message.id)),
     );
     if (stories.length === 0) return;
+    setStoryOrigin(origin);
     setStorySlides(stories);
     setStoryContactEmail(email);
   };
@@ -949,6 +972,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
               }}
               unreadByEmail={contactUnreadByEmail}
               storyCountByEmail={contactStoryCountByEmail}
+              storyUnreadByEmail={contactStoryUnreadByEmail}
               onAddContact={() => {
                 playUiButtonClick("default");
                 setIsAddContactOpen(true);
@@ -1113,6 +1137,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
               ) as FavoriteContact
             }
             stories={storySlides}
+            origin={storyOrigin}
             isMuted={isMuted}
             onClose={() => setStoryContactEmail(null)}
             onViewFullMessage={handleViewStoryFullMessage}

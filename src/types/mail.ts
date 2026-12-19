@@ -1,4 +1,5 @@
 export type MailCategory = "all" | "educational" | "research" | "admin";
+export type StoryOrigin = "contacts" | "messages";
 export type MailFolder =
   | "inbox"
   | "sent"

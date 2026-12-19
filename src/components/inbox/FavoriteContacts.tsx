@@ -8,6 +8,7 @@ interface FavoriteContactsProps {
   onSelectContact: (email: string | null) => void;
   unreadByEmail: Record<string, number>;
   storyCountByEmail: Record<string, number>;
+  storyUnreadByEmail: Record<string, number>;
   onAddContact?: () => void;
   onOpenStories: (email: string) => void;
 }
@@ -24,10 +25,11 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 const RING_SEGMENT_GAP = 7;
 const RING_MAX_SEGMENTS = 12;
 
-export const StoryRing: React.FC<{ segments: number; color: string }> = ({
-  segments,
-  color,
-}) => {
+export const StoryRing: React.FC<{
+  segments: number;
+  color: string;
+  emptyColor?: string;
+}> = ({ segments, color, emptyColor }) => {
   const common = {
     cx: RING_CENTER,
     cy: RING_CENTER,
@@ -37,7 +39,18 @@ export const StoryRing: React.FC<{ segments: number; color: string }> = ({
     strokeLinecap: "round" as const,
   };
 
-  if (segments <= 0) return null;
+  if (segments <= 0) {
+    if (!emptyColor) return null;
+    return (
+      <svg
+        viewBox={`0 0 ${RING_VIEWBOX} ${RING_VIEWBOX}`}
+        aria-hidden="true"
+        className="m01-contact-ring"
+      >
+        <circle {...common} stroke={emptyColor} />
+      </svg>
+    );
+  }
 
   if (segments <= 1) {
     return (
@@ -98,6 +111,7 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
   onSelectContact,
   unreadByEmail,
   storyCountByEmail,
+  storyUnreadByEmail,
   onAddContact,
   onOpenStories,
 }) => {
@@ -159,9 +173,10 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
           const ringColor = contact.ringColor ?? "#111111";
           const unreadCount = unreadByEmail[contact.email] ?? 0;
           const storyCount = storyCountByEmail[contact.email] ?? 0;
+          const storyUnreadCount = storyUnreadByEmail[contact.email] ?? 0;
           const isOnline = contact.isOnline ?? contact.online ?? false;
 
-          const hasStories = storyCount > 0;
+          const hasStories = storyUnreadCount > 0;
 
           return (
             <div
@@ -187,13 +202,17 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
                 }
                 aria-label={
                   hasStories
-                    ? `نمایش ${storyCount.toLocaleString("fa-IR")} استوری ${contact.name}`
+                    ? `نمایش ${storyUnreadCount.toLocaleString("fa-IR")} استوری ${contact.name}`
                     : `مشاهده مکاتبات با ${contact.name}`
                 }
                 title={hasStories ? "نمایش استوری‌ها" : "مشاهده مکاتبات"}
               >
                 <div className="m01-contact-avatar">
-                  <StoryRing segments={unreadCount} color={ringColor} />
+                  <StoryRing
+                    segments={storyUnreadCount}
+                    color={ringColor}
+                    emptyColor="#111111"
+                  />
                   <span className="m01-contact-letter">{contact.initials}</span>
                   {unreadCount > 0 && (
                     <span

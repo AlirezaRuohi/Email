@@ -9,17 +9,18 @@ import {
   Paperclip,
   X,
 } from "lucide-react";
-import type { FavoriteContact, MailMessage } from "../../types/mail";
+import type { FavoriteContact, MailMessage, StoryOrigin } from "../../types/mail";
 import { playActivitySound } from "../../utils/soundEffects";
 import { StoryRing } from "./FavoriteContacts";
 
 interface ContactStoryViewerProps {
   contact: FavoriteContact;
   stories: MailMessage[];
+  origin: StoryOrigin;
   isMuted: boolean;
   onClose: () => void;
   onViewFullMessage: (messageId: string) => void;
-  onMarkStorySeen: (messageId: string) => void;
+  onMarkStorySeen: (messageId: string, origin: StoryOrigin) => void;
   onQuickReply: (contact: FavoriteContact) => void;
 }
 
@@ -33,6 +34,7 @@ const slideDuration = (message: MailMessage) => {
 export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
   contact,
   stories,
+  origin,
   isMuted,
   onClose,
   onViewFullMessage,
@@ -70,10 +72,10 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
     if (!currentId) return;
     const timer = window.setTimeout(() => {
       setLoadedSlideId(currentId);
-      onMarkStorySeen(currentId);
+      onMarkStorySeen(currentId, origin);
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [currentId, onMarkStorySeen]);
+  }, [currentId, origin, onMarkStorySeen]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {

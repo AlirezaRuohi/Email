@@ -15,6 +15,7 @@ import type {
   FavoriteContact,
   MailCategory,
   MailMessage,
+  StoryOrigin,
 } from "../../types/mail";
 import { FavoriteContacts, StoryRing } from "./FavoriteContacts";
 import { PluckedTab } from "./PluckedTab";
@@ -28,8 +29,9 @@ interface MessageListProps {
   onSelectContact: (email: string | null) => void;
   unreadByEmail: Record<string, number>;
   storyCountByEmail: Record<string, number>;
+  storyUnreadByEmail: Record<string, number>;
   onAddContact: () => void;
-  onOpenStories: (email: string) => void;
+  onOpenStories: (email: string, origin: StoryOrigin) => void;
   onQuickCompose: (email: string) => void;
   messages: MailMessage[];
   selectedMessageId: string;
@@ -425,6 +427,14 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
           </div>
           <div className="m01-msg-subject">
             {msg.isUnread && <span className="m01-msg-unread-dot" aria-hidden="true" />}
+            {msg.isUnread && senderUnreadCount > 0 && (
+              <span
+                className="m01-msg-unread-count"
+                aria-label={`${senderUnreadCount.toLocaleString("fa-IR")} خوانده‌نشده`}
+              >
+                {senderUnreadCount.toLocaleString("fa-IR")}
+              </span>
+            )}
             {msg.subject}
           </div>
           <div className="m01-msg-preview">{msg.preview}</div>
@@ -534,6 +544,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   onSelectContact,
   unreadByEmail,
   storyCountByEmail,
+  storyUnreadByEmail,
   onAddContact,
   onOpenStories,
   onQuickCompose,
@@ -910,8 +921,9 @@ export const MessageList: React.FC<MessageListProps> = ({
         }}
         unreadByEmail={unreadByEmail}
         storyCountByEmail={storyCountByEmail}
+        storyUnreadByEmail={storyUnreadByEmail}
         onAddContact={onAddContact}
-        onOpenStories={onOpenStories}
+        onOpenStories={(email) => onOpenStories(email, "contacts")}
       />
 
       <AnimatePresence initial={false}>
@@ -1113,7 +1125,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               senderUnreadCount={unreadByEmail[msg.senderEmail] ?? 0}
               senderOnline={contactsByEmail.get(msg.senderEmail)?.isOnline}
               senderRingColor={contactsByEmail.get(msg.senderEmail)?.ringColor ?? "#3B6EF6"}
-              onOpenStories={onOpenStories}
+              onOpenStories={(email) => onOpenStories(email, "messages")}
               onToggleMainTick={handleToggleMainTick}
               onRightClickDeselect={handleRightClickDeselect}
               isDragging={draggingId === msg.id}

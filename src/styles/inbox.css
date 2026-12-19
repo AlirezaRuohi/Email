@@ -1904,6 +1904,13 @@
   vertical-align: 1px;
 }
 
+.m01-msg-unread-count {
+  color: #3b6ef6;
+  font-size: 0.72rem;
+  font-weight: 900;
+  margin-inline-end: 6px;
+}
+
 .m01-msg-card--read {
   border-color: rgba(17, 17, 17, 0.22);
   background-color: #fafaf8;
