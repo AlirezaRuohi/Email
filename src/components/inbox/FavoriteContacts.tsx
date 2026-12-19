@@ -170,7 +170,7 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
         {contacts.map((contact) => {
           const isSelected = selectedContactEmail === contact.email;
           const cardBg = contact.badgeBg ?? contact.badgeColor ?? "#E8E6F8";
-          const ringColor = contact.ringColor ?? "#111111";
+          const ringColor = contact.ringColor ?? "#64748B";
           const unreadCount = unreadByEmail[contact.email] ?? 0;
           const storyCount = storyCountByEmail[contact.email] ?? 0;
           const storyUnreadCount = storyUnreadByEmail[contact.email] ?? 0;
@@ -211,7 +211,7 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
                   <StoryRing
                     segments={storyUnreadCount}
                     color={ringColor}
-                    emptyColor="#111111"
+                    emptyColor={ringColor}
                   />
                   <span className="m01-contact-letter">{contact.initials}</span>
                   {unreadCount > 0 && (
