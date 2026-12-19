@@ -1,4 +1,4 @@
-import { MoreHorizontal, X } from "lucide-react";
+import { MoreVertical, X } from "lucide-react";
 import {
   AnimatePresence,
   motion,
@@ -10,8 +10,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -55,6 +53,7 @@ export type OverflowActionsClassNames = {
   action?: string;
   primaryAction?: string;
   overflowAction?: string;
+  overflowMenu?: string;
   toggle?: string;
   icon?: string;
   label?: string;
@@ -182,8 +181,6 @@ export function OverflowActions({
   const reduce = useReducedMotion();
   const canHover = useHoverCapable();
   const overflowId = useId();
-  const overflowWrapperRef = useRef<HTMLDivElement>(null);
-  const overflowWrapperLeftRef = useRef(0);
   const [isExpanded, setIsExpanded] = useControllableExpanded({
     expanded,
     defaultExpanded,
@@ -191,22 +188,6 @@ export function OverflowActions({
   });
 
   const transition = reduce ? { duration: 0 } : SHELL_TRANSITION;
-
-  useLayoutEffect(() => {
-    const overflowNode = overflowWrapperRef.current;
-    if (!overflowNode) return;
-
-    if (!isExpanded) {
-      overflowNode.style.left = `${
-        overflowWrapperLeftRef.current -
-        overflowNode.getBoundingClientRect().left
-      }px`;
-      return;
-    }
-
-    overflowNode.style.left = "";
-    overflowWrapperLeftRef.current = overflowNode.getBoundingClientRect().left;
-  }, [isExpanded]);
 
   const handleAction = (item: OverflowActionItem) => {
     item.onClick?.();
@@ -254,15 +235,15 @@ export function OverflowActions({
           {isExpanded ? (
             <motion.div
               key="overflow-actions"
-              ref={overflowWrapperRef}
               id={overflowId}
-              layout
               aria-hidden={!isExpanded}
               transition={transition}
               className={cn(
-                "relative inline-flex w-max items-center",
+                "z-50 flex w-max flex-col items-stretch",
                 GROUP_GAP_CLASS[size],
+                classNames?.overflowMenu,
               )}
+              style={{ position: "absolute", bottom: "calc(100% + 10px)", right: 6 }}
             >
               {overflowActions.map((item) => (
                 <ActionButton
@@ -314,7 +295,7 @@ export function OverflowActions({
               {isExpanded ? (
                 <X className={ICON_SIZE_CLASS[size]} />
               ) : (
-                <MoreHorizontal className={ICON_SIZE_CLASS[size]} />
+                <MoreVertical className={ICON_SIZE_CLASS[size]} />
               )}
             </motion.span>
           </AnimatePresence>

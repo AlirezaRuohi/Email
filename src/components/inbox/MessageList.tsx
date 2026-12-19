@@ -1166,7 +1166,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               {checkedCount >= 2 && (
                 <>
                   <span className="m01-bulk-counter-check" aria-hidden="true">
-                    {checkedCount.toLocaleString("fa-IR")}
+                    <Check size={13} strokeWidth={3} color="#FFFFFF" />
                   </span>
                   <button
                     type="button"
@@ -1174,7 +1174,9 @@ export const MessageList: React.FC<MessageListProps> = ({
                     aria-expanded={bulkMenuOpen}
                     onClick={() => setBulkMenuOpen((open) => !open)}
                   >
-                    <span>پیام انتخاب شد</span>
+                    <span>
+                      {checkedCount.toLocaleString("fa-IR")} پیام انتخاب شد
+                    </span>
                     <ChevronDown
                       size={13}
                       strokeWidth={2.6}
@@ -1201,7 +1203,12 @@ export const MessageList: React.FC<MessageListProps> = ({
               openLabel="عملیات بیشتر"
               closeLabel="بستن عملیات"
               collapseOnAction
-              classNames={{ track: "m01-bulk-actions-track", toggle: "m01-bulk-toggle" }}
+              classNames={{
+                root: "m01-bulk-overflow-root",
+                track: "m01-bulk-actions-track",
+                toggle: "m01-bulk-toggle",
+                overflowMenu: "m01-bulk-menu",
+              }}
             />
           </motion.div>
         )}
