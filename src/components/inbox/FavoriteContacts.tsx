@@ -37,6 +37,8 @@ export const StoryRing: React.FC<{ segments: number; color: string }> = ({
     strokeLinecap: "round" as const,
   };
 
+  if (segments <= 0) return null;
+
   if (segments <= 1) {
     return (
       <svg
@@ -191,7 +193,7 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
                 title={hasStories ? "نمایش استوری‌ها" : "مشاهده مکاتبات"}
               >
                 <div className="m01-contact-avatar">
-                  <StoryRing segments={storyCount} color={ringColor} />
+                  <StoryRing segments={unreadCount} color={ringColor} />
                   <span className="m01-contact-letter">{contact.initials}</span>
                   {unreadCount > 0 && (
                     <span

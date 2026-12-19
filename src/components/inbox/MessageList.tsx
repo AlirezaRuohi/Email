@@ -163,6 +163,7 @@ interface MessageCardItemProps {
   isKeptDeselected: boolean;
   mainTickIncluded: boolean;
   senderStoryCount: number;
+  senderUnreadCount: number;
   senderOnline?: boolean;
   senderRingColor: string;
   onOpenStories: (email: string) => void;
@@ -195,6 +196,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   isKeptDeselected,
   mainTickIncluded,
   senderStoryCount,
+  senderUnreadCount,
   senderOnline,
   senderRingColor,
   onOpenStories,
@@ -262,7 +264,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   const cardSelected = isSelected && mainTickIncluded;
   const receivedFolders = ["inbox", "starred", "faculty", "archive", "junk", "trash"];
   const showReadStyle = !msg.isUnread && receivedFolders.includes(folder);
-  const showStoryRing = folder === "inbox" && senderStoryCount > 0;
+  const showStoryRing = folder === "inbox" && senderUnreadCount > 0;
   const shapeReady = cardSize.w > 0 && cardSize.h > 0;
   const shaped = (cardSelected || isUnselecting || isKeptDeselected) && shapeReady;
   const [hasRevealed, setHasRevealed] = useState(false);
@@ -270,7 +272,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   const avatarCircle = (
     <>
       {showStoryRing && (
-        <StoryRing segments={senderStoryCount} color={senderRingColor} />
+        <StoryRing segments={senderUnreadCount} color={senderRingColor} />
       )}
       <div className="m01-msg-avatar">{msg.senderInitials}</div>
       {senderOnline && (
@@ -1108,6 +1110,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               isKeptDeselected={isKeptDeselected && keptSelectedId === msg.id}
               mainTickIncluded={effectiveCheckedIds.has(msg.id)}
               senderStoryCount={storyCountByEmail[msg.senderEmail] ?? 0}
+              senderUnreadCount={unreadByEmail[msg.senderEmail] ?? 0}
               senderOnline={contactsByEmail.get(msg.senderEmail)?.isOnline}
               senderRingColor={contactsByEmail.get(msg.senderEmail)?.ringColor ?? "#3B6EF6"}
               onOpenStories={onOpenStories}
