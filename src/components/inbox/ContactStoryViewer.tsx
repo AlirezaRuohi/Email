@@ -176,9 +176,11 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
           ))}
         </div>
 
-        <div className="m01-story-count" aria-live="polite">
-          {faNumber(remaining)} استوری باقی‌مانده
-        </div>
+        {remaining > 0 && (
+          <div className="m01-story-count" aria-live="polite">
+            {faNumber(remaining)} استوری باقی‌مانده
+          </div>
+        )}
 
         {isLoaded ? (
           <AnimatePresence mode="wait" initial={false}>
