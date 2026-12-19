@@ -1,6 +1,7 @@
 import React, { useRef, useState, useLayoutEffect, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Feedback } from "@dnd-kit/dom";
+import { RestrictToElement } from "@dnd-kit/dom/modifiers";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import {
@@ -95,6 +96,11 @@ const FILTER_OPTIONS: { id: string; label: string }[] = [
   { id: "attachment", label: "دارای پیوست" },
   { id: "priority", label: "اولویت بالا" },
 ];
+
+const restrictMessageToList = RestrictToElement.configure({
+  element: (operation) =>
+    operation.source?.element?.closest(".m01-cards-stack") ?? null,
+});
 
 interface SelectedCardShapeProps {
   width: number;
@@ -218,6 +224,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
     id: msg.id,
     index,
     disabled: dragDisabled,
+    modifiers: [restrictMessageToList],
   });
   const setCardRef = React.useCallback(
     (element: HTMLDivElement | null) => {
