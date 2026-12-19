@@ -1144,7 +1144,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               />
             )}
             {bulkMenuOpen && (
-              <div className="m01-bulk-menu" role="menu">
+              <div className="m01-quick-select-menu" role="menu">
                 <button type="button" role="menuitem" onClick={() => applyQuickSelect("all")}>
                   همه
                 </button>
@@ -1207,7 +1207,6 @@ export const MessageList: React.FC<MessageListProps> = ({
                 root: "m01-bulk-overflow-root",
                 track: "m01-bulk-actions-track",
                 toggle: "m01-bulk-toggle",
-                overflowMenu: "m01-bulk-menu",
               }}
             />
           </motion.div>
