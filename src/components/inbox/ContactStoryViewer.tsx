@@ -44,11 +44,12 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
   const [slides] = useState<MailMessage[]>(() => [...stories]);
   const [index, setIndex] = useState(0);
   const [loadedSlideId, setLoadedSlideId] = useState<string | null>(null);
+  const [seenSlideIds, setSeenSlideIds] = useState<Set<string>>(() => new Set());
   const [direction, setDirection] = useState<"next" | "prev">("next");
   const current = slides[index];
   const currentId = current?.id;
   const isLoaded = currentId !== undefined && loadedSlideId === currentId;
-  const remaining = slides.length - index;
+  const remaining = slides.filter((slide) => !seenSlideIds.has(slide.id)).length;
 
   useEffect(() => {
     playActivitySound("select-card", isMuted);
@@ -72,6 +73,7 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
     if (!currentId) return;
     const timer = window.setTimeout(() => {
       setLoadedSlideId(currentId);
+      setSeenSlideIds((prev) => new Set(prev).add(currentId));
       onMarkStorySeen(currentId, origin);
     }, 350);
     return () => window.clearTimeout(timer);
@@ -130,7 +132,11 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
         <div className="m01-story-head">
           <div className="m01-story-user">
             <div className="m01-story-avatar">
-              <StoryRing segments={remaining} color={accent} />
+              <StoryRing
+                segments={remaining}
+                totalSegments={slides.length}
+                color={accent}
+              />
               <span className="m01-contact-letter">{contact.initials}</span>
               {(contact.isOnline ?? contact.online ?? false) && (
                 <span className="m01-contact-presence m01-contact-presence--online" />
@@ -175,7 +181,7 @@ export const ContactStoryViewer: React.FC<ContactStoryViewerProps> = ({
         </div>
 
         <div className="m01-story-count" aria-live="polite">
-          {faNumber(index + 1)} از {faNumber(slides.length)}
+          {faNumber(remaining)} استوری باقی‌مانده
         </div>
 
         {isLoaded ? (
