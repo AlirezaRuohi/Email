@@ -17,7 +17,7 @@ import type {
   MailMessage,
   StoryOrigin,
 } from "../../types/mail";
-import { FavoriteContacts, StoryRing } from "./FavoriteContacts";
+import { FavoriteContacts } from "./FavoriteContacts";
 import { PluckedTab } from "./PluckedTab";
 import { CategoryGlassSelect } from "./CategoryGlassSelect";
 import { playActivitySound } from "../../utils/soundEffects";
@@ -167,8 +167,6 @@ interface MessageCardItemProps {
   senderStoryCount: number;
   senderUnreadCount: number;
   senderOnline?: boolean;
-  senderRingColor: string;
-  onOpenStories: (email: string) => void;
   onToggleMainTick: () => void;
   onRightClickDeselect: (id: string) => void;
   isDragging: boolean;
@@ -200,8 +198,6 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   senderStoryCount,
   senderUnreadCount,
   senderOnline,
-  senderRingColor,
-  onOpenStories,
   onToggleMainTick,
   onRightClickDeselect,
   isDragging,
@@ -266,16 +262,12 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
   const cardSelected = isSelected && mainTickIncluded;
   const receivedFolders = ["inbox", "starred", "faculty", "archive", "junk", "trash"];
   const showReadStyle = !msg.isUnread && receivedFolders.includes(folder);
-  const showStoryRing = folder === "inbox" && senderUnreadCount > 0;
   const shapeReady = cardSize.w > 0 && cardSize.h > 0;
   const shaped = (cardSelected || isUnselecting || isKeptDeselected) && shapeReady;
   const [hasRevealed, setHasRevealed] = useState(false);
 
   const avatarCircle = (
     <>
-      {showStoryRing && (
-        <StoryRing segments={senderUnreadCount} color={senderRingColor} />
-      )}
       <div className="m01-msg-avatar">{msg.senderInitials}</div>
       {senderOnline && (
         <span
@@ -394,23 +386,7 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
             {isChecked && <Check size={12} strokeWidth={4.5} color="#111111" />}
           </button>
         )}
-        {showStoryRing ? (
-          <button
-            type="button"
-            className="m01-msg-avatar-btn"
-            aria-label={`نمایش استوری‌های ${msg.senderName}`}
-            title="نمایش استوری‌ها"
-            onPointerDown={(event) => event.stopPropagation()}
-            onClick={(event) => {
-              event.stopPropagation();
-              onOpenStories(msg.senderEmail);
-            }}
-          >
-            <div className="m01-msg-avatar-wrap">{avatarCircle}</div>
-          </button>
-        ) : (
-          <div className="m01-msg-avatar-wrap">{avatarCircle}</div>
-        )}
+        <div className="m01-msg-avatar-wrap">{avatarCircle}</div>
         <div className="m01-msg-texts">
           <div className="m01-msg-sender">
             <span>
@@ -1124,8 +1100,6 @@ export const MessageList: React.FC<MessageListProps> = ({
               senderStoryCount={storyCountByEmail[msg.senderEmail] ?? 0}
               senderUnreadCount={unreadByEmail[msg.senderEmail] ?? 0}
               senderOnline={contactsByEmail.get(msg.senderEmail)?.isOnline}
-              senderRingColor={contactsByEmail.get(msg.senderEmail)?.ringColor ?? "#3B6EF6"}
-              onOpenStories={(email) => onOpenStories(email, "messages")}
               onToggleMainTick={handleToggleMainTick}
               onRightClickDeselect={handleRightClickDeselect}
               isDragging={draggingId === msg.id}

@@ -1870,14 +1870,6 @@
   flex-shrink: 0;
 }
 
-.m01-msg-avatar-wrap .m01-contact-ring {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
 .m01-msg-avatar-presence {
   position: absolute;
   bottom: -1px;
@@ -1957,21 +1949,6 @@
 .utl-night .m01-msg-card--read .m01-selected-shape-wrap--plain .m01-selected-shape-body {
   fill: #1a1d26;
   stroke: rgba(255, 255, 255, 0.18);
-}
-
-.m01-msg-avatar-btn {
-  background: transparent;
-  border: none;
-  padding: 0;
-  display: block;
-  flex-shrink: 0;
-  cursor: pointer;
-}
-
-.m01-msg-avatar-btn:focus-visible {
-  outline: 2px solid var(--action-primary);
-  outline-offset: 2px;
-  border-radius: 12px;
 }
 
 .m01-msg-card--read .m01-msg-avatar {
