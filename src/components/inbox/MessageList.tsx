@@ -1,6 +1,6 @@
 import React, { useRef, useState, useLayoutEffect, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Feedback } from "@dnd-kit/dom";
+import { AutoScroller, Feedback } from "@dnd-kit/dom";
 import { RestrictToElement } from "@dnd-kit/dom/modifiers";
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
@@ -1055,11 +1055,15 @@ export const MessageList: React.FC<MessageListProps> = ({
 
       <DragDropProvider
         plugins={(plugins) =>
-          plugins.map((plugin) =>
-            plugin === Feedback
-              ? Feedback.configure({ dropAnimation: null })
-              : plugin,
-          )
+          plugins.map((plugin) => {
+            if (plugin === Feedback) {
+              return Feedback.configure({ dropAnimation: null });
+            }
+            if (plugin === AutoScroller) {
+              return AutoScroller.configure({ threshold: { x: 0, y: 0.2 } });
+            }
+            return plugin;
+          })
         }
         onDragStart={({ operation }) => {
           const source = operation.source;
@@ -1092,6 +1096,11 @@ export const MessageList: React.FC<MessageListProps> = ({
             draggingId ? "m01-cards-stack--dragging" : ""
           }`}
           style={{ overflowAnchor: "none" }}
+          onScroll={(event) => {
+            if (event.currentTarget.scrollLeft !== 0) {
+              event.currentTarget.scrollLeft = 0;
+            }
+          }}
         >
           {visibleMessages.map((msg, index) => (
             <MessageCardItem
