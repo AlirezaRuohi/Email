@@ -1,17 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Vazirmatn:wght@400;500;700;800;900&display=swap');
+
 :root {
   /* Day Shift (Light) Tokens */
   --bg-canvas: #FAF8F2;
   --bg-surface: #FFFFFF;
   --bg-subtle: #FAF8F2;
   --bg-focus: #FFFFFF;
-
-  --background: #FAF8F2;
-  --foreground: #111111;
-  --card: #FFFFFF;
-  --primary: #FFD400;
-  --primary-foreground: #111111;
-  --border: #111111;
-  --ring: #6E72DB;
 
   --brand-primary: #FFD400;
   --brand-spark: #F5C800;
@@ -57,14 +51,6 @@
   --bg-surface: #1A1D26;
   --bg-subtle: #111319;
   --bg-focus: #161922;
-
-  --background: #101218;
-  --foreground: #F4F1EA;
-  --card: #1A1D26;
-  --primary: #FFD400;
-  --primary-foreground: #111111;
-  --border: #3B4052;
-  --ring: #FFD400;
 
   --brand-primary: #F5C800;
   --brand-spark: #F5C800;
