@@ -973,14 +973,16 @@
 .m01-bulk-dock {
   position: absolute;
   bottom: 12px;
-  left: 0;
-  right: 0;
-  margin: 0 auto;
-  width: max-content;
-  max-width: calc(100% - 24px);
+  left: 12px;
+  right: 12px;
+  width: auto;
+  max-width: none;
+  margin: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px 10px;
   background-color: #f6d658;
   border: 2.5px solid #111111;
   border-radius: 16px;
