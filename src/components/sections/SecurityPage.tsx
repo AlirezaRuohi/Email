@@ -147,7 +147,7 @@ export const SecurityPage: React.FC<SecurityPageProps> = ({
                   </span>
                   <button
                     type="button"
-                    className="m01-icon-btn m01-icon-btn--danger"
+                    className="m01-sec-icon-btn m01-sec-icon-btn--danger"
                     aria-label="حذف alias"
                     onClick={() => setAliases((prev) => prev.filter((item) => item.id !== alias.id))}
                   >

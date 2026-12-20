@@ -19,7 +19,7 @@ export const LabelPickerModal: React.FC<LabelPickerModalProps> = ({
     <div className="m01-section-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-label="برچسب‌گذاری">
       <div className="m01-section-modal-header">
         <h3>برچسب‌گذاری پیام‌های انتخاب‌شده</h3>
-        <button type="button" className="m01-icon-btn" onClick={onClose} aria-label="بستن">
+        <button type="button" className="m01-sec-icon-btn" onClick={onClose} aria-label="بستن">
           <X size={15} />
         </button>
       </div>

@@ -142,7 +142,7 @@
   color: #166534;
 }
 
-.m01-icon-btn {
+.m01-sec-icon-btn {
   width: 28px;
   height: 28px;
   display: inline-grid;
@@ -155,11 +155,11 @@
   flex-shrink: 0;
 }
 
-.m01-icon-btn:hover {
+.m01-sec-icon-btn:hover {
   transform: translate(1px, 1px);
 }
 
-.m01-icon-btn--danger {
+.m01-sec-icon-btn--danger {
   color: #b91c1c;
 }
 
@@ -396,7 +396,7 @@
   background-color: var(--bg-surface);
 }
 
-.m01-contact-avatar {
+.m01-sec-contact-avatar {
   width: 40px;
   height: 40px;
   border-radius: 50%;

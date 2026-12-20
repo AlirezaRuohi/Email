@@ -92,7 +92,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   {!identity.isDefault && (
                     <button
                       type="button"
-                      className="m01-icon-btn m01-icon-btn--danger"
+                      className="m01-sec-icon-btn m01-sec-icon-btn--danger"
                       aria-label="حذف هویت"
                       onClick={() => {
                         setIdentities((prev) => prev.filter((item) => item.id !== identity.id));
@@ -164,7 +164,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   </button>
                   <button
                     type="button"
-                    className="m01-icon-btn m01-icon-btn--danger"
+                    className="m01-sec-icon-btn m01-sec-icon-btn--danger"
                     aria-label="حذف فیلتر"
                     onClick={() => setFilters((prev) => prev.filter((item) => item.id !== filter.id))}
                   >
@@ -230,7 +230,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       </button>
                       <button
                         type="button"
-                        className="m01-icon-btn m01-icon-btn--danger"
+                        className="m01-sec-icon-btn m01-sec-icon-btn--danger"
                         aria-label="حذف امضا"
                         onClick={() => setSignatures((prev) => prev.filter((item) => item.id !== signature.id))}
                       >

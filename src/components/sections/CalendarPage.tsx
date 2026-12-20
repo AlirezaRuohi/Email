@@ -134,11 +134,11 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
       {tab === "calendar" && (
         <div className="m01-section-card">
           <div className="m01-calendar-toolbar">
-            <button type="button" className="m01-icon-btn" onClick={() => shiftMonth(-1)} aria-label="ماه قبل">
+            <button type="button" className="m01-sec-icon-btn" onClick={() => shiftMonth(-1)} aria-label="ماه قبل">
               <ChevronRight size={16} />
             </button>
             <strong>{monthLabel}</strong>
-            <button type="button" className="m01-icon-btn" onClick={() => shiftMonth(1)} aria-label="ماه بعد">
+            <button type="button" className="m01-sec-icon-btn" onClick={() => shiftMonth(1)} aria-label="ماه بعد">
               <ChevronLeft size={16} />
             </button>
             <button type="button" className="m01-section-btn" onClick={() => setCursor(new Date())}>
@@ -206,7 +206,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                     <span className="m01-section-muted">{task.due}</span>
                     <button
                       type="button"
-                      className="m01-icon-btn m01-icon-btn--danger"
+                      className="m01-sec-icon-btn m01-sec-icon-btn--danger"
                       aria-label="حذف وظیفه"
                       onClick={() => setTasks((prev) => prev.filter((item) => item.id !== task.id))}
                     >
@@ -225,7 +225,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
           <div className="m01-section-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-label="رویداد جدید">
             <div className="m01-section-modal-header">
               <h3>رویداد جدید — {editingDate}</h3>
-              <button type="button" className="m01-icon-btn" onClick={() => setEditingDate(null)} aria-label="بستن">
+              <button type="button" className="m01-sec-icon-btn" onClick={() => setEditingDate(null)} aria-label="بستن">
                 <X size={15} />
               </button>
             </div>

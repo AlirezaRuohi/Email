@@ -192,7 +192,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({
             <ul className="m01-contact-grid">
               {filtered.map((contact) => (
                 <li key={contact.id} className="m01-contact-card">
-                  <span className="m01-contact-avatar">{contact.name.trim().charAt(0) || "؟"}</span>
+                  <span className="m01-sec-contact-avatar">{contact.name.trim().charAt(0) || "؟"}</span>
                   <div className="m01-contact-info">
                     <strong>{contact.name}</strong>
                     <span dir="ltr">{contact.email}</span>
@@ -205,12 +205,12 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({
                     </span>
                   </div>
                   <span className="m01-folder-row-actions">
-                    <button type="button" className="m01-icon-btn" aria-label="ویرایش مخاطب" onClick={() => setEditing({ ...contact })}>
+                    <button type="button" className="m01-sec-icon-btn" aria-label="ویرایش مخاطب" onClick={() => setEditing({ ...contact })}>
                       <Pencil size={14} />
                     </button>
                     <button
                       type="button"
-                      className="m01-icon-btn m01-icon-btn--danger"
+                      className="m01-sec-icon-btn m01-sec-icon-btn--danger"
                       aria-label="حذف مخاطب"
                       onClick={() => {
                         setContacts((prev) => prev.filter((item) => item.id !== contact.id));
@@ -242,7 +242,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({
                 </span>
                 <button
                   type="button"
-                  className="m01-icon-btn m01-icon-btn--danger"
+                  className="m01-sec-icon-btn m01-sec-icon-btn--danger"
                   aria-label="حذف گروه"
                   onClick={() => {
                     setGroups((prev) => prev.filter((item) => item.id !== group.id));
@@ -288,7 +288,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({
           <div className="m01-section-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-label="ویرایش مخاطب">
             <div className="m01-section-modal-header">
               <h3>{editing.id ? "ویرایش مخاطب" : "مخاطب جدید"}</h3>
-              <button type="button" className="m01-icon-btn" onClick={() => setEditing(null)} aria-label="بستن">
+              <button type="button" className="m01-sec-icon-btn" onClick={() => setEditing(null)} aria-label="بستن">
                 <X size={15} />
               </button>
             </div>

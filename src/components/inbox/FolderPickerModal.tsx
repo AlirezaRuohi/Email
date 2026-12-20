@@ -35,7 +35,7 @@ export const FolderPickerModal: React.FC<FolderPickerModalProps> = ({
         <h3>
           {mode === "move" ? "انتقال به پوشه" : "کپی به پوشه"} ({count.toLocaleString("fa-IR")} پیام)
         </h3>
-        <button type="button" className="m01-icon-btn" onClick={onClose} aria-label="بستن">
+        <button type="button" className="m01-sec-icon-btn" onClick={onClose} aria-label="بستن">
           <X size={15} />
         </button>
       </div>

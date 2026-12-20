@@ -113,10 +113,10 @@ export const FolderManagerPage: React.FC<FolderManagerPageProps> = ({
                       className="m01-section-input"
                       autoFocus
                     />
-                    <button type="button" className="m01-icon-btn" onClick={submitRename} aria-label="ذخیره نام">
+                    <button type="button" className="m01-sec-icon-btn" onClick={submitRename} aria-label="ذخیره نام">
                       <Check size={14} />
                     </button>
-                    <button type="button" className="m01-icon-btn" onClick={() => setEditingId(null)} aria-label="انصراف">
+                    <button type="button" className="m01-sec-icon-btn" onClick={() => setEditingId(null)} aria-label="انصراف">
                       <X size={14} />
                     </button>
                   </>
@@ -129,7 +129,7 @@ export const FolderManagerPage: React.FC<FolderManagerPageProps> = ({
                     <span className="m01-folder-row-actions">
                       <button
                         type="button"
-                        className="m01-icon-btn"
+                        className="m01-sec-icon-btn"
                         aria-label={`ویرایش ${folder.name}`}
                         onClick={() => {
                           setEditingId(folder.id);
@@ -140,7 +140,7 @@ export const FolderManagerPage: React.FC<FolderManagerPageProps> = ({
                       </button>
                       <button
                         type="button"
-                        className="m01-icon-btn m01-icon-btn--danger"
+                        className="m01-sec-icon-btn m01-sec-icon-btn--danger"
                         aria-label={`حذف ${folder.name}`}
                         onClick={() => onDelete(folder.id)}
                       >
