@@ -1548,7 +1548,7 @@
   flex-direction: row;
   align-items: stretch;
   gap: 10px;
-  padding: 2px 2px 18px;
+  padding: 2px 5px 18px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
