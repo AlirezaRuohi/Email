@@ -1204,6 +1204,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               classNames={{
                 root: "m01-bulk-overflow-root",
                 track: "m01-bulk-actions-track",
+                overflowMenu: "m01-quick-select-menu",
                 toggle: "m01-bulk-toggle",
               }}
             />
