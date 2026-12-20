@@ -8,7 +8,7 @@ import {
   Import, Download, BriefcaseBusiness, Volume2, VolumeX, Moon, Sun,
   UserRound, KeyRound, MonitorSmartphone, Mails, type LucideIcon,
 } from "lucide-react";
-import type { MailFolder } from "../../types/mail";
+import type { MailFolder, CustomFolder } from "../../types/mail";
 import { GlassSearch } from "../shared/GlassSearch";
 import type { GlassSearchLayer, GlassSearchItem } from "../shared/GlassSearch";
 import { NotificationBell } from "../shared/NotificationBell";
@@ -53,6 +53,7 @@ interface InboxSidebarProps {
   inboxCount: number;
   isMuted?: boolean;
   onNavigate?: (section: string, item: string) => void;
+  customFolders?: CustomFolder[];
   folderCounts?: Partial<Record<string, number>>;
   notifications?: AppNotification[];
   onNotificationArchive?: (messageId: string) => void;
@@ -233,6 +234,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   inboxCount,
   isMuted = false,
   onNavigate,
+  customFolders = [],
   folderCounts,
   notifications,
   onNotificationArchive,
@@ -291,6 +293,27 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
     onProfileAction?.(actionId);
     setIsProfileOpen(false);
   };
+
+  const groups = React.useMemo(
+    () =>
+      GROUPS.map((group) =>
+        group.id === "messages" && customFolders.length > 0
+          ? {
+              ...group,
+              entries: [
+                ...group.entries,
+                ...customFolders.map((folder): NavEntry => ({
+                  id: folder.id,
+                  label: folder.name,
+                  folder: folder.id as MailFolder,
+                  icon: FolderOpen,
+                })),
+              ],
+            }
+          : group,
+      ),
+    [customFolders],
+  );
 
   const handleEntryClick = (group: NavGroup, entry: NavEntry) => {
     playActivitySound("nav-switch", isMuted);
@@ -372,7 +395,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
         initial="hidden"
         animate="visible"
       >
-        {GROUPS.map((group) => {
+        {groups.map((group) => {
           const GroupIcon = group.icon;
           const isExpanded = openId === group.id;
           const activeIndex = group.entries.findIndex((entry) =>

@@ -34,6 +34,7 @@ export interface ComposeDraft {
   sensitivity?: "normal" | "internal" | "confidential";
   requestReadReceipt?: boolean;
   requestDeliveryReceipt?: boolean;
+  attachments?: string[];
 }
 
 export interface ComposeRequest {
@@ -166,7 +167,9 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   const [quickMenu, setQuickMenu] = useState<"contacts" | "templates" | null>(null);
   const [spellCheckEnabled, setSpellCheckEnabled] = useState(true);
   const [recipientInput, setRecipientInput] = useState("");
-  const [attachments, setAttachments] = useState<string[]>([]);
+  const [attachments, setAttachments] = useState<string[]>(
+    () => request.draft?.attachments ?? [],
+  );
   const [isMaximized, setIsMaximized] = useState(false);
   const [isSchedulePickerOpen, setIsSchedulePickerOpen] = useState(false);
   const recipientInputRef = useRef<HTMLInputElement>(null);

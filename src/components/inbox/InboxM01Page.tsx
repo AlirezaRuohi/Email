@@ -9,6 +9,7 @@ import { ContactStoryViewer } from "./ContactStoryViewer";
 import { AddFavoriteContactModal } from "./AddFavoriteContactModal";
 import { MessageReader } from "./MessageReader";
 import { TemplateGallery } from "./TemplateGallery";
+import { SectionRouter, type ActiveSection } from "../sections/SectionRouter";
 import { ComposeWindow } from "./ComposeWindow";
 import type { ComposeDraft, ComposeRequest } from "./ComposeWindow";
 import { formatScheduledDateTime } from "./composeSchedule";
@@ -21,6 +22,7 @@ import {
 import { sortMessagesNewestFirst } from "../../utils/mailSort";
 import type {
   FavoriteContact,
+  CustomFolder,
   MailCategory,
   MailFolder,
   MailMessage,
@@ -30,6 +32,7 @@ import type {
 } from "../../types/mail";
 import { useTelegraphAudio } from "../../hooks/useTelegraphAudio";
 import "../../styles/inbox.css";
+import "../../styles/sections.css";
 
 interface InboxM01PageProps {
   userName?: string;
@@ -111,6 +114,9 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   const [messages, setMessages] = useState<MailMessage[]>(() =>
     sortMessagesNewestFirst([...INITIAL_MESSAGES, ...FOLDER_MESSAGES]),
   );
+  const [customFolders, setCustomFolders] = useState<CustomFolder[]>([]);
+  const customFolderSeq = useRef(0);
+  const [activeSection, setActiveSection] = useState<ActiveSection | null>(null);
   const [templates, setTemplates] = useState<MailTemplate[]>(INITIAL_TEMPLATES);
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(
     null,
@@ -275,6 +281,92 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     playUiButtonClick("default");
     setActiveFolder(folder);
     setSelectedMessageId("");
+  };
+
+  const handleCreateFolder = (name: string) => {
+    customFolderSeq.current += 1;
+    setCustomFolders((prev) => [
+      ...prev,
+      { id: `custom-${customFolderSeq.current}`, name },
+    ]);
+    triggerToast(`پوشه «${name}» ساخته شد`);
+  };
+
+  const handleRenameFolder = (id: CustomFolder["id"], name: string) => {
+    setCustomFolders((prev) =>
+      prev.map((folder) => (folder.id === id ? { ...folder, name } : folder)),
+    );
+    triggerToast("نام پوشه به‌روزرسانی شد");
+  };
+
+  const handleDeleteFolder = (id: CustomFolder["id"]) => {
+    setCustomFolders((prev) => prev.filter((folder) => folder.id !== id));
+    setMessages((prev) =>
+      prev.map((message) =>
+        message.folder === id ? { ...message, folder: "inbox" } : message,
+      ),
+    );
+    if (activeFolder === id) setActiveFolder("inbox");
+    triggerToast("پوشه حذف شد؛ نامه‌های آن به صندوق ورودی منتقل شدند");
+  };
+
+  const handleBulkMoveFolder = (ids: string[], folder: MailFolder) => {
+    runBulkWithUndo(ids, "نامه به پوشه مقصد منتقل شد", (message) => ({
+      ...message,
+      folder,
+    }));
+  };
+
+  const handleBulkCopyFolder = (ids: string[], folder: MailFolder) => {
+    const snapshot = messages;
+    const copies = ids
+      .map((id) => messages.find((message) => message.id === id))
+      .filter((message): message is MailMessage => Boolean(message))
+      .map((message) => ({
+        ...message,
+        id: `${message.id}-copy-${(localMessageSeq += 1)}`,
+        folder,
+      }));
+    setMessages((prev) => [...prev, ...copies]);
+    triggerBulkToast(
+      `${copies.length.toLocaleString("fa-IR")} رونوشت به پوشه مقصد اضافه شد`,
+      () => setMessages(snapshot),
+    );
+  };
+
+  const handleBulkToggleLabel = (ids: string[], labelId: string) => {
+    runBulkWithUndo(ids, "برچسب‌ها به‌روزرسانی شد", (message) => {
+      const current = message.labels ?? [];
+      const has = current.includes(labelId);
+      return {
+        ...message,
+        labels: has
+          ? current.filter((id) => id !== labelId)
+          : [...current, labelId],
+      };
+    });
+  };
+
+  const handleForwardAsAttachment = (ids: string[]) => {
+    const targets = messages.filter((message) => ids.includes(message.id));
+    if (targets.length === 0) return;
+    const first = targets[0];
+    setEditingTemplateId(null);
+    setComposeRequest({
+      mode: "new",
+      subject: `انتقال به عنوان پیوست: ${first.subject}`,
+      draft: {
+        to: "",
+        cc: "",
+        bcc: "",
+        subject: `انتقال به عنوان پیوست: ${first.subject}`,
+        body: "",
+        isHighPriority: false,
+        schedule: "now",
+        attachments: targets.map((message) => `${message.id}.eml`),
+      },
+    });
+    triggerToast("پیش‌نویس انتقال به عنوان پیوست باز شد");
   };
 
   const filteredMessages = useMemo(() => {
@@ -877,7 +969,23 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           onToggleMute={toggleMute}
           isMuted={isMuted}
           activeFolder={activeFolder}
-          onSelectFolder={handleSelectFolder}
+          customFolders={customFolders}
+          onSelectFolder={(folder) => {
+            setActiveSection(null);
+            handleSelectFolder(folder);
+          }}
+          onProfileAction={(actionId) => {
+            playUiButtonClick("default");
+            const targets: Record<string, ActiveSection> = {
+              profile: { group: "حساب", item: "پروفایل" },
+              security: { group: "حساب", item: "امنیت و 2FA" },
+              sessions: { group: "حساب", item: "نشست‌های فعال" },
+              aliases: { group: "حساب", item: "Aliases" },
+              settings: { group: "تنظیمات", item: "حساب‌ها و هویت‌ها" },
+            };
+            const target = targets[actionId];
+            if (target) setActiveSection(target);
+          }}
           folderCounts={folderCounts}
           notifications={notifications}
           onNotificationArchive={handleNotificationArchive}
@@ -900,11 +1008,25 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
               setIsReaderSettingsOpen(true);
               return;
             }
-            triggerToast(`بخش «${section} / ${item}» در حال آماده‌سازی است`);
+            playUiButtonClick("default");
+            setActiveSection({ group: section, item });
           }}
         />
 
-        {activeFolder === "templates" ? (
+        {activeSection ? (
+          <SectionRouter
+            section={activeSection}
+            customFolders={customFolders}
+            userName={userName}
+            userEmail="m.hosseini@ustmb.ac.ir"
+            userRole="کارشناس آموزش"
+            onCreateFolder={handleCreateFolder}
+            onRenameFolder={handleRenameFolder}
+            onDeleteFolder={handleDeleteFolder}
+            onClose={() => setActiveSection(null)}
+            onToast={triggerToast}
+          />
+        ) : activeFolder === "templates" ? (
           <TemplateGallery
             templates={templates}
             onUse={(template) => {
@@ -1032,6 +1154,12 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
               onBulkJunk={handleBulkJunk}
               onBulkStar={handleBulkStar}
               onBulkPriority={handleBulkPriority}
+              customFolders={customFolders}
+              folderTitle={customFolders.find((folder) => folder.id === activeFolder)?.name}
+              onBulkMoveFolder={handleBulkMoveFolder}
+              onBulkCopyFolder={handleBulkCopyFolder}
+              onBulkToggleLabel={handleBulkToggleLabel}
+              onForwardAsAttachment={handleForwardAsAttachment}
               onNewDraft={(origin) => {
                 playUiButtonClick("default");
                 setEditingTemplateId(null);

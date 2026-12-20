@@ -1,5 +1,18 @@
 export type MailCategory = "all" | "educational" | "research" | "admin";
 export type StoryOrigin = "contacts" | "messages";
+export type CustomFolderId = `custom-${string}`;
+
+export interface CustomFolder {
+  id: CustomFolderId;
+  name: string;
+}
+
+export interface MailLabel {
+  id: string;
+  name: string;
+  color: string;
+}
+
 export type MailFolder =
   | "inbox"
   | "sent"
@@ -11,7 +24,8 @@ export type MailFolder =
   | "junk"
   | "trash"
   | "templates"
-  | "reminders";
+  | "reminders"
+  | CustomFolderId;
 export type SidebarSectionId = MailFolder;
 
 export interface FavoriteContact {
@@ -69,6 +83,7 @@ export interface MailMessage {
   isHighPriority?: boolean;
   isStarred: boolean;
   isUnread: boolean;
+  labels?: string[];
   /** Physical folder; omitted messages are treated as inbox messages. */
   folder?: MailFolder;
   toRecipients?: string[];

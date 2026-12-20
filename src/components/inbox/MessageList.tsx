@@ -15,13 +15,16 @@ import {
   type OverflowActionItem,
   type OverflowActionGroup,
 } from "../ui/overflow-actions";
-import type { MailFolder } from "../../types/mail";
+import type { MailFolder, CustomFolder } from "../../types/mail";
 import type {
   FavoriteContact,
   MailCategory,
   MailMessage,
   StoryOrigin,
 } from "../../types/mail";
+import { FolderPickerModal } from "./FolderPickerModal";
+import { LabelPickerModal } from "./LabelPickerModal";
+import { MAIL_LABELS } from "../../data/mockSections";
 import { FavoriteContacts } from "./FavoriteContacts";
 import { PluckedTab } from "./PluckedTab";
 import { CategoryGlassSelect } from "./CategoryGlassSelect";
@@ -67,6 +70,12 @@ interface MessageListProps {
   onBulkJunk: (ids: string[]) => void;
   onBulkStar: (ids: string[], starred: boolean) => void;
   onBulkPriority: (ids: string[], high: boolean) => void;
+  customFolders?: CustomFolder[];
+  folderTitle?: string;
+  onBulkMoveFolder: (ids: string[], folder: MailFolder) => void;
+  onBulkCopyFolder: (ids: string[], folder: MailFolder) => void;
+  onBulkToggleLabel: (ids: string[], labelId: string) => void;
+  onForwardAsAttachment: (ids: string[]) => void;
 }
 
 const FOLDER_META: Record<string, { title: string; empty: string }> = {
@@ -558,6 +567,12 @@ export const MessageList: React.FC<MessageListProps> = ({
   onBulkJunk,
   onBulkStar,
   onBulkPriority,
+  customFolders = [],
+  folderTitle,
+  onBulkMoveFolder,
+  onBulkCopyFolder,
+  onBulkToggleLabel,
+  onForwardAsAttachment,
 }) => {
   const categories = CATEGORY_LABELS.map((tab) => ({
     ...tab,
@@ -591,6 +606,8 @@ export const MessageList: React.FC<MessageListProps> = ({
   const [keptSelectedId, setKeptSelectedId] = useState<string | null>(null);
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [overflowOpen, setOverflowOpen] = useState(false);
+  const [folderPickerMode, setFolderPickerMode] = useState<"move" | "copy" | null>(null);
+  const [labelPickerOpen, setLabelPickerOpen] = useState(false);
   const unselectTimerRef = useRef<number | null>(null);
 
   const markUnselecting = (id: string) => {
@@ -749,6 +766,12 @@ export const MessageList: React.FC<MessageListProps> = ({
   const allSelectedPriority =
     selectedMessages.length > 0 &&
     selectedMessages.every((message) => Boolean(message.isHighPriority));
+  const labelsOfSelected: Record<string, boolean> = {};
+  MAIL_LABELS.forEach((label) => {
+    labelsOfSelected[label.id] =
+      selectedMessages.length > 0 &&
+      selectedMessages.every((message) => message.labels?.includes(label.id));
+  });
 
   const applyQuickSelect = (kind: "all" | "unread" | "read" | "starred" | "invert") => {
     const nextIds = visibleMessages
@@ -958,25 +981,25 @@ export const MessageList: React.FC<MessageListProps> = ({
           id: "bulk-move-folder",
           label: "انتقال به پوشه...",
           icon: <FolderInput size={14} />,
-          disabled: true,
+          onClick: () => setFolderPickerMode("move"),
           className: "m01-bulk-action",
-          ariaLabel: "انتقال به پوشه (به‌زودی)",
+          ariaLabel: "انتقال به پوشه",
         },
         {
           id: "bulk-copy-folder",
           label: "کپی به پوشه...",
           icon: <Copy size={14} />,
-          disabled: true,
+          onClick: () => setFolderPickerMode("copy"),
           className: "m01-bulk-action",
-          ariaLabel: "کپی به پوشه (به‌زودی)",
+          ariaLabel: "کپی به پوشه",
         },
         {
           id: "bulk-labels",
           label: "برچسب‌گذاری...",
           icon: <Tags size={14} />,
-          disabled: true,
+          onClick: () => setLabelPickerOpen(true),
           className: "m01-bulk-action",
-          ariaLabel: "برچسب‌گذاری (به‌زودی)",
+          ariaLabel: "برچسب‌گذاری",
         },
       ],
     },
@@ -997,9 +1020,9 @@ export const MessageList: React.FC<MessageListProps> = ({
           id: "bulk-forward-attachment",
           label: "هدایت به عنوان پیوست",
           icon: <Paperclip size={14} />,
-          disabled: true,
+          onClick: () => onForwardAsAttachment(selectedIds),
           className: "m01-bulk-action",
-          ariaLabel: "هدایت به عنوان پیوست (به‌زودی)",
+          ariaLabel: "هدایت به عنوان پیوست",
         },
         {
           id: "bulk-download-eml",
@@ -1102,7 +1125,7 @@ export const MessageList: React.FC<MessageListProps> = ({
       </AnimatePresence>
 
       <div className="m01-inbox-title-row">
-        <h2 className="m01-inbox-title">{FOLDER_META[activeFolder]?.title ?? "مکاتبات"}</h2>
+        <h2 className="m01-inbox-title">{folderTitle ?? FOLDER_META[activeFolder]?.title ?? "مکاتبات"}</h2>
         {activeFolder === "inbox" ? (
           <span className="m01-inbox-red-badge">
             {messages.filter((message) => message.isUnread).length.toLocaleString("fa-IR")}
@@ -1416,6 +1439,28 @@ export const MessageList: React.FC<MessageListProps> = ({
           </motion.div>
         )}
       </AnimatePresence>
+
+      {folderPickerMode && (
+        <FolderPickerModal
+          mode={folderPickerMode}
+          count={selectedIds.length}
+          customFolders={customFolders}
+          onClose={() => setFolderPickerMode(null)}
+          onSelect={(folder) => {
+            if (folderPickerMode === "move") onBulkMoveFolder(selectedIds, folder);
+            else onBulkCopyFolder(selectedIds, folder);
+            setFolderPickerMode(null);
+          }}
+        />
+      )}
+      {labelPickerOpen && (
+        <LabelPickerModal
+          labels={MAIL_LABELS}
+          labelsOfSelected={labelsOfSelected}
+          onClose={() => setLabelPickerOpen(false)}
+          onToggle={(labelId) => onBulkToggleLabel(selectedIds, labelId)}
+        />
+      )}
     </section>
   );
 };

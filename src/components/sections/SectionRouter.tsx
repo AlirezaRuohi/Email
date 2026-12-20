@@ -1,0 +1,107 @@
+import React from "react";
+import type { CustomFolder } from "../../types/mail";
+import { FolderManagerPage } from "./FolderManagerPage";
+import { SettingsPage, type SettingsTab } from "./SettingsPage";
+import { ContactsPage, type ContactsTab } from "./ContactsPage";
+import { CalendarPage, type CalendarTab } from "./CalendarPage";
+import { SecurityPage, type SecurityTab } from "./SecurityPage";
+
+export interface ActiveSection {
+  group: string;
+  item: string;
+}
+
+interface SectionRouterProps {
+  section: ActiveSection;
+  customFolders: CustomFolder[];
+  userName: string;
+  userEmail: string;
+  userRole?: string;
+  onCreateFolder: (name: string) => void;
+  onRenameFolder: (id: CustomFolder["id"], name: string) => void;
+  onDeleteFolder: (id: CustomFolder["id"]) => void;
+  onClose: () => void;
+  onToast: (message: string) => void;
+}
+
+const settingsTab = (item: string): SettingsTab => {
+  if (item.includes("امضا")) return "signatures";
+  if (item.includes("فیلتر")) return "filters";
+  if (item.includes("پاسخ‌گوی")) return "vacation";
+  if (item.includes("هویت")) return "identities";
+  return "identities";
+};
+
+const securityTab = (item: string): SecurityTab => {
+  if (item.includes("امنیت") || item.includes("2FA") || item.includes("رمز")) return "security";
+  if (item.includes("نشست") || item.includes("دستگاه")) return "sessions";
+  if (item.includes("Aliases") || item.includes("هویت‌های ارسال")) return "aliases";
+  return "profile";
+};
+
+export const SectionRouter: React.FC<SectionRouterProps> = ({
+  section,
+  customFolders,
+  userName,
+  userEmail,
+  userRole,
+  onCreateFolder,
+  onRenameFolder,
+  onDeleteFolder,
+  onClose,
+  onToast,
+}) => {
+  const { group, item } = section;
+
+  if (item === "مدیریت پوشه‌ها") {
+    return (
+      <FolderManagerPage
+        customFolders={customFolders}
+        onCreate={onCreateFolder}
+        onRename={onRenameFolder}
+        onDelete={onDeleteFolder}
+        onClose={onClose}
+      />
+    );
+  }
+
+  if (group === "مخاطبان") {
+    const initialTab: ContactsTab = item.includes("گروه") || item.includes("توزیع") ? "groups" : "contacts";
+    return <ContactsPage initialTab={initialTab} onClose={onClose} onToast={onToast} />;
+  }
+
+  if (group === "تقویم") {
+    const initialTab: CalendarTab = item.includes("وظایف") ? "tasks" : "calendar";
+    return <CalendarPage initialTab={initialTab} onClose={onClose} onToast={onToast} />;
+  }
+
+  if (group === "تنظیمات" || group === "حساب") {
+    if (item.includes("امنیت") || item.includes("پروفایل") || item.includes("نشست") || item.includes("Aliases") || item.includes("رمز")) {
+      return (
+        <SecurityPage
+          initialTab={securityTab(item)}
+          userName={userName}
+          userEmail={userEmail}
+          userRole={userRole}
+          onClose={onClose}
+          onToast={onToast}
+        />
+      );
+    }
+    return (
+      <SettingsPage
+        initialTab={settingsTab(item)}
+        onClose={onClose}
+        onToast={onToast}
+      />
+    );
+  }
+
+  return (
+    <SettingsPage
+      initialTab={settingsTab(item)}
+      onClose={onClose}
+      onToast={onToast}
+    />
+  );
+};
