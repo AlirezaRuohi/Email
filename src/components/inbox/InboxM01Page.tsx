@@ -983,6 +983,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
               selectedMessageId={activeMessage?.id ?? ""}
               onSelectMessage={handleSelectMessage}
               onDeselectMessage={() => setReaderSuspended(true)}
+              readerSuspended={readerSuspended}
               onToggleStar={handleToggleStar}
               activeCategory={activeCategory}
               onSelectCategory={(cat) => {

@@ -42,6 +42,7 @@ interface MessageListProps {
   selectedMessageId: string;
   onSelectMessage: (id: string) => void;
   onDeselectMessage?: () => void;
+  readerSuspended?: boolean;
   onToggleStar: (id: string, e: React.MouseEvent) => void;
   onReorderMessages: (draggedId: string, targetId: string) => void;
   activeCategory: MailCategory;
@@ -533,6 +534,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   selectedMessageId,
   onSelectMessage,
   onDeselectMessage,
+  readerSuspended = false,
   onToggleStar,
   onReorderMessages,
   activeCategory,
@@ -760,10 +762,15 @@ export const MessageList: React.FC<MessageListProps> = ({
     setCheckedIds(nextSet);
     if (selectedMessageId && !nextSet.has(selectedMessageId)) {
       setExcludedSelectedId(selectedMessageId);
+      setKeptSelectedId(selectedMessageId);
+      onDeselectMessage?.();
     } else {
       setExcludedSelectedId(null);
+      setKeptSelectedId(null);
+      if (selectedMessageId && readerSuspended) {
+        onSelectMessage(selectedMessageId);
+      }
     }
-    setKeptSelectedId(null);
   };
 
   const folderIs = (folder: MailFolder) => activeFolder === folder;
