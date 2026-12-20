@@ -30,6 +30,12 @@ export type OverflowActionItem = {
   className?: string;
 };
 
+export type OverflowActionGroup = {
+  id: string;
+  label: ReactNode;
+  items: OverflowActionItem[];
+};
+
 export type OverflowActionsClassNames = {
   root?: string;
   track?: string;
@@ -38,6 +44,7 @@ export type OverflowActionsClassNames = {
   primaryAction?: string;
   overflowAction?: string;
   overflowMenu?: string;
+  overflowGroupLabel?: string;
   toggle?: string;
   icon?: string;
   label?: string;
@@ -45,7 +52,8 @@ export type OverflowActionsClassNames = {
 
 export interface OverflowActionsProps {
   primaryActions: OverflowActionItem[];
-  overflowActions: OverflowActionItem[];
+  overflowActions?: OverflowActionItem[];
+  overflowGroups?: OverflowActionGroup[];
   expanded?: boolean;
   defaultExpanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
@@ -73,7 +81,8 @@ const FADE_VARIANTS = {
 
 export function OverflowActions({
   primaryActions,
-  overflowActions,
+  overflowActions = [],
+  overflowGroups,
   expanded,
   defaultExpanded = false,
   onExpandedChange,
@@ -132,19 +141,51 @@ export function OverflowActions({
               transition={transition}
               className={cn("oa-overflow-menu", classNames?.overflowMenu)}
             >
-              {overflowActions.map((item) => (
-                <ActionButton
-                  key={item.id}
-                  item={item}
-                  size={size}
-                  overflow
-                  visible={isExpanded}
-                  onAction={handleAction}
-                  className={cn(classNames?.action, classNames?.overflowAction)}
-                  iconClassName={classNames?.icon}
-                  labelClassName={classNames?.label}
-                />
-              ))}
+              {overflowGroups && overflowGroups.length > 0
+                ? overflowGroups.map((group) => (
+                    <div className="oa-overflow-group" key={group.id}>
+                      <div
+                        className={cn(
+                          "oa-overflow-group-label",
+                          classNames?.overflowGroupLabel,
+                        )}
+                      >
+                        {group.label}
+                      </div>
+                      {group.items.map((item) => (
+                        <ActionButton
+                          key={item.id}
+                          item={item}
+                          size={size}
+                          overflow
+                          visible={isExpanded}
+                          onAction={handleAction}
+                          className={cn(
+                            classNames?.action,
+                            classNames?.overflowAction,
+                          )}
+                          iconClassName={classNames?.icon}
+                          labelClassName={classNames?.label}
+                        />
+                      ))}
+                    </div>
+                  ))
+                : overflowActions.map((item) => (
+                    <ActionButton
+                      key={item.id}
+                      item={item}
+                      size={size}
+                      overflow
+                      visible={isExpanded}
+                      onAction={handleAction}
+                      className={cn(
+                        classNames?.action,
+                        classNames?.overflowAction,
+                      )}
+                      iconClassName={classNames?.icon}
+                      labelClassName={classNames?.label}
+                    />
+                  ))}
             </motion.div>
           ) : null}
         </AnimatePresence>

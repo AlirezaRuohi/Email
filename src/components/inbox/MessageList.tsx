@@ -7,9 +7,14 @@ import { isSortable, useSortable } from "@dnd-kit/react/sortable";
 import {
   Search, Star, Check, Pin, Trash2, Pencil, Send, Ban,
   ArchiveRestore, ShieldCheck, Clock3, Plus, X, ArrowUpDown, Filter, GripVertical,
-  Archive, MailOpen, Mail, ShieldAlert,
+  Archive, MailOpen, Mail, ShieldAlert, ChevronDown, FolderInput, Copy, Tags,
+  Paperclip, Download, Printer, ArrowLeftRight,
 } from "lucide-react";
-import type { OverflowActionItem } from "../ui/overflow-actions";
+import {
+  OverflowActions,
+  type OverflowActionItem,
+  type OverflowActionGroup,
+} from "../ui/overflow-actions";
 import type { MailFolder } from "../../types/mail";
 import type {
   FavoriteContact,
@@ -584,6 +589,8 @@ export const MessageList: React.FC<MessageListProps> = ({
   const [excludedSelectedId, setExcludedSelectedId] = useState<string | null>(null);
   const [unselectingId, setUnselectingId] = useState<string | null>(null);
   const [keptSelectedId, setKeptSelectedId] = useState<string | null>(null);
+  const [quickMenuOpen, setQuickMenuOpen] = useState(false);
+  const [overflowOpen, setOverflowOpen] = useState(false);
   const unselectTimerRef = useRef<number | null>(null);
 
   const markUnselecting = (id: string) => {
@@ -716,6 +723,15 @@ export const MessageList: React.FC<MessageListProps> = ({
     setKeptSelectedId(null);
   };
 
+  const [previousCheckedCount, setPreviousCheckedCount] = useState(checkedCount);
+  if (previousCheckedCount !== checkedCount) {
+    setPreviousCheckedCount(checkedCount);
+    if (checkedCount === 0) {
+      setQuickMenuOpen(false);
+      setOverflowOpen(false);
+    }
+  }
+
   const selectedMessages = messages.filter((message) =>
     effectiveCheckedIds.has(message.id),
   );
@@ -726,6 +742,9 @@ export const MessageList: React.FC<MessageListProps> = ({
   const allSelectedStarred =
     selectedMessages.length > 0 &&
     selectedMessages.every((message) => message.isStarred);
+  const allSelectedPriority =
+    selectedMessages.length > 0 &&
+    selectedMessages.every((message) => Boolean(message.isHighPriority));
 
   const applyQuickSelect = (kind: "all" | "unread" | "read" | "starred" | "invert") => {
     const nextIds = visibleMessages
@@ -815,9 +834,98 @@ export const MessageList: React.FC<MessageListProps> = ({
           ariaLabel: "انتقال نامه‌های انتخاب‌شده به زباله‌دان",
         };
 
-  const overflowActions: OverflowActionItem[] = [];
+  const escapeHtml = (value: string) =>
+    value
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const bulkDownloadEml = () => {
+    selectedMessages.forEach((message) => {
+      const body = [
+        message.greeting,
+        ...message.bodyParagraphs,
+        message.signature,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+      const eml = [
+        `From: ${message.senderName} <${message.senderEmail}>`,
+        ...(message.toRecipients?.length
+          ? [`To: ${message.toRecipients.join(", ")}`]
+          : []),
+        `Subject: ${message.subject}`,
+        `Date: ${message.timestamp}`,
+        `Message-ID: <${message.id}@email.local>`,
+        "MIME-Version: 1.0",
+        'Content-Type: text/plain; charset="UTF-8"',
+        "Content-Transfer-Encoding: 8bit",
+        "",
+        body,
+      ].join("\r\n");
+      const url = URL.createObjectURL(
+        new Blob([eml], { type: "message/rfc822;charset=utf-8" }),
+      );
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${message.id}.eml`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    });
+  };
+
+  const bulkPrint = () => {
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) return;
+    const articles = selectedMessages
+      .map((message) => {
+        const paragraphs = [
+          message.greeting,
+          ...message.bodyParagraphs,
+          message.signature,
+        ]
+          .filter(Boolean)
+          .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
+          .join("");
+        return `<article style="margin-bottom:24px"><h2>${escapeHtml(message.subject)}</h2><p>از: ${escapeHtml(message.senderName)} (${escapeHtml(message.senderEmail)}) — ${escapeHtml(message.timestamp)}</p>${paragraphs}</article>`;
+      })
+      .join("");
+    printWindow.document.write(
+      `<!DOCTYPE html><html dir="rtl" lang="fa"><head><meta charset="utf-8"><title>چاپ مکاتبات</title></head><body>${articles}<script>window.onload = function () { window.print(); }</script></body></html>`,
+    );
+    printWindow.document.close();
+  };
+
+  const statusItems: OverflowActionItem[] = [];
+  if (!folderIs("drafts")) {
+    statusItems.push({
+      id: "bulk-star",
+      label: allSelectedStarred ? "برداشتن ستاره" : "افزودن ستاره",
+      icon: <Star size={14} />,
+      onClick: () => onBulkStar(selectedIds, !allSelectedStarred),
+      className: "m01-bulk-action",
+      ariaLabel: "افزودن یا برداشتن ستاره",
+    });
+    statusItems.push({
+      id: "bulk-priority",
+      label: allSelectedPriority ? "لغو اولویت بالا" : "تعیین اولویت بالا",
+      icon: <Pin size={14} />,
+      onClick: () => onBulkPriority(selectedIds, !allSelectedPriority),
+      className: "m01-bulk-action",
+      ariaLabel: "تغییر اولویت بالا",
+    });
+    statusItems.push({
+      id: "bulk-unread",
+      label: "علامت‌گذاری به عنوان خوانده‌نشده",
+      icon: <Mail size={14} />,
+      onClick: () => onBulkMarkRead(selectedIds, true),
+      className: "m01-bulk-action",
+      ariaLabel: "علامت‌گذاری به‌عنوان خوانده‌نشده",
+    });
+  }
   if (folderIs("junk")) {
-    overflowActions.push({
+    statusItems.push({
       id: "bulk-not-spam",
       label: "هرزنامه نیست",
       icon: <ShieldCheck size={14} />,
@@ -826,50 +934,101 @@ export const MessageList: React.FC<MessageListProps> = ({
       ariaLabel: "این نامه‌ها هرزنامه نیستند",
     });
   } else if (!folderIs("drafts") && !folderIs("trash")) {
-    overflowActions.push({
+    statusItems.push({
       id: "bulk-junk",
-      label: "گزارش هرزنامه",
+      label: "گزارش هرزنامه (اسپم)",
       icon: <ShieldAlert size={14} />,
       onClick: () => onBulkJunk(selectedIds),
       className: "m01-bulk-action",
       ariaLabel: "گزارش هرزنامه",
     });
   }
-  if (!folderIs("drafts")) {
-    overflowActions.push({
-      id: "bulk-star",
-      label: allSelectedStarred ? "برداشتن ستاره" : "افزودن ستاره",
-      icon: <Star size={14} />,
-      onClick: () => onBulkStar(selectedIds, !allSelectedStarred),
-      className: "m01-bulk-action",
-      ariaLabel: "افزودن یا برداشتن ستاره",
-    });
-    if (!allSelectedRead) {
-      overflowActions.push({
-        id: "bulk-unread-overflow",
-        label: "خوانده‌نشده",
-        icon: <Mail size={14} />,
-        onClick: () => onBulkMarkRead(selectedIds, true),
-        className: "m01-bulk-action",
-        ariaLabel: "علامت‌گذاری به‌عنوان خوانده‌نشده",
-      });
-    }
-    overflowActions.push({
-      id: "bulk-priority",
-      label: "اولویت بالا",
-      icon: <Pin size={14} />,
-      onClick: () => onBulkPriority(selectedIds, true),
-      className: "m01-bulk-action",
-      ariaLabel: "تغییر اولویت به بالا",
-    });
-  }
+
+  const overflowGroups: OverflowActionGroup[] = [
+    {
+      id: "organize",
+      label: "سازمان‌دهی و انتقال",
+      items: [
+        {
+          id: "bulk-move-folder",
+          label: "انتقال به پوشه...",
+          icon: <FolderInput size={14} />,
+          disabled: true,
+          className: "m01-bulk-action",
+          ariaLabel: "انتقال به پوشه (به‌زودی)",
+        },
+        {
+          id: "bulk-copy-folder",
+          label: "کپی به پوشه...",
+          icon: <Copy size={14} />,
+          disabled: true,
+          className: "m01-bulk-action",
+          ariaLabel: "کپی به پوشه (به‌زودی)",
+        },
+        {
+          id: "bulk-labels",
+          label: "برچسب‌گذاری...",
+          icon: <Tags size={14} />,
+          disabled: true,
+          className: "m01-bulk-action",
+          ariaLabel: "برچسب‌گذاری (به‌زودی)",
+        },
+      ],
+    },
+    ...(statusItems.length > 0
+      ? [
+          {
+            id: "status",
+            label: "وضعیت و نشان‌گذاری",
+            items: statusItems,
+          },
+        ]
+      : []),
+    {
+      id: "others",
+      label: "اقدامات دیگر",
+      items: [
+        {
+          id: "bulk-forward-attachment",
+          label: "هدایت به عنوان پیوست",
+          icon: <Paperclip size={14} />,
+          disabled: true,
+          className: "m01-bulk-action",
+          ariaLabel: "هدایت به عنوان پیوست (به‌زودی)",
+        },
+        {
+          id: "bulk-download-eml",
+          label: "دانلود مکاتبات (.eml)",
+          icon: <Download size={14} />,
+          onClick: bulkDownloadEml,
+          className: "m01-bulk-action",
+          ariaLabel: "دانلود مکاتبات با فرمت eml",
+        },
+        {
+          id: "bulk-print",
+          label: "چاپ مکاتبات",
+          icon: <Printer size={14} />,
+          onClick: bulkPrint,
+          className: "m01-bulk-action",
+          ariaLabel: "چاپ مکاتبات",
+        },
+        {
+          id: "bulk-invert",
+          label: "معکوس کردن انتخاب",
+          icon: <ArrowLeftRight size={14} />,
+          onClick: () => applyQuickSelect("invert"),
+          className: "m01-bulk-action",
+          ariaLabel: "معکوس کردن انتخاب",
+        },
+      ],
+    },
+  ];
 
   const primaryDockActions = [
     readUnreadAction,
     ...(archiveAction ? [archiveAction] : []),
     deleteAction,
   ];
-  const selectionActions = [...primaryDockActions, ...overflowActions];
 
   const handleToggleChecked = (id: string) => {
     playActivitySound(checkedIds.has(id) ? "star-off" : "star-on", isMuted);
@@ -998,62 +1157,7 @@ export const MessageList: React.FC<MessageListProps> = ({
         </div>
       </div>
 
-      {messages.length > 0 && (
-        <div className="m01-selection-toolbar">
-          <div className="m01-selection-toolbar-main">
-            <span className="m01-selection-toolbar-count">
-              {checkedCount.toLocaleString("fa-IR")} پیام انتخاب شد
-            </span>
-            <button
-              type="button"
-              className="m01-selection-select-all"
-              onClick={() => applyQuickSelect("all")}
-            >
-              <Check size={13} strokeWidth={3} />
-              <span>انتخاب همه</span>
-            </button>
-            <button
-              type="button"
-              className="m01-selection-clear"
-              onClick={clearAllChecked}
-              disabled={checkedCount === 0}
-              aria-label="لغو انتخاب‌ها"
-              title="لغو انتخاب‌ها"
-            >
-              <X size={14} strokeWidth={2.8} />
-              <span>لغو انتخاب</span>
-            </button>
-          </div>
-          <div className="m01-selection-toolbar-actions" aria-label="عملیات پیام‌های انتخاب‌شده">
-            {selectionActions.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`m01-selection-action ${item.className ?? ""}`}
-                onClick={item.onClick}
-                disabled={item.disabled}
-                aria-label={item.ariaLabel}
-                title={typeof item.label === "string" ? item.label : undefined}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </div>
-          <div className="m01-selection-quick-actions" aria-label="انتخاب سریع">
-            {([
-              ["unread", "خوانده‌نشده‌ها"],
-              ["read", "خوانده‌شده‌ها"],
-              ["starred", "ستاره‌دارها"],
-              ["invert", "معکوس کردن انتخاب"],
-            ] as const).map(([kind, label]) => (
-              <button key={kind} type="button" onClick={() => applyQuickSelect(kind)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+
 
       {(activeFolder === "inbox" || activeFolder === "starred" || activeFolder === "faculty") && (
         <div className="m01-tabs-row" role="tablist" aria-label="دسته‌بندی مکاتبات">
@@ -1180,6 +1284,139 @@ export const MessageList: React.FC<MessageListProps> = ({
         </div>
       </DragDropProvider>
 
+      <AnimatePresence>
+        {checkedCount >= 1 && (
+          <motion.div
+            key="bulk-dock"
+            className="m01-bulk-dock"
+            initial={{ y: 90, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 90, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+          >
+            {(quickMenuOpen || overflowOpen) && (
+              <div
+                className="m01-bulk-backdrop"
+                onClick={() => {
+                  setQuickMenuOpen(false);
+                  setOverflowOpen(false);
+                }}
+              />
+            )}
+            <div className="m01-bulk-dock-counter">
+              <span className="m01-bulk-counter-check" aria-hidden="true">
+                <Check size={13} strokeWidth={3} color="#FFFFFF" />
+              </span>
+              <button
+                type="button"
+                className="m01-bulk-counter"
+                aria-expanded={quickMenuOpen}
+                onClick={() => {
+                  setQuickMenuOpen((open) => !open);
+                  setOverflowOpen(false);
+                }}
+              >
+                <span>
+                  {checkedCount.toLocaleString("fa-IR")} پیام انتخاب شد
+                </span>
+                <ChevronDown
+                  size={13}
+                  strokeWidth={2.6}
+                  style={{
+                    transform: quickMenuOpen ? "rotate(180deg)" : undefined,
+                  }}
+                />
+              </button>
+            </div>
+            <div className="m01-bulk-dock-divider" aria-hidden="true" />
+            <OverflowActions
+              primaryActions={primaryDockActions}
+              overflowGroups={overflowGroups}
+              expanded={overflowOpen}
+              onExpandedChange={(expanded) => {
+                setOverflowOpen(expanded);
+                if (expanded) setQuickMenuOpen(false);
+              }}
+              size="sm"
+              openLabel="عملیات بیشتر"
+              closeLabel="بستن عملیات"
+              collapseOnAction
+              classNames={{
+                root: "m01-bulk-overflow-root",
+                track: "m01-bulk-actions-track",
+                overflowMenu: "m01-bulk-menu",
+                overflowGroupLabel: "m01-bulk-menu-group-label",
+                overflowAction: "m01-bulk-menu-action",
+                toggle: "m01-bulk-toggle m01-bulk-toggle--dark",
+              }}
+            />
+            <button
+              type="button"
+              className="m01-bulk-clear m01-bulk-clear--labeled"
+              aria-label="لغو انتخاب‌ها"
+              title="لغو انتخاب‌ها"
+              onClick={clearAllChecked}
+            >
+              <X size={14} strokeWidth={2.8} />
+              <span>لغو</span>
+            </button>
+            {quickMenuOpen && (
+              <div className="m01-quick-select-menu" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    applyQuickSelect("all");
+                    setQuickMenuOpen(false);
+                  }}
+                >
+                  همه
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    applyQuickSelect("unread");
+                    setQuickMenuOpen(false);
+                  }}
+                >
+                  خوانده‌نشده‌ها
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    applyQuickSelect("read");
+                    setQuickMenuOpen(false);
+                  }}
+                >
+                  خوانده‌شده‌ها
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    applyQuickSelect("starred");
+                    setQuickMenuOpen(false);
+                  }}
+                >
+                  ستاره‌دارها
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    applyQuickSelect("invert");
+                    setQuickMenuOpen(false);
+                  }}
+                >
+                  معکوس کردن انتخاب
+                </button>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 };

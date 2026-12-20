@@ -1283,6 +1283,116 @@
   background-color: #eef1fe;
 }
 
+/* Bulk dock grouped overflow menu */
+.m01-bulk-menu {
+  width: 250px;
+  min-width: 0;
+  gap: 8px;
+  background-color: #ffffff;
+  border: 2.5px solid #111111;
+  border-radius: 12px;
+  box-shadow: 4px 4px 0px #111111;
+  padding: 6px;
+}
+
+.oa-overflow-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.oa-overflow-group + .oa-overflow-group {
+  border-top: 1.5px solid #e5e7eb;
+  padding-top: 6px;
+}
+
+.oa-overflow-group-label {
+  padding: 4px 10px 2px;
+  font-size: 0.66rem;
+  font-weight: 900;
+  color: #6b7280;
+  text-align: right;
+}
+
+.m01-bulk-menu-action.oa-action {
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: right;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background-color: transparent;
+  box-shadow: none;
+  font-size: 0.74rem;
+}
+
+.m01-bulk-menu-action.oa-action:hover:not(:disabled),
+.m01-bulk-menu-action.oa-action:active:not(:disabled) {
+  background-color: #eef1fe;
+  transform: none;
+  box-shadow: none;
+}
+
+.m01-bulk-toggle--dark {
+  background-color: #111111;
+  color: #ffffff;
+}
+
+.m01-bulk-clear--labeled {
+  width: auto;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.utl-night .m01-bulk-counter,
+.utl-night .m01-bulk-clear,
+.utl-night .m01-bulk-action {
+  background-color: #1a1d26;
+  color: #f4f1ea;
+  border-color: #3b4052;
+}
+
+.utl-night .m01-bulk-action.m01-bulk-action--danger {
+  background-color: #7f1d1d;
+  color: #fee2e2;
+  border-color: #3b4052;
+}
+
+.utl-night .m01-bulk-menu,
+.utl-night .m01-quick-select-menu {
+  background-color: #1a1d26;
+  border-color: #3b4052;
+  box-shadow: 4px 4px 0px #000000;
+}
+
+.utl-night .m01-bulk-menu-action.oa-action,
+.utl-night .m01-quick-select-menu button {
+  color: #f4f1ea;
+}
+
+.utl-night .m01-bulk-menu-action.oa-action:hover:not(:disabled),
+.utl-night .m01-bulk-menu-action.oa-action:active:not(:disabled),
+.utl-night .m01-quick-select-menu button:hover {
+  background-color: #262a38;
+}
+
+.utl-night .oa-overflow-group + .oa-overflow-group {
+  border-top-color: #3b4052;
+}
+
+.utl-night .oa-overflow-group-label {
+  color: #9ca3af;
+}
+
 .m01-toast {
   display: flex;
   align-items: center;
@@ -7731,103 +7841,3 @@ body:has(.utl-night) .m01-osb-thumb,
   color: #111111;
 }
 
-.m01-selection-toolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex-shrink: 0;
-  width: 100%;
-  min-width: 0;
-  padding: 8px 10px;
-  background: var(--bg-surface);
-  border: 2px solid var(--border-card);
-  border-radius: 12px;
-  box-shadow: 2px 2px 0 var(--border-ink);
-}
-
-.m01-selection-toolbar-main,
-.m01-selection-toolbar-actions,
-.m01-selection-quick-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
-}
-
-.m01-selection-toolbar-count {
-  margin-inline-end: auto;
-  color: var(--text-primary);
-  font-size: 0.76rem;
-  font-weight: 900;
-  white-space: nowrap;
-}
-
-.m01-selection-toolbar button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 30px;
-  padding: 4px 8px;
-  border: 2px solid #111111;
-  border-radius: 8px;
-  background: #FFFFFF;
-  color: #111111;
-  font-family: inherit;
-  font-size: 0.68rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.m01-selection-toolbar button:hover:not(:disabled) {
-  background: #EEF1FE;
-}
-
-.m01-selection-toolbar button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.m01-selection-toolbar button svg {
-  flex-shrink: 0;
-}
-
-.m01-selection-toolbar .m01-selection-select-all {
-  background: #FFD400;
-}
-
-.m01-selection-toolbar .m01-selection-clear {
-  background: #FEE2E2;
-  color: #B91C1C;
-}
-
-.m01-selection-toolbar .m01-selection-action.m01-bulk-action--danger {
-  background: #DC2626;
-  color: #FFFFFF;
-}
-
-.m01-selection-quick-actions button {
-  min-height: 26px;
-  padding: 3px 7px;
-  border-width: 1.5px;
-  background: var(--bg-subtle);
-  font-size: 0.64rem;
-}
-
-.utl-night .m01-selection-toolbar button {
-  background: #1A1D26;
-  color: #F4F1EA;
-  border-color: #3B4052;
-}
-
-.utl-night .m01-selection-toolbar .m01-selection-select-all {
-  background: #F5C800;
-  color: #111111;
-}
-
-.utl-night .m01-selection-toolbar .m01-selection-clear,
-.utl-night .m01-selection-toolbar .m01-selection-action.m01-bulk-action--danger {
-  background: #7F1D1D;
-  color: #FEE2E2;
-}
