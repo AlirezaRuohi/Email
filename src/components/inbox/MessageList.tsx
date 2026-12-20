@@ -1358,7 +1358,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               onClick={clearAllChecked}
             >
               <X size={14} strokeWidth={2.8} />
-              <span>لغو</span>
+              <span className="m01-dock-label">لغو</span>
             </button>
             {quickMenuOpen && (
               <div className="m01-quick-select-menu" role="menu">

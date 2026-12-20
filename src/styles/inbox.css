@@ -980,7 +980,7 @@
   max-width: calc(100% - 24px);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   background-color: #f6d658;
   border: 2.5px solid #111111;
   border-radius: 16px;
@@ -1345,11 +1345,55 @@
   height: 32px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 10px;
+  gap: 0;
+  padding: 0 8px;
   font-family: inherit;
   font-size: 0.74rem;
   font-weight: 900;
+  white-space: nowrap;
+}
+
+/* Compact single-line dock: action labels expand on hover/focus */
+.m01-bulk-dock .oa-primary-group .oa-action {
+  gap: 0;
+  padding: 0 9px;
+}
+
+.m01-bulk-dock .oa-primary-group .oa-action-label,
+.m01-bulk-clear--labeled .m01-dock-label {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 0.18s ease, opacity 0.18s ease;
+}
+
+.m01-bulk-dock .oa-primary-group .oa-action:hover,
+.m01-bulk-dock .oa-primary-group .oa-action:focus-visible {
+  gap: 6px;
+}
+
+.m01-bulk-dock .oa-primary-group .oa-action:hover .oa-action-label,
+.m01-bulk-dock .oa-primary-group .oa-action:focus-visible .oa-action-label,
+.m01-bulk-clear--labeled:hover .m01-dock-label,
+.m01-bulk-clear--labeled:focus-visible .m01-dock-label {
+  max-width: 120px;
+  opacity: 1;
+}
+
+.m01-bulk-clear--labeled:hover,
+.m01-bulk-clear--labeled:focus-visible {
+  gap: 5px;
+}
+
+.m01-bulk-dock-counter,
+.m01-bulk-counter {
+  min-width: 0;
+}
+
+.m01-bulk-counter > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
