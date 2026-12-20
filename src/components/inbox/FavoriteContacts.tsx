@@ -215,12 +215,7 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
                 aria-label={`مشاهده مکاتبات با ${contact.name}`}
               >
                 <span className="m01-contact-name">{contact.name}</span>
-                <span className="m01-contact-role">
-                  {contact.role}
-                  {storyUnreadCount > 1
-                    ? ` • ${storyUnreadCount.toLocaleString("fa-IR")} پیام`
-                    : ""}
-                </span>
+                <span className="m01-contact-role">{contact.role}</span>
               </button>
             </div>
           );
