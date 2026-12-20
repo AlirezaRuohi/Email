@@ -157,19 +157,10 @@ const sectionRootOf = (el: Element | null): HTMLElement | null => {
 const rectsIntersect = (a: DOMRect, b: DOMRect): boolean =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
-const sectionAtPoint = (x: number, y: number): HTMLElement | null => {
-  for (const node of document.elementsFromPoint(x, y)) {
-    const section = sectionRootOf(node);
-    if (section) return section;
-  }
-  return null;
-};
-
 const isThumbCovered = (el: HTMLElement, thumb: HTMLDivElement) => {
   const rect = thumb.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return true;
   const hostSection = sectionRootOf(el);
-  const viewportArea = window.innerWidth * window.innerHeight;
 
   const overlays = document.querySelectorAll<HTMLElement>(OVERLAY_SELECTOR);
   for (const overlay of overlays) {
@@ -188,22 +179,16 @@ const isThumbCovered = (el: HTMLElement, thumb: HTMLDivElement) => {
     if (overlayRect.width === 0 || overlayRect.height === 0) continue;
     if (!rectsIntersect(rect, overlayRect)) continue;
 
-    let scope: HTMLElement | "global" | null = sectionRootOf(overlay);
-    if (!scope) {
-      const isFullScreen =
-        overlayRect.width * overlayRect.height >= viewportArea * 0.9;
-      scope = isFullScreen
-        ? "global"
-        : sectionAtPoint(
-            overlayRect.left + overlayRect.width / 2,
-            overlayRect.top + overlayRect.height / 2,
-          ) ?? "global";
+    const domSection = sectionRootOf(overlay);
+    if (domSection) {
+      // A backdrop rendered inside a section hides only that section's
+      // thumbs; other panes keep their scrollbars visible.
+      if (hostSection && domSection !== hostSection) continue;
+      return true;
     }
-
-    if (scope === "global") return true;
-    if (hostSection && scope === hostSection) return true;
-    // Overlays of other sections (or of a different popup) never hide this
-    // thumb; only global layers do.
+    // Body-level overlay (global backdrop or portaled popup): any thumb
+    // it visually overlaps is covered.
+    return true;
   }
   return false;
 };

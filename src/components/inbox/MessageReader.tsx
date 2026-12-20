@@ -136,6 +136,22 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
       className: "m01-footer-btn",
       ariaLabel: "ارجاع",
     },
+    {
+      id: "reader-delete",
+      label: "حذف",
+      icon: <Trash2 size={14} />,
+      onClick: () => onDelete(false),
+      className: "m01-footer-btn m01-footer-btn--danger",
+      ariaLabel: "حذف",
+    },
+    {
+      id: "reader-print",
+      label: "چاپ",
+      icon: <Printer size={14} />,
+      onClick: () => window.print(),
+      className: "m01-footer-btn",
+      ariaLabel: "چاپ",
+    },
   ];
 
   const overflowReaderActions: OverflowActionItem[] = [
@@ -154,22 +170,6 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
       onClick: onJunk,
       className: "m01-footer-btn",
       ariaLabel: "گزارش هرزنامه",
-    },
-    {
-      id: "reader-delete",
-      label: "حذف",
-      icon: <Trash2 size={14} />,
-      onClick: () => onDelete(false),
-      className: "m01-footer-btn m01-footer-btn--danger",
-      ariaLabel: "حذف",
-    },
-    {
-      id: "reader-print",
-      label: "چاپ",
-      icon: <Printer size={14} />,
-      onClick: () => window.print(),
-      className: "m01-footer-btn",
-      ariaLabel: "چاپ",
     },
   ];
 
