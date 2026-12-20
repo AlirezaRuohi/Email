@@ -1351,21 +1351,49 @@
   font-size: 0.74rem;
   font-weight: 900;
   white-space: nowrap;
+  transition: gap 0.32s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Compact single-line dock: action labels expand on hover/focus */
 .m01-bulk-dock .oa-primary-group .oa-action {
   gap: 0;
   padding: 0 9px;
+  transition: transform 0.08s ease, box-shadow 0.08s ease,
+    gap 0.32s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .m01-bulk-dock .oa-primary-group .oa-action-label,
-.m01-bulk-clear--labeled .m01-dock-label {
+.m01-bulk-clear--labeled .m01-dock-label,
+.m01-bulk-dock .oa-toggle-label {
   max-width: 0;
   opacity: 0;
   overflow: hidden;
   white-space: nowrap;
-  transition: max-width 0.18s ease, opacity 0.18s ease;
+  transition: max-width 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Three-dots toggle: icon-only at rest, word reveals beside icon on hover */
+.m01-bulk-dock .oa-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  gap: 0;
+  padding: 0 6px;
+  transition: transform 0.08s ease, box-shadow 0.08s ease,
+    gap 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.m01-bulk-dock .oa-toggle:hover,
+.m01-bulk-dock .oa-toggle:focus-visible {
+  gap: 6px;
+}
+
+.m01-bulk-dock .oa-toggle:hover .oa-toggle-label,
+.m01-bulk-dock .oa-toggle:focus-visible .oa-toggle-label {
+  max-width: 120px;
+  opacity: 1;
 }
 
 .m01-bulk-dock .oa-primary-group .oa-action:hover,

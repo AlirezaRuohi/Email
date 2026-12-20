@@ -8,7 +8,7 @@ import {
   Search, Star, Check, Pin, Trash2, Pencil, Send, Ban,
   ArchiveRestore, ShieldCheck, Clock3, Plus, X, ArrowUpDown, Filter, GripVertical,
   Archive, MailOpen, Mail, ShieldAlert, ChevronDown, FolderInput, Copy, Tags,
-  Paperclip, Download, Printer, ArrowLeftRight,
+  Paperclip, Download, Printer,
 } from "lucide-react";
 import {
   OverflowActions,
@@ -1017,14 +1017,6 @@ export const MessageList: React.FC<MessageListProps> = ({
           className: "m01-bulk-action",
           ariaLabel: "چاپ مکاتبات",
         },
-        {
-          id: "bulk-invert",
-          label: "معکوس کردن انتخاب",
-          icon: <ArrowLeftRight size={14} />,
-          onClick: () => applyQuickSelect("invert"),
-          className: "m01-bulk-action",
-          ariaLabel: "معکوس کردن انتخاب",
-        },
       ],
     },
   ];
@@ -1345,6 +1337,8 @@ export const MessageList: React.FC<MessageListProps> = ({
               size="sm"
               openLabel="عملیات بیشتر"
               closeLabel="بستن عملیات"
+              toggleLabel="بیشتر"
+              toggleCloseLabel="بستن"
               collapseOnAction
               classNames={{
                 root: "m01-bulk-overflow-root",

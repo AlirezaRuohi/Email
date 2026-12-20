@@ -62,6 +62,8 @@ export interface OverflowActionsProps {
   size?: OverflowActionsSize;
   openLabel?: string;
   closeLabel?: string;
+  toggleLabel?: ReactNode;
+  toggleCloseLabel?: ReactNode;
   className?: string;
   classNames?: OverflowActionsClassNames;
 }
@@ -91,6 +93,8 @@ export function OverflowActions({
   size = "md",
   openLabel = "Show extra actions",
   closeLabel = "Hide extra actions",
+  toggleLabel,
+  toggleCloseLabel,
   className,
   classNames,
 }: OverflowActionsProps) {
@@ -215,6 +219,11 @@ export function OverflowActions({
               {isExpanded ? <X /> : <MoreVertical />}
             </motion.span>
           </AnimatePresence>
+          {(isExpanded ? toggleCloseLabel : toggleLabel) ? (
+            <span className="oa-toggle-label">
+              {isExpanded ? toggleCloseLabel : toggleLabel}
+            </span>
+          ) : null}
         </button>
       </div>
     </div>
