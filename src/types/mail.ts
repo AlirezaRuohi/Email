@@ -61,6 +61,12 @@ export interface MailAttachment {
   type: "pdf" | "xlsx" | "docx";
 }
 
+export interface MailTable {
+  caption?: string;
+  head: string[];
+  rows: string[][];
+}
+
 export interface MailMessage {
   id: string;
   senderName: string;
@@ -91,4 +97,5 @@ export interface MailMessage {
   scheduledFor?: string;
   reminderAt?: string;
   attachments: MailAttachment[];
+  tables?: MailTable[];
 }

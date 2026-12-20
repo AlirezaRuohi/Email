@@ -2061,7 +2061,7 @@
   background-color: var(--bg-surface);
   border: 2.5px solid var(--border-card);
   border-radius: 16px;
-  box-shadow: 4px 4px 0px var(--border-ink);
+  box-shadow: none;
   cursor: default;
   flex-shrink: 0;
   touch-action: pan-y;
@@ -2071,7 +2071,7 @@
 
 .m01-msg-card:hover:not(.m01-msg-card--selected):not(.m01-msg-card--dragging) {
   border-color: #5B76E8;
-  box-shadow: 4px 4px 0px #5B76E8;
+  box-shadow: none;
 }
 
 .m01-msg-card--selected,
@@ -2080,7 +2080,7 @@
 .m01-msg-card--selected:focus-visible {
   background-color: #EBF1FE;
   border-color: #3B6EF6;
-  box-shadow: 0 5px 0px #3B6EF6;
+  box-shadow: none;
   outline: none !important;
   transition: none !important;
 }
@@ -2104,7 +2104,7 @@
 
 .m01-msg-card--dragging:not(.m01-msg-card--selected) {
   border-color: #5B76E8;
-  box-shadow: 0 12px 24px rgba(17, 17, 17, 0.18), 4px 4px 0px #5B76E8;
+  box-shadow: 0 12px 24px rgba(17, 17, 17, 0.18);
 }
 
 .utl-night .m01-msg-card--selected,
@@ -2120,7 +2120,7 @@
 }
 
 .utl-night .m01-msg-card--dragging:not(.m01-msg-card--selected) {
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.55), 4px 4px 0px #FFD400;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.55);
 }
 
 .m01-selected-shape-wrap {
@@ -7981,3 +7981,45 @@ body:has(.utl-night) .m01-osb-thumb,
   color: #111111;
 }
 
+
+/* ================= Real-email tables inside the letter box ================= */
+.m01-letter-table-wrap {
+  margin: 10px 0;
+  overflow-x: auto;
+}
+
+.m01-letter-table-caption {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.m01-letter-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.76rem;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+}
+
+.m01-letter-table th,
+.m01-letter-table td {
+  border: 1.5px solid var(--border-card);
+  padding: 6px 10px;
+  text-align: right;
+}
+
+.m01-letter-table th {
+  background-color: rgba(59, 110, 246, 0.1);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.m01-letter-table tbody tr:nth-child(even) {
+  background-color: rgba(17, 17, 17, 0.03);
+}
+
+.utl-night .m01-letter-table tbody tr:nth-child(even) {
+  background-color: rgba(255, 255, 255, 0.04);
+}

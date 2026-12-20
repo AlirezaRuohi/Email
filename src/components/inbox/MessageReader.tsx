@@ -247,6 +247,31 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
                 enabled={wordTargetEnabled}
               />
             ))}
+            {message.tables?.map((table, tableIndex) => (
+              <div key={tableIndex} className="m01-letter-table-wrap">
+                {table.caption ? (
+                  <p className="m01-letter-table-caption">{table.caption}</p>
+                ) : null}
+                <table className="m01-letter-table">
+                  <thead>
+                    <tr>
+                      {table.head.map((cell, cellIndex) => (
+                        <th key={cellIndex}>{cell}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {table.rows.map((row, rowIndex) => (
+                      <tr key={rowIndex}>
+                        {row.map((cell, cellIndex) => (
+                          <td key={cellIndex}>{cell}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))}
             <WordTargetText text={signature} className="m01-letter-signature" enabled={wordTargetEnabled} />
           </div>
 
