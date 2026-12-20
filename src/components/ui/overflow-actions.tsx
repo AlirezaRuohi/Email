@@ -6,14 +6,11 @@ import {
   motion,
   useReducedMotion,
   type Transition,
-  type Variants,
 } from "motion/react";
 import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -54,6 +51,7 @@ export type OverflowActionsClassNames = {
   action?: string;
   primaryAction?: string;
   overflowAction?: string;
+  overflowMenu?: string;
   toggle?: string;
   icon?: string;
   label?: string;
@@ -79,26 +77,6 @@ const SHELL_TRANSITION: Transition = {
   stiffness: 220,
   damping: 17,
   mass: 0.85,
-};
-
-const ICON_VARIANTS: Variants = {
-  hidden: { opacity: 0, filter: "blur(3px)" },
-  visible: {
-    opacity: 1,
-    filter: "blur(0px)",
-    transition: { duration: 0.18, ease: EASE_OUT },
-  },
-  exit: {
-    opacity: 0,
-    filter: "blur(3px)",
-    transition: { duration: 0.18, ease: EASE_OUT },
-  },
-};
-
-const OVERFLOW_ACTION_VARIANTS: Variants = {
-  hidden: { opacity: 0, filter: "blur(4px)" },
-  visible: { opacity: 1, filter: "blur(0px)" },
-  exit: { opacity: 0, filter: "blur(4px)" },
 };
 
 const TRACK_SIZE_CLASS: Record<OverflowActionsSize, string> = {
@@ -169,8 +147,6 @@ export function OverflowActions({
   const reduce = useReducedMotion();
   const canHover = useHoverCapable();
   const overflowId = useId();
-  const overflowWrapperRef = useRef<HTMLDivElement>(null);
-  const overflowWrapperLeftRef = useRef(0);
   const [isExpanded, setIsExpanded] = useControllableExpanded({
     expanded,
     defaultExpanded,
@@ -179,22 +155,6 @@ export function OverflowActions({
 
   const transition = reduce ? { duration: 0 } : SHELL_TRANSITION;
 
-  useLayoutEffect(() => {
-    const overflowNode = overflowWrapperRef.current;
-    if (!overflowNode) return;
-
-    if (!isExpanded) {
-      overflowNode.style.left = `${
-        overflowWrapperLeftRef.current -
-        overflowNode.getBoundingClientRect().left
-      }px`;
-      return;
-    }
-
-    overflowNode.style.left = "";
-    overflowWrapperLeftRef.current = overflowNode.getBoundingClientRect().left;
-  }, [isExpanded]);
-
   const handleAction = (item: OverflowActionItem) => {
     item.onClick?.();
     onAction?.(item);
@@ -202,25 +162,15 @@ export function OverflowActions({
   };
 
   return (
-    <motion.div
-      layout
-      transition={transition}
-      className={cn("inline-flex", classNames?.root, className)}
-    >
-      <motion.div
-        layout
-        transition={transition}
+    <div className={cn("relative inline-flex", classNames?.root, className)}>
+      <div
         className={cn(
-          "relative inline-flex items-center overflow-hidden rounded-full border border-border bg-card",
+          "relative inline-flex items-center rounded-full border border-border bg-card",
           TRACK_SIZE_CLASS[size],
           classNames?.track,
         )}
       >
-        <motion.div
-          layout
-          transition={transition}
-          className={cn("inline-flex items-center", GROUP_GAP_CLASS[size])}
-        >
+        <div className={cn("inline-flex items-center", GROUP_GAP_CLASS[size])}>
           {primaryActions.map((item) => (
             <ActionButton
               key={item.id}
@@ -229,26 +179,28 @@ export function OverflowActions({
               reduce={reduce}
               canHover={canHover}
               onAction={handleAction}
-              layoutTransition={transition}
               className={cn(classNames?.action, classNames?.primaryAction)}
               iconClassName={classNames?.icon}
               labelClassName={classNames?.label}
             />
           ))}
-        </motion.div>
+        </div>
 
-        <AnimatePresence mode="popLayout" initial={false}>
+        <AnimatePresence initial={false}>
           {isExpanded ? (
             <motion.div
               key="overflow-actions"
-              ref={overflowWrapperRef}
               id={overflowId}
-              layout
-              aria-hidden={!isExpanded}
-              transition={transition}
+              role="menu"
+              aria-label={openLabel}
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
+              transition={{ duration: reduce ? 0 : 0.16, ease: EASE_OUT }}
               className={cn(
-                "relative inline-flex w-max items-center",
+                "absolute bottom-full right-0 z-50 mb-2 flex w-52 flex-col rounded-xl border border-border bg-card p-1.5 shadow-lg",
                 GROUP_GAP_CLASS[size],
+                classNames?.overflowMenu,
               )}
             >
               {overflowActions.map((item) => (
@@ -259,10 +211,7 @@ export function OverflowActions({
                   reduce={reduce}
                   canHover={canHover}
                   overflow
-                  visible={isExpanded}
-                  variants={OVERFLOW_ACTION_VARIANTS}
                   onAction={handleAction}
-                  layoutTransition={transition}
                   className={cn(classNames?.action, classNames?.overflowAction)}
                   iconClassName={classNames?.icon}
                   labelClassName={classNames?.label}
@@ -274,7 +223,7 @@ export function OverflowActions({
 
         <motion.button
           type="button"
-          layout
+          aria-haspopup="menu"
           aria-expanded={isExpanded}
           aria-controls={isExpanded ? overflowId : undefined}
           aria-label={isExpanded ? closeLabel : openLabel}
@@ -290,13 +239,13 @@ export function OverflowActions({
             classNames?.toggle,
           )}
         >
-          <AnimatePresence mode="popLayout" initial={false}>
+          <AnimatePresence mode="wait" initial={false}>
             <motion.span
               key={isExpanded ? "close" : "open"}
-              variants={ICON_VARIANTS}
-              initial={reduce ? { opacity: 0 } : "hidden"}
-              animate={reduce ? { opacity: 1 } : "visible"}
-              exit={reduce ? { opacity: 0 } : "exit"}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduce ? 0 : 0.12 }}
               className="inline-grid place-items-center"
             >
               {isExpanded ? (
@@ -307,8 +256,8 @@ export function OverflowActions({
             </motion.span>
           </AnimatePresence>
         </motion.button>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }
 
@@ -317,11 +266,8 @@ function ActionButton({
   size,
   reduce,
   canHover,
-  overflow,
-  visible = true,
-  variants,
+  overflow = false,
   onAction,
-  layoutTransition,
   className,
   iconClassName,
   labelClassName,
@@ -331,10 +277,7 @@ function ActionButton({
   reduce: boolean | null;
   canHover: boolean;
   overflow?: boolean;
-  visible?: boolean;
-  variants?: Variants;
   onAction: (item: OverflowActionItem) => void;
-  layoutTransition: Transition;
   className?: string;
   iconClassName?: string;
   labelClassName?: string;
@@ -343,30 +286,27 @@ function ActionButton({
 
   return (
     <motion.span
-      layout="position"
-      variants={variants}
-      initial={variants ? (reduce ? { opacity: 0 } : "hidden") : undefined}
-      animate={variants ? (reduce ? { opacity: 1 } : "visible") : undefined}
-      exit={variants ? (reduce ? { opacity: 0 } : "exit") : undefined}
-      whileTap={reduce || item.disabled ? undefined : { scale: 0.97 }}
+      whileTap={reduce || item.disabled || overflow ? undefined : { scale: 0.97 }}
       whileHover={
-        reduce || !canHover || item.disabled ? undefined : { scale: 1.008 }
+        reduce || !canHover || item.disabled || overflow ? undefined : { scale: 1.008 }
       }
-      transition={layoutTransition}
-      className="inline-flex shrink-0"
+      transition={reduce ? { duration: 0 } : SHELL_TRANSITION}
+      className={overflow ? "flex w-full" : "inline-flex shrink-0"}
     >
       <button
         type="button"
+        role={overflow ? "menuitem" : undefined}
         disabled={item.disabled}
         aria-label={item.ariaLabel}
-        tabIndex={overflow && !visible ? -1 : undefined}
         title={label}
         onClick={() => onAction(item)}
         className={cn(
           "inline-flex shrink-0 items-center justify-center rounded-full bg-background font-medium text-foreground outline-none",
           "disabled:pointer-events-none disabled:opacity-45",
           "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-          ACTION_SIZE_CLASS[size],
+          overflow
+            ? "w-full justify-start rounded-lg bg-transparent px-3 py-2 text-right"
+            : ACTION_SIZE_CLASS[size],
           className,
           item.className,
         )}
@@ -382,7 +322,7 @@ function ActionButton({
             {item.icon}
           </span>
         ) : null}
-        <span className={cn("whitespace-nowrap", labelClassName)}>
+        <span className={cn(overflow ? "text-right" : "whitespace-nowrap", labelClassName)}>
           {item.label}
         </span>
       </button>
