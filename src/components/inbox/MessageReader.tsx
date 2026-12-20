@@ -22,6 +22,10 @@ import {
 } from "lucide-react";
 import type { MailFolder, MailMessage } from "../../types/mail";
 import { EmptyReaderState } from "./EmptyReaderState";
+import {
+  OverflowActions,
+  type OverflowActionItem,
+} from "../ui/overflow-actions";
 
 
 const WordTargetText: React.FC<{
@@ -92,6 +96,8 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
   onCancelScheduled,
   onEditDraft,
 }) => {
+  const [overflowOpen, setOverflowOpen] = React.useState(false);
+
   if (!message) {
     return (
       <section className="m01-reader-column">
@@ -104,6 +110,68 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
   const code = message.letterCode ?? message.letterNumber ?? "";
   const greeting = message.greeting ?? message.bodyGreeting ?? "";
   const signature = message.signature ?? message.bodySignOff ?? "";
+
+  const primaryReaderActions: OverflowActionItem[] = [
+    {
+      id: "reader-reply",
+      label: "پاسخ",
+      icon: <Reply size={14} />,
+      onClick: () => onReply("reply"),
+      className: "m01-footer-btn",
+      ariaLabel: "پاسخ",
+    },
+    {
+      id: "reader-reply-all",
+      label: "پاسخ به همه",
+      icon: <ReplyAll size={14} />,
+      onClick: () => onReply("replyAll"),
+      className: "m01-footer-btn",
+      ariaLabel: "پاسخ به همه",
+    },
+    {
+      id: "reader-forward",
+      label: "ارجاع",
+      icon: <Forward size={14} />,
+      onClick: onForward,
+      className: "m01-footer-btn",
+      ariaLabel: "ارجاع",
+    },
+  ];
+
+  const overflowReaderActions: OverflowActionItem[] = [
+    {
+      id: "reader-archive",
+      label: "بایگانی",
+      icon: <Archive size={14} />,
+      onClick: onArchive,
+      className: "m01-footer-btn",
+      ariaLabel: "بایگانی",
+    },
+    {
+      id: "reader-junk",
+      label: "هرزنامه",
+      icon: <ShieldAlert size={14} />,
+      onClick: onJunk,
+      className: "m01-footer-btn",
+      ariaLabel: "گزارش هرزنامه",
+    },
+    {
+      id: "reader-delete",
+      label: "حذف",
+      icon: <Trash2 size={14} />,
+      onClick: () => onDelete(false),
+      className: "m01-footer-btn m01-footer-btn--danger",
+      ariaLabel: "حذف",
+    },
+    {
+      id: "reader-print",
+      label: "چاپ",
+      icon: <Printer size={14} />,
+      onClick: () => window.print(),
+      className: "m01-footer-btn",
+      ariaLabel: "چاپ",
+    },
+  ];
 
   return (
     <section className="m01-reader-column">
@@ -128,6 +196,9 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
         </div>
 
         <div className="m01-reader-badges">
+          <span className="m01-tag-normal m01-reader-category">
+            {message.categoryLabel}
+          </span>
           {message.isHighPriority && (
             <span className="m01-priority-pill">
               <Zap size={12} />
@@ -208,28 +279,22 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
                   </div>
 
                   <div className="m01-att-left">
-                    {att.type === "pdf" && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => onActionFeedback(`دانلود ${att.name}`)}
-                          className="m01-btn-download"
-                        >
-                          <Download size={13} />
-                          <span>دانلود</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onActionFeedback(`پیش‌نمایش ${att.name}`)
-                          }
-                          className="m01-btn-preview"
-                        >
-                          <Eye size={13} />
-                          <span>پیش‌نمایش</span>
-                        </button>
-                      </>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => onActionFeedback(`دانلود ${att.name}`)}
+                      className="m01-btn-download"
+                    >
+                      <Download size={13} />
+                      <span>دانلود</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onActionFeedback(`پیش‌نمایش ${att.name}`)}
+                      className="m01-btn-preview"
+                    >
+                      <Eye size={13} />
+                      <span>پیش‌نمایش</span>
+                    </button>
                     <span className="m01-att-size">({att.size})</span>
                   </div>
                 </div>
@@ -290,30 +355,29 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
         )}
         {(folder === "inbox" || folder === "starred" || folder === "faculty") && (
           <>
-            <button type="button" onClick={() => onReply("reply")} className="m01-footer-btn">
-              <Reply size={14} />
-              <span>پاسخ</span>
-            </button>
-            <button type="button" onClick={() => onReply("replyAll")} className="m01-footer-btn">
-              <ReplyAll size={14} />
-              <span>پاسخ به همه</span>
-            </button>
-            <button type="button" onClick={onForward} className="m01-footer-btn">
-              <Forward size={14} />
-              <span>ارجاع</span>
-            </button>
-            <button type="button" onClick={onArchive} className="m01-footer-btn">
-              <Archive size={14} />
-              <span>بایگانی</span>
-            </button>
-            <button type="button" onClick={onJunk} className="m01-footer-btn">
-              <ShieldAlert size={14} />
-              <span>هرزنامه</span>
-            </button>
-            <button type="button" onClick={() => onDelete(false)} className="m01-footer-btn m01-footer-btn--danger">
-              <Trash2 size={14} />
-              <span>حذف</span>
-            </button>
+            {overflowOpen && (
+              <div
+                className="m01-bulk-backdrop"
+                onClick={() => setOverflowOpen(false)}
+              />
+            )}
+            <OverflowActions
+              primaryActions={primaryReaderActions}
+              overflowActions={overflowReaderActions}
+              expanded={overflowOpen}
+              onExpandedChange={setOverflowOpen}
+              size="sm"
+              openLabel="عملیات بیشتر"
+              closeLabel="بستن عملیات"
+              collapseOnAction
+              classNames={{
+                root: "m01-reader-overflow-root",
+                track: "m01-reader-overflow-track",
+                overflowMenu: "m01-reader-footer-menu",
+                overflowAction: "m01-reader-footer-menu-item",
+                toggle: "m01-footer-btn m01-reader-footer-toggle",
+              }}
+            />
           </>
         )}
         {folder === "archive" && (
@@ -346,14 +410,16 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
             </button>
           </>
         )}
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="m01-footer-btn"
-        >
-          <Printer size={14} />
-          <span>چاپ</span>
-        </button>
+        {!(folder === "inbox" || folder === "starred" || folder === "faculty") && (
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="m01-footer-btn"
+          >
+            <Printer size={14} />
+            <span>چاپ</span>
+          </button>
+        )}
       </div>
     </section>
   );
