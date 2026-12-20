@@ -2722,9 +2722,8 @@
 
 .m01-letter-grid-box {
   width: 100%;
-  flex: 0 0 auto;
-  height: auto;
-  max-height: clamp(145px, 34dvh, 270px);
+  flex: 1 1 auto;
+  min-height: 145px;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 15px 18px;
