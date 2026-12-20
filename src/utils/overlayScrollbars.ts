@@ -136,53 +136,76 @@ const insideFixedLayer = (el: HTMLElement) => {
   return false;
 };
 
-const isCoveringOverlay = (probe: Element, host: HTMLElement) => {
-  let node: Element | null = probe;
-  while (node && node !== document.body) {
-    if (node instanceof HTMLElement) {
-      // A fixed layer that contains the host is the host's own popup
-      // (e.g. a modal around its scroll list), never a cover.
-      if (node.contains(host) && node !== host) return false;
-      const cls = typeof node.className === "string" ? node.className : "";
-      if (cls.includes("backdrop")) return true;
-      // Any other fixed popup surface (glass select panel, notif popover,
-      // toast, compose/logout/story backdrops) floats above scroll
-      // containers, so a thumb positioned beneath it must be hidden.
-      if (window.getComputedStyle(node).position === "fixed") return true;
-    }
-    node = node.parentElement;
+/**
+ * Coverage is section-scoped: a popup or backdrop hides only the thumbs of
+ * the section it belongs to (the column/sidebar it is rendered in, or the
+ * section its rect sits in when portaled to body). Full-screen backdrops
+ * rendered at body level are global and hide every page thumb. This keeps
+ * unrelated panes' scrollbars visible while a dropdown is open.
+ */
+const SECTION_ROOT_SELECTOR =
+  ".m01-sidebar, .m01-list-column, .m01-reader-column, .m01-section-page";
+
+const OVERLAY_SELECTOR =
+  "[class*='backdrop'], [role='dialog'], [role='menu'], [role='listbox'], .m01-notif-popover";
+
+const sectionRootOf = (el: Element | null): HTMLElement | null => {
+  if (!(el instanceof HTMLElement)) return null;
+  return el.closest<HTMLElement>(SECTION_ROOT_SELECTOR);
+};
+
+const rectsIntersect = (a: DOMRect, b: DOMRect): boolean =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+const sectionAtPoint = (x: number, y: number): HTMLElement | null => {
+  for (const node of document.elementsFromPoint(x, y)) {
+    const section = sectionRootOf(node);
+    if (section) return section;
   }
-  return false;
+  return null;
 };
 
 const isThumbCovered = (el: HTMLElement, thumb: HTMLDivElement) => {
   const rect = thumb.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return true;
-  const thumbs = Array.from(
-    document.querySelectorAll<HTMLDivElement>(".m01-osb-thumb"),
-  );
-  const previousVisibility = thumbs.map((candidate) => candidate.style.visibility);
-  const probe = (() => {
-    try {
-      thumbs.forEach((candidate) => {
-        candidate.style.visibility = "hidden";
-      });
-      return document.elementFromPoint(
-        rect.left + rect.width / 2,
-        rect.top + rect.height / 2,
-      );
-    } finally {
-      thumbs.forEach((candidate, index) => {
-        candidate.style.visibility = previousVisibility[index];
-      });
-    }
-  })();
+  const hostSection = sectionRootOf(el);
+  const viewportArea = window.innerWidth * window.innerHeight;
 
-  if (!probe) return true;
-  const probeHost =
-    probe instanceof HTMLElement ? probe.closest(ALLOWED_SELECTORS) : null;
-  if (probeHost !== el) return true;
-  return isCoveringOverlay(probe, el);
+  const overlays = document.querySelectorAll<HTMLElement>(OVERLAY_SELECTOR);
+  for (const overlay of overlays) {
+    if (overlay.contains(el) || el.contains(overlay)) continue;
+    const cls = typeof overlay.className === "string" ? overlay.className : "";
+    if (cls.includes("toast")) continue;
+    const style = window.getComputedStyle(overlay);
+    if (
+      style.display === "none" ||
+      style.visibility === "hidden" ||
+      Number(style.opacity) === 0
+    ) {
+      continue;
+    }
+    const overlayRect = overlay.getBoundingClientRect();
+    if (overlayRect.width === 0 || overlayRect.height === 0) continue;
+    if (!rectsIntersect(rect, overlayRect)) continue;
+
+    let scope: HTMLElement | "global" | null = sectionRootOf(overlay);
+    if (!scope) {
+      const isFullScreen =
+        overlayRect.width * overlayRect.height >= viewportArea * 0.9;
+      scope = isFullScreen
+        ? "global"
+        : sectionAtPoint(
+            overlayRect.left + overlayRect.width / 2,
+            overlayRect.top + overlayRect.height / 2,
+          ) ?? "global";
+    }
+
+    if (scope === "global") return true;
+    if (hostSection && scope === hostSection) return true;
+    // Overlays of other sections (or of a different popup) never hide this
+    // thumb; only global layers do.
+  }
+  return false;
 };
 
 const positionThumbs = (el: HTMLElement) => {

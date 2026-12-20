@@ -1494,7 +1494,6 @@
   background: var(--bg-surface);
   border: 2px solid var(--border-card);
   border-radius: 18px;
-  box-shadow: 4px 4px 0 var(--border-ink);
   padding: 8px 12px 6px;
 }
 
@@ -1539,7 +1538,7 @@
   flex-direction: row;
   align-items: stretch;
   gap: 10px;
-  padding: 2px 2px 14px;
+  padding: 2px 2px 18px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
