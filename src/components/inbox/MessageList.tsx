@@ -716,6 +716,10 @@ export const MessageList: React.FC<MessageListProps> = ({
     (count, message) => count + (effectiveCheckedIds.has(message.id) ? 1 : 0),
     0,
   );
+  const manualCheckedCount = messages.reduce(
+    (count, message) => count + (checkedIds.has(message.id) ? 1 : 0),
+    0,
+  );
 
   const clearAllChecked = () => {
     setCheckedIds(new Set());
@@ -723,10 +727,10 @@ export const MessageList: React.FC<MessageListProps> = ({
     setKeptSelectedId(null);
   };
 
-  const [previousCheckedCount, setPreviousCheckedCount] = useState(checkedCount);
-  if (previousCheckedCount !== checkedCount) {
-    setPreviousCheckedCount(checkedCount);
-    if (checkedCount === 0) {
+  const [previousManualCount, setPreviousManualCount] = useState(manualCheckedCount);
+  if (previousManualCount !== manualCheckedCount) {
+    setPreviousManualCount(manualCheckedCount);
+    if (manualCheckedCount === 0) {
       setQuickMenuOpen(false);
       setOverflowOpen(false);
     }
@@ -1286,7 +1290,7 @@ export const MessageList: React.FC<MessageListProps> = ({
       </DragDropProvider>
 
       <AnimatePresence>
-        {checkedCount >= 1 && (
+        {manualCheckedCount >= 1 && (
           <motion.div
             key="bulk-dock"
             className="m01-bulk-dock"
