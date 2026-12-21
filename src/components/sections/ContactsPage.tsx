@@ -1,10 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, Search, Import, Download, Users, X } from "lucide-react";
-import {
-  ADDRESS_CONTACTS,
-  ADDRESS_GROUPS,
-  type AddressContact,
-} from "../../data/mockSections";
+import type { AddressContact } from "../../data/mockSections";
+import { sectionStore, useSectionData } from "../../services/sectionStore";
 import { SectionShell } from "./SectionShell";
 
 export type ContactsTab = "contacts" | "groups";
@@ -38,12 +35,15 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({
     setSyncedInitialTab(initialTab);
     setTab(initialTab);
   }
-  const [contacts, setContacts] = useState<AddressContact[]>(ADDRESS_CONTACTS);
+  const { contacts, groups } = useSectionData();
   const [query, setQuery] = useState("");
   const [activeGroup, setActiveGroup] = useState<string>("all");
   const [editing, setEditing] = useState<AddressContact | null>(null);
   const [newGroupName, setNewGroupName] = useState("");
-  const [groups, setGroups] = useState(ADDRESS_GROUPS);
+  const setContacts = (updater: (prev: AddressContact[]) => AddressContact[]) =>
+    sectionStore.update((draft) => ({ ...draft, contacts: updater(draft.contacts) }));
+  const setGroups = (updater: (prev: typeof groups) => typeof groups) =>
+    sectionStore.update((draft) => ({ ...draft, groups: updater(draft.groups) }));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const exportRef = useRef<HTMLButtonElement>(null);
   const showImportPanel = focus === "import";
@@ -97,12 +97,13 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({
       const text = String(reader.result ?? "");
       const blocks = text.split("BEGIN:VCARD").slice(1);
       const imported: AddressContact[] = [];
+      const stamp = Date.now();
       blocks.forEach((block, index) => {
         const pick = (key: string) =>
           block.match(new RegExp(`${key}[^:]*:(.*)`))?.[1]?.trim() ?? "";
         const name = pick("FN") || `مخاطب ${index + 1}`;
         imported.push({
-          id: `c${Date.now()}-${index}`,
+          id: `c${stamp}-${index}`,
           name,
           email: pick("EMAIL"),
           phone: pick("TEL"),

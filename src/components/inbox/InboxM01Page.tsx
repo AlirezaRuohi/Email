@@ -162,8 +162,30 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   const [messages, setMessages] = useState<MailMessage[]>(() =>
     sortMessagesNewestFirst([...INITIAL_MESSAGES, ...FOLDER_MESSAGES]),
   );
-  const [customFolders, setCustomFolders] = useState<CustomFolder[]>([]);
-  const customFolderSeq = useRef(0);
+  const [customFolders, setCustomFolders] = useState<CustomFolder[]>(() => {
+    try {
+      const raw = window.localStorage.getItem("ustmb.mail.customFolders.v1");
+      return raw ? (JSON.parse(raw) as CustomFolder[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const customFolderSeq = useRef(
+    customFolders.reduce((max, folder) => {
+      const match = /^custom-(\d+)$/.exec(folder.id);
+      return match ? Math.max(max, Number(match[1])) : max;
+    }, 0),
+  );
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "ustmb.mail.customFolders.v1",
+        JSON.stringify(customFolders),
+      );
+    } catch {
+      /* storage unavailable: folders stay for this session */
+    }
+  }, [customFolders]);
   const [activeSection, setActiveSection] = useState<ActiveSection | null>(null);
   const [templates, setTemplates] = useState<MailTemplate[]>(INITIAL_TEMPLATES);
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(
@@ -1108,6 +1130,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
 
         {activeSection ? (
           <SectionRouter
+            key={`${activeSection.group}::${activeSection.item}`}
             section={activeSection}
             customFolders={customFolders}
             userName={userName}

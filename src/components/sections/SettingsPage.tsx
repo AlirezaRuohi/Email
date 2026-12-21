@@ -1,13 +1,7 @@
 import React, { useState } from "react";
 import { Plus, Trash2, Check, Power, PowerOff } from "lucide-react";
-import {
-  INITIAL_FILTERS,
-  INITIAL_IDENTITIES,
-  INITIAL_SIGNATURES,
-  type FilterItem,
-  type IdentityItem,
-  type SignatureItem,
-} from "../../data/mockSections";
+import type { FilterItem, IdentityItem, SignatureItem } from "../../data/mockSections";
+import { sectionStore, useSectionData } from "../../services/sectionStore";
 import { SectionShell } from "./SectionShell";
 
 export type SettingsTab = "identities" | "filters" | "signatures" | "vacation";
@@ -36,15 +30,19 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     setSyncedInitialTab(initialTab);
     setTab(initialTab);
   }
-  const [identities, setIdentities] = useState<IdentityItem[]>(INITIAL_IDENTITIES);
-  const [filters, setFilters] = useState<FilterItem[]>(INITIAL_FILTERS);
-  const [signatures, setSignatures] = useState<SignatureItem[]>(INITIAL_SIGNATURES);
-  const [vacationOn, setVacationOn] = useState(false);
-  const [vacationMessage, setVacationMessage] = useState(
-    "با سلام؛ پیام شما دریافت شد. لطفاً پیام خود را در روزهای کاری ارسال کنید.",
-  );
-  const [vacationStart, setVacationStart] = useState("");
-  const [vacationEnd, setVacationEnd] = useState("");
+  const { identities, filters, signatures, vacation } = useSectionData();
+  const setIdentities = (updater: (prev: IdentityItem[]) => IdentityItem[]) =>
+    sectionStore.update((draft) => ({ ...draft, identities: updater(draft.identities) }));
+  const setFilters = (updater: (prev: FilterItem[]) => FilterItem[]) =>
+    sectionStore.update((draft) => ({ ...draft, filters: updater(draft.filters) }));
+  const setSignatures = (updater: (prev: SignatureItem[]) => SignatureItem[]) =>
+    sectionStore.update((draft) => ({ ...draft, signatures: updater(draft.signatures) }));
+  const setVacation = (patch: Partial<typeof vacation>) =>
+    sectionStore.update((draft) => ({ ...draft, vacation: { ...draft.vacation, ...patch } }));
+  const vacationOn = vacation.enabled;
+  const vacationMessage = vacation.message;
+  const vacationStart = vacation.start;
+  const vacationEnd = vacation.end;
   const [newIdentityEmail, setNewIdentityEmail] = useState("");
   const [newFilterName, setNewFilterName] = useState("");
   const [newSignatureName, setNewSignatureName] = useState("");
@@ -281,25 +279,25 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             <input
               type="checkbox"
               checked={vacationOn}
-              onChange={(event) => setVacationOn(event.target.checked)}
+              onChange={(event) => setVacation({ enabled: event.target.checked })}
             />
             <span>پاسخ‌گوی خودکار فعال باشد</span>
           </label>
           <div className="m01-folder-create-row">
             <label className="m01-section-field">
               <span>از تاریخ</span>
-              <input type="date" value={vacationStart} onChange={(event) => setVacationStart(event.target.value)} className="m01-section-input" />
+              <input type="date" value={vacationStart} onChange={(event) => setVacation({ start: event.target.value })} className="m01-section-input" />
             </label>
             <label className="m01-section-field">
               <span>تا تاریخ</span>
-              <input type="date" value={vacationEnd} onChange={(event) => setVacationEnd(event.target.value)} className="m01-section-input" />
+              <input type="date" value={vacationEnd} onChange={(event) => setVacation({ end: event.target.value })} className="m01-section-input" />
             </label>
           </div>
           <label className="m01-section-field">
             <span>متن پاسخ خودکار</span>
             <textarea
               value={vacationMessage}
-              onChange={(event) => setVacationMessage(event.target.value)}
+              onChange={(event) => setVacation({ message: event.target.value })}
               className="m01-section-textarea"
               rows={4}
             />

@@ -18,4 +18,5 @@ jobs:
       - run: npm ci
       - run: npx tsc -b
       - run: npx eslint src
+      - run: npm test
       - run: npx vite build

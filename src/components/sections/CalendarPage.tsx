@@ -1,11 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { ChevronRight, ChevronLeft, Plus, Trash2, X } from "lucide-react";
-import {
-  INITIAL_EVENTS,
-  INITIAL_TASKS,
-  type CalendarEvent,
-  type TaskItem,
-} from "../../data/mockSections";
+import type { CalendarEvent, TaskItem } from "../../data/mockSections";
+import { sectionStore, useSectionData } from "../../services/sectionStore";
 import { SectionShell } from "./SectionShell";
 
 export type CalendarTab = "calendar" | "tasks";
@@ -33,9 +29,13 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
     setTab(initialTab);
   }
   const [cursor, setCursor] = useState(() => new Date());
-  const [events, setEvents] = useState<CalendarEvent[]>(INITIAL_EVENTS);
-  const [tasks, setTasks] = useState<TaskItem[]>(INITIAL_TASKS);
+  const { events, tasks } = useSectionData();
+  const setEvents = (updater: (prev: CalendarEvent[]) => CalendarEvent[]) =>
+    sectionStore.update((draft) => ({ ...draft, events: updater(draft.events) }));
+  const setTasks = (updater: (prev: TaskItem[]) => TaskItem[]) =>
+    sectionStore.update((draft) => ({ ...draft, tasks: updater(draft.tasks) }));
   const [editingDate, setEditingDate] = useState<string | null>(null);
+  const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [eventTitle, setEventTitle] = useState("");
   const [eventTime, setEventTime] = useState("09:00");
   const [eventLocation, setEventLocation] = useState("");
@@ -75,22 +75,41 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
     setCursor((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
   };
 
-  const saveEvent = () => {
-    if (!editingDate || !eventTitle.trim()) return;
-    setEvents((prev) => [
-      ...prev,
-      {
-        id: `e${Date.now()}`,
-        title: eventTitle.trim(),
-        date: editingDate,
-        time: eventTime,
-        location: eventLocation.trim(),
-      },
-    ]);
+  const closeEventModal = () => {
     setEditingDate(null);
+    setEditingEventId(null);
     setEventTitle("");
     setEventLocation("");
-    onToast("رویداد به تقویم افزوده شد");
+  };
+
+  const saveEvent = () => {
+    if (!editingDate || !eventTitle.trim()) return;
+    const title = eventTitle.trim();
+    const location = eventLocation.trim();
+    if (editingEventId) {
+      setEvents((prev) =>
+        prev.map((item) =>
+          item.id === editingEventId
+            ? { ...item, title, date: editingDate, time: eventTime, location }
+            : item,
+        ),
+      );
+      onToast("رویداد ویرایش شد");
+    } else {
+      setEvents((prev) => [
+        ...prev,
+        { id: `e${Date.now()}`, title, date: editingDate, time: eventTime, location },
+      ]);
+      onToast("رویداد به تقویم افزوده شد");
+    }
+    closeEventModal();
+  };
+
+  const deleteEvent = () => {
+    if (!editingEventId) return;
+    setEvents((prev) => prev.filter((item) => item.id !== editingEventId));
+    onToast("رویداد حذف شد");
+    closeEventModal();
   };
 
   return (
@@ -161,7 +180,17 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
               const isToday = iso === toISO(new Date());
               return (
                 <div key={iso} className={`m01-calendar-cell ${isToday ? "is-today" : ""}`}>
-                  <button type="button" className="m01-calendar-day" onClick={() => setEditingDate(iso)} title="افزودن رویداد">
+                  <button
+                    type="button"
+                    className="m01-calendar-day"
+                    onClick={() => {
+                      setEditingEventId(null);
+                      setEventTitle("");
+                      setEventLocation("");
+                      setEditingDate(iso);
+                    }}
+                    title="افزودن رویداد"
+                  >
                     {date.getDate().toLocaleString("fa-IR")}
                   </button>
                   {dayEvents.map((event) => (
@@ -169,10 +198,14 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                       key={event.id}
                       type="button"
                       className="m01-calendar-event"
-                      title={`${event.time} — ${event.title}`}
-                      onClick={() =>
-                        setEvents((prev) => prev.filter((item) => item.id !== event.id))
-                      }
+                      title={`${event.time} — ${event.title} (کلیک برای ویرایش)`}
+                      onClick={() => {
+                        setEditingEventId(event.id);
+                        setEditingDate(event.date);
+                        setEventTitle(event.title);
+                        setEventTime(event.time);
+                        setEventLocation(event.location);
+                      }}
                     >
                       {event.title}
                     </button>
@@ -226,11 +259,11 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
       )}
 
       {editingDate && (
-        <div className="m01-section-modal-backdrop" onClick={() => setEditingDate(null)}>
-          <div className="m01-section-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-label="رویداد جدید">
+        <div className="m01-section-modal-backdrop" onClick={closeEventModal}>
+          <div className="m01-section-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-label="رویداد">
             <div className="m01-section-modal-header">
-              <h3>رویداد جدید — {editingDate}</h3>
-              <button type="button" className="m01-sec-icon-btn" onClick={() => setEditingDate(null)} aria-label="بستن">
+              <h3>{editingEventId ? "ویرایش رویداد" : "رویداد جدید"} — {editingDate}</h3>
+              <button type="button" className="m01-sec-icon-btn" onClick={closeEventModal} aria-label="بستن">
                 <X size={15} />
               </button>
             </div>
@@ -249,7 +282,13 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
               </label>
             </div>
             <div className="m01-section-modal-footer">
-              <button type="button" className="m01-section-btn" onClick={() => setEditingDate(null)}>انصراف</button>
+              {editingEventId && (
+                <button type="button" className="m01-section-btn m01-section-btn--danger" onClick={deleteEvent}>
+                  <Trash2 size={14} />
+                  <span>حذف رویداد</span>
+                </button>
+              )}
+              <button type="button" className="m01-section-btn" onClick={closeEventModal}>انصراف</button>
               <button type="button" className="m01-section-btn m01-section-btn--primary" onClick={saveEvent} disabled={!eventTitle.trim()}>
                 ذخیره رویداد
               </button>

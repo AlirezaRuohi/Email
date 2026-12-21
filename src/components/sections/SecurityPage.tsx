@@ -1,11 +1,7 @@
 import React, { useState } from "react";
 import { Plus, Trash2, Check, MonitorSmartphone, ShieldCheck } from "lucide-react";
-import {
-  INITIAL_ALIASES,
-  INITIAL_SESSIONS,
-  type AliasItem,
-  type SessionItem,
-} from "../../data/mockSections";
+import type { AliasItem, SessionItem } from "../../data/mockSections";
+import { sectionStore, useSectionData } from "../../services/sectionStore";
 import { SectionShell } from "./SectionShell";
 
 export type SecurityTab = "profile" | "security" | "sessions" | "aliases";
@@ -33,11 +29,19 @@ export const SecurityPage: React.FC<SecurityPageProps> = ({
     setSyncedInitialTab(initialTab);
     setTab(initialTab);
   }
-  const [name, setName] = useState(userName);
-  const [email, setEmail] = useState(userEmail);
-  const [twoFactor, setTwoFactor] = useState(false);
-  const [sessions, setSessions] = useState<SessionItem[]>(INITIAL_SESSIONS);
-  const [aliases, setAliases] = useState<AliasItem[]>(INITIAL_ALIASES);
+  const { profile, sessions, aliases } = useSectionData();
+  const name = profile.name || userName;
+  const email = profile.email || userEmail;
+  const twoFactor = profile.twoFactor;
+  const setProfile = (patch: Partial<typeof profile>) =>
+    sectionStore.update((draft) => ({ ...draft, profile: { ...draft.profile, ...patch } }));
+  const setName = (value: string) => setProfile({ name: value });
+  const setEmail = (value: string) => setProfile({ email: value });
+  const setTwoFactor = (value: boolean) => setProfile({ twoFactor: value });
+  const setSessions = (updater: (prev: SessionItem[]) => SessionItem[]) =>
+    sectionStore.update((draft) => ({ ...draft, sessions: updater(draft.sessions) }));
+  const setAliases = (updater: (prev: AliasItem[]) => AliasItem[]) =>
+    sectionStore.update((draft) => ({ ...draft, aliases: updater(draft.aliases) }));
   const [newAlias, setNewAlias] = useState("");
 
   return (
