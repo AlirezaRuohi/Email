@@ -5,7 +5,7 @@
 ## وضعیت فعلی
 
 - **رابط کاربری**: کامل و کارا (ورود، صندوق ورودی، نگارش نامه، مخاطبان، تقویم، پوشه‌ها، تنظیمات، امنیت).
-- **داده‌ها**: در این نسخه در حافظهٔ مرورگر (in-memory) است؛ هیچ سرور واقعی IMAP/SMTP متصل نیست.
+- **داده‌ها**: نامه‌ها، پوشه‌های سفارشی و داده‌های بخش‌ها (مخاطبان، تقویم، تنظیمات، امنیت) در `localStorage` مرورگر نگه داشته می‌شوند تا با جابه‌جایی بین صفحات و Refresh از دست نروند. هیچ سرور واقعی IMAP/SMTP متصل نیست.
 - **احراز هویت**: آداپتور توسعه (mock) در `src/services/authService.ts`. با `VITE_AUTH_MODE=backend` و `VITE_API_BASE_URL` به سرویس واقعی وصل می‌شود.
 
 ## اجرا
@@ -41,6 +41,7 @@ src/
   context/sound.ts            Context صدا + شنوندهٔ کلیک سراسری
   hooks/                      useTelegraphAudio (WebAudio)، useViewportLayout
   services/authService.ts     قرارداد ورود + نشست (sessionStorage)
+  services/sectionStore.ts    مخزن دادهٔ بخش‌ها (مخاطبان/تقویم/تنظیمات/امنیت) با persist در localStorage
   styles/                     tokens، inbox، sections، login
   utils/                      soundEffects، printLetter، mailSort
   data/                       داده‌های نمونه (mock)
@@ -57,11 +58,15 @@ src/
 ## تست
 
 ```bash
+npm test               # تست واحد/کامپوننت با Vitest + React Testing Library
+npm run test:coverage  # با گزارش پوشش
+
 npm run build && npx vite preview --port 4173 &
-node qa/audit.cjs      # نیازمند playwright-core + Chrome نصب‌شده
+node qa/audit.cjs        # نیازمند playwright-core + Chrome نصب‌شده
+node qa/persistence.cjs  # ماندگاری داده پس از جابه‌جایی و Refresh
 ```
 
-`qa/audit.cjs` سناریوی کامل مرورگر را اجرا می‌کند (ورود، همهٔ زیرصفحه‌های سایدبار، نگارش، پیوست، پیش‌نمایش، پاسخ‌گویی، تم شب، Refresh) و خروجی را در `qa/out/report.json` می‌نویسد.
+`qa/audit.cjs` سناریوی کامل مرورگر را اجرا می‌کند (ورود، همهٔ زیرصفحه‌های سایدبار، نگارش، پیوست، پیش‌نمایش، پاسخ‌گویی، تم شب، Refresh) و خروجی را در `qa/out/report.json` می‌نویسد. `qa/persistence.cjs` بررسی می‌کند مخاطب/رویداد/پیش‌نویس ساخته‌شده پس از Refresh باقی بمانند.
 
 ## محدودیت‌های شناخته‌شده
 

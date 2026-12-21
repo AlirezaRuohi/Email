@@ -131,3 +131,30 @@
 | امنیت | ⚠️ فرانت‌اند بدون XSS شناخته‌شده (Tiptap، escape در vCard/HTML)؛ احراز هویت واقعی ندارد | آداپتور + `.env.example` |
 | تست | ⚠️ تست مرورگر خودکار دارد؛ تست واحد (vitest) ندارد | `qa/audit.cjs` |
 | استفادهٔ واقعی | ❌ نیازمند بک‌اند IMAP/SMTP و احراز هویت واقعی | موارد R1–R7 |
+
+---
+
+## دور چهارم — تثبیت داده و تست خودکار (این دور)
+
+### رفع‌شده
+| # | مشکل | علت ریشه‌ای | شدت | فایل |
+| --- | --- | --- | --- | --- |
+| 1 | تغییرات مخاطبان/تقویم/تنظیمات/امنیت با جابه‌جایی بین زیرصفحه‌ها از دست می‌رفت (هر صفحه state محلی خود را از دادهٔ mock می‌ساخت) | هر صفحه `useState` مستقل از `mockSections` داشت و با unmount داده را می‌باخت | P1 | `src/services/sectionStore.ts` + `ContactsPage/CalendarPage/SettingsPage/SecurityPage` |
+| 2 | نامه‌ها و پوشه‌های سفارشی پس از Refresh از دست می‌رفتند | state درون `InboxM01Page` فقط در حافظه بود | P1 | `src/components/inbox/InboxM01Page.tsx` (`ustmb.mail.messages.v1`، `ustmb.mail.customFolders.v1`) |
+| 3 | کلیک روی رویداد تقویم آن را بی‌هشدار حذف می‌کرد و امکان ویرایش نبود | رویداد فقط `onClick` حذف داشت | P1 | `src/components/sections/CalendarPage.tsx` (مودال ویرایش + دکمهٔ حذف) |
+| 4 | کامپوننت بخش با تغییر مسیر بازنشانی نمی‌شد (تکیه بر هم‌گام‌سازی داخلی) | نبود `key` روی `SectionRouter` | P2 | `src/components/inbox/InboxM01Page.tsx` (`key={group::item}`) |
+| 5 | پس از بازیابی از localStorage، شناسهٔ پوشه‌های سفارشی می‌توانست تکراری شود | شمارنده از صفر شروع می‌شد | P2 | `InboxM01Page.tsx` (شمارنده از بیشترین id موجود) |
+| 6 | هیچ تست واحدی وجود نداشت | — | P2 | `vitest.config.ts`, `src/test/setup.ts`, `src/components/sections/SectionRouter.test.tsx` (۱۱ تست) |
+
+### تست‌های اجرا‌شده این دور
+| ابزار | نتیجه |
+| --- | --- |
+| `npx tsc -b` | بدون خطا |
+| `npx eslint src` | ۰ error، ۲ warning (ref در cleanup؛ از قبل موجود) |
+| `npx vite build` | موفق |
+| `npm test` (Vitest + RTL) | **۱۱/۱۱ PASS** |
+| `node qa/audit.cjs` (Chrome واقعی) | **۴۰/۴۰ PASS**، ۰ خطای console/page |
+| `node qa/persistence.cjs` (Chrome واقعی) | **۹/۹ PASS** (مخاطب، رویداد، پیش‌نویس پس از Refresh باقی می‌مانند) |
+
+### همچنان باقی‌مانده (نیازمند بک‌اند Mailcow)
+R1–R7 بدون تغییر: IMAP/SMTP واقعی، 2FA واقعی، آپلود پیوست سرور، Sieve، صندوق اشتراکی/CalDAV/CardDAV، جست‌وجوی سرور-ساید، PGP/S-MIME. اکنون `sectionStore` و مخزن نامه‌ها نقطهٔ اتصال آمادهٔ این جایگزینی هستند (فقط توابع خواندن/نوشتن عوض می‌شوند).
