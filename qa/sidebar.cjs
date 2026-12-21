@@ -122,6 +122,41 @@ const log = (n, ok, note) => console.log(`${ok ? "PASS" : "FAIL"} | ${n}${note ?
   log("collapsed: no horizontal overflow", geom.overflow === 0, `overflow=${geom.overflow}px`);
   log("collapsed: relocated strip sits above the list, not over it", !!geom.relocated && !!geom.list && geom.list.y >= geom.relocated.y + geom.relocated.h - 2, `relocated bottom=${geom.relocated ? geom.relocated.y + geom.relocated.h : "?"} list top=${geom.list ? geom.list.y : "?"}`);
 
+  // The rail must stay a tidy column: footer pushed to the bottom, no wrap,
+  // and the relocated favourites strip keeps its horizontal scroll.
+  const rail = await page.evaluate(() => {
+    const sb = document.querySelector(".m01-sidebar");
+    const footer = document.querySelector(".m01-sidebar-footer");
+    const row = document.querySelector(".m01-relocated-contacts .m01-contacts-row");
+    const sbRect = sb.getBoundingClientRect();
+    const fRect = footer.getBoundingClientRect();
+    const cards = Array.from(document.querySelectorAll(".m01-relocated-contacts .m01-contact-item")).map((c) => Math.round(c.getBoundingClientRect().y));
+    return {
+      footerBottomGap: Math.round(sbRect.bottom - fRect.bottom),
+      sidebarOverflow: sb.scrollWidth - sb.clientWidth,
+      rowOverflowX: row ? getComputedStyle(row).overflowX : null,
+      rowScrollable: row ? row.scrollWidth > row.clientWidth : null,
+      cardRows: new Set(cards).size,
+    };
+  });
+  log("collapsed: footer sits at the bottom of the rail", rail.footerBottomGap >= 0 && rail.footerBottomGap < 24, JSON.stringify(rail));
+  log("collapsed: rail has no horizontal overflow", rail.sidebarOverflow <= 0, `overflow=${rail.sidebarOverflow}px`);
+  log("relocated favourites keep one row with horizontal scroll", rail.rowOverflowX === "auto" && rail.cardRows === 1 && rail.rowScrollable === true, JSON.stringify(rail));
+  const beforeScroll = await page.evaluate(() => {
+    const row = document.querySelector(".m01-relocated-contacts .m01-contacts-row");
+    return row ? row.scrollLeft : 0;
+  });
+  const arrows = page.locator(".m01-relocated-contacts .m01-clean-arrow");
+  if (await arrows.count()) {
+    await arrows.nth(1).click();
+    await page.waitForTimeout(500);
+  }
+  const afterScroll = await page.evaluate(() => {
+    const row = document.querySelector(".m01-relocated-contacts .m01-contacts-row");
+    return row ? row.scrollLeft : 0;
+  });
+  log("favourites arrows still scroll the strip", Math.abs(afterScroll - beforeScroll) > 20, `${beforeScroll} -> ${afterScroll}`);
+
   log("no console/page errors", errors.length === 0, errors.slice(0, 3).join(" || "));
   await browser.close();
 })();

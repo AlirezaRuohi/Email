@@ -8925,12 +8925,22 @@ body:has(.utl-night) .m01-osb-thumb,
   align-items: center;
   padding-inline: 8px;
   gap: 8px;
+  /* The rail has no nav list, so the footer must be pushed to the bottom
+     instead of stacking right under the compose button. */
+  justify-content: flex-start;
 }
 
 .m01-sidebar--collapsed .m01-sidebar-brand {
   justify-content: center;
   border-bottom: none;
   padding-bottom: 4px;
+}
+
+.m01-sidebar--collapsed .m01-sidebar-footer {
+  margin-top: auto;
+  width: 100%;
+  padding-inline: 0;
+  border-top: none;
 }
 
 .m01-sidebar--collapsed .m01-sidebar-compose-btn {
@@ -8959,6 +8969,14 @@ body:has(.utl-night) .m01-osb-thumb,
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
+  width: 100%;
+}
+
+/* The logout button shrinks to its icon in the rail so the four footer
+   buttons line up as a tidy 2x2 block. */
+.m01-sidebar--collapsed .m01-logout-btn--compact {
+  flex: 0 0 auto;
+  width: 34px;
 }
 
 .m01-sidebar--collapsed .m01-logout-btn--compact {
@@ -8989,24 +9007,27 @@ body:has(.utl-night) .m01-osb-thumb,
   overflow: visible;
 }
 
-/* The relocated strip sits in a narrow column: wrap the cards instead of
-   hiding them behind a horizontal scroll. */
+/* The relocated strip keeps its own horizontal scroll (the arrows scroll it);
+   the cards must stay on one line instead of wrapping. */
 .m01-relocated-contacts .m01-contacts-row {
-  flex-wrap: wrap;
-  overflow: visible;
-  justify-content: flex-start;
-  row-gap: 8px;
-  padding-bottom: 10px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.m01-relocated-contacts .m01-contacts-row::-webkit-scrollbar {
+  display: none;
 }
 
 .m01-relocated-contacts .m01-contact-item {
-  width: 88px;
+  flex: 0 0 auto;
+  width: 96px;
 }
 
-/* The add-contact tile must match the cards inside the relocated strip. */
 .m01-relocated-contacts .m01-contact-add {
-  width: 88px;
-  min-height: 84px;
+  flex: 0 0 auto;
+  width: 96px;
 }
 
 .m01-sidebar-mode-chips {
