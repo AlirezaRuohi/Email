@@ -89,6 +89,39 @@ const log = (n, ok, note) => console.log(`${ok ? "PASS" : "FAIL"} | ${n}${note ?
   log("sidebar expands again", (await sidebarWidth()) > 200, `w=${await sidebarWidth()}`);
   log("contacts strip back in list column", await stripInSidebar());
 
+  // Collapsed layout must keep one row: the reader stays beside the list,
+  // the relocated strip sits above the list (never over it), and the page
+  // never scrolls horizontally.
+  await page.evaluate(() => {
+    const collapsed = document.querySelector(".m01-sidebar--collapsed");
+    if (!collapsed) document.querySelector(".m01-sidebar-collapse-btn")?.click();
+  });
+  await page.waitForTimeout(600);
+  const geom = await page.evaluate(() => {
+    const box = (sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) };
+    };
+    return {
+      sidebar: box(".m01-sidebar"),
+      relocated: box(".m01-relocated-contacts"),
+      list: box(".m01-list-column"),
+      reader: box(".m01-reader-column"),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  // RTL: the reader sits to the LEFT of the list and starts at the same top edge
+  // (a wrapped grid row put it below the list and squeezed it into the rail).
+  log(
+    "collapsed: reader beside the list, not below",
+    !!geom.reader && !!geom.list && geom.reader.x + geom.reader.w <= geom.list.x + 2 && geom.reader.y < geom.list.y + 300 && geom.reader.w > 300,
+    JSON.stringify(geom),
+  );
+  log("collapsed: no horizontal overflow", geom.overflow === 0, `overflow=${geom.overflow}px`);
+  log("collapsed: relocated strip sits above the list, not over it", !!geom.relocated && !!geom.list && geom.list.y >= geom.relocated.y + geom.relocated.h - 2, `relocated bottom=${geom.relocated ? geom.relocated.y + geom.relocated.h : "?"} list top=${geom.list ? geom.list.y : "?"}`);
+
   log("no console/page errors", errors.length === 0, errors.slice(0, 3).join(" || "));
   await browser.close();
 })();

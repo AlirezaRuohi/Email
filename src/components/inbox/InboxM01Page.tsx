@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { InboxSidebar } from "./InboxSidebar";
 import { FavoriteContacts } from "./FavoriteContacts";
 import { useSidebarPrefs } from "./useSidebarPrefs";
+import { useEffect as useEffectMeasure, useRef as useRefMeasure, useState as useStateMeasure } from "react";
 import { deleteAttachment, listAttachmentIds, putAttachment, blobUrlForAttachment } from "../../services/attachmentStore";
 import { Mail, Users, FolderOpen } from "lucide-react";
 import type { GlassSearchItem, GlassSearchLayer } from "../shared/GlassSearch";
@@ -302,6 +303,24 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   const sidebarCollapsed = sidebarPrefs.collapsed;
   const favoriteContactsMode = sidebarPrefs.favoriteContactsMode;
   const [activeSection, setActiveSection] = useState<ActiveSection | null>(null);
+  // Measure the relocated favourites strip so the list column starts below it
+  // (both share the same grid cell while the sidebar is collapsed).
+  const relocatedContactsRef = useRefMeasure<HTMLDivElement>(null);
+  const [relocatedContactsHeight, setRelocatedContactsHeight] = useStateMeasure(0);
+  const relocatedContactsVisible = sidebarCollapsed && favoriteContactsMode === "move";
+  useEffectMeasure(() => {
+    const node = relocatedContactsRef.current;
+    if (!relocatedContactsVisible || !node) {
+      setRelocatedContactsHeight(0);
+      return;
+    }
+    const measure = () => setRelocatedContactsHeight(node.getBoundingClientRect().height);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [relocatedContactsVisible]);
   const [templates, setTemplates] = useState<MailTemplate[]>(INITIAL_TEMPLATES);
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(
     null,
@@ -1250,7 +1269,12 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       }}
     >
     <div dir="rtl" className={`m01-shell ${isNightShift ? "utl-night" : ""}`}>
-      <main className={`m01-workspace ${sidebarCollapsed ? "m01-workspace--sidebar-collapsed" : ""}`}>
+      <main
+        className={`m01-workspace ${sidebarCollapsed ? "m01-workspace--sidebar-collapsed" : ""}`}
+        style={
+          { "--relocated-contacts-height": `${relocatedContactsHeight}px` } as React.CSSProperties
+        }
+      >
         <InboxSidebar
           userName={userName}
           searchLayers={searchLayers}
@@ -1308,7 +1332,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
         />
 
         {sidebarCollapsed && favoriteContactsMode === "move" && (
-          <div className="m01-relocated-contacts">
+          <div className="m01-relocated-contacts" ref={relocatedContactsRef}>
             <FavoriteContacts
               contacts={favoriteContacts}
               selectedContactEmail={selectedContactEmail}

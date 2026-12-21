@@ -8868,6 +8868,29 @@ body:has(.utl-night) .m01-osb-thumb,
 /* ================= سایدبار جمع‌شونده + انتقال مخاطبان برگزیده ================= */
 .m01-workspace--sidebar-collapsed {
   grid-template-columns: 64px minmax(370px, 1.05fr) 2px minmax(420px, 1.15fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* Every child stays in the single row: auto-placement must never wrap a
+   column onto a second row (that is what broke the collapsed layout). */
+.m01-workspace > * {
+  grid-row: 1;
+  min-width: 0;
+}
+
+/* While the favourites strip is relocated, the list column keeps the same
+   cell: the strip and the list share one grid cell (2 / 3) stacked. */
+.m01-workspace--sidebar-collapsed > .m01-relocated-contacts {
+  grid-column: 2 / 3;
+  grid-row: 1;
+  align-self: start;
+}
+
+.m01-workspace--sidebar-collapsed > .m01-relocated-contacts + .m01-list-column {
+  grid-column: 2 / 3;
+  grid-row: 1;
+  margin-top: var(--relocated-contacts-height, 0px);
+  height: calc(100% - var(--relocated-contacts-height, 0px));
 }
 
 .m01-sidebar-collapse-btn {
@@ -8952,16 +8975,38 @@ body:has(.utl-night) .m01-osb-thumb,
 /* نوار مخاطبان برگزیده وقتی به جای سایدبار منتقل می‌شود */
 .m01-relocated-contacts {
   min-width: 0;
-  height: 100%;
+  height: auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: visible;
+  padding-bottom: 10px;
 }
 
 .m01-relocated-contacts .m01-contacts-block {
-  height: 100%;
-  overflow-y: auto;
+  flex: 0 0 auto;
+  height: auto;
+  overflow: visible;
+}
+
+/* The relocated strip sits in a narrow column: wrap the cards instead of
+   hiding them behind a horizontal scroll. */
+.m01-relocated-contacts .m01-contacts-row {
+  flex-wrap: wrap;
+  overflow: visible;
+  justify-content: flex-start;
+  row-gap: 8px;
+  padding-bottom: 10px;
+}
+
+.m01-relocated-contacts .m01-contact-item {
+  width: 88px;
+}
+
+/* The add-contact tile must match the cards inside the relocated strip. */
+.m01-relocated-contacts .m01-contact-add {
+  width: 88px;
+  min-height: 84px;
 }
 
 .m01-sidebar-mode-chips {
