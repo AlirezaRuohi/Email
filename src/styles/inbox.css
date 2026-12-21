@@ -7295,6 +7295,12 @@
   top: auto;
   bottom: auto;
   z-index: 1300;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
+.m01-profile-panel--floating::after {
+  display: none;
 }
 
 .m01-profile-panel {

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import {
@@ -294,6 +294,34 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
+  }, [isProfileOpen]);
+
+  // Position the floating profile panel precisely inside the viewport:
+  // align its inline edge with the user card and prefer opening above the
+  // card, flipping below when there is not enough room, always clamped
+  // with a margin so it never sticks to a corner.
+  useLayoutEffect(() => {
+    if (!isProfileOpen) return;
+    const panel = profilePanelRef.current;
+    const card = userCardRef.current;
+    if (!panel || !card) return;
+    const panelRect = panel.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const margin = 12;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.min(Math.max(cardRect.width, 240), vw - margin * 2);
+    const left = Math.min(
+      Math.max(cardRect.right - width, margin),
+      vw - width - margin,
+    );
+    let top = cardRect.top - panelRect.height - 12;
+    if (top < margin) top = cardRect.bottom + 12;
+    top = Math.min(Math.max(top, margin), Math.max(margin, vh - panelRect.height - margin));
+    panel.style.left = `${left}px`;
+    panel.style.top = `${top}px`;
+    panel.style.bottom = "auto";
+    panel.style.width = `${width}px`;
   }, [isProfileOpen]);
 
   const toggleProfile = () => {
