@@ -8871,24 +8871,37 @@
   align-items: center;
 }
 
-/* Account button matches the rail buttons */
+/* Account button: attractive circular gradient design */
 .m01-sidebar--collapsed .m01-user-card {
   justify-content: center;
   padding: 0;
   gap: 0;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 2px solid var(--border-ink);
-  border-radius: 12px;
-  background: var(--bg-surface);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FFD400 0%, #FFE033 100%);
   box-shadow: 2px 2px 0 var(--border-ink);
+}
+
+.m01-sidebar--collapsed .m01-user-card-avatar {
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  color: #111111;
+}
+
+.utl-night .m01-sidebar--collapsed .m01-user-card {
+  background: linear-gradient(135deg, #FFD629 0%, #FFE033 100%);
 }
 
 .m01-sidebar--collapsed .m01-user-card-caret {
   display: none;
 }
 
-/* Footer actions stack as an even column of equal buttons */
+/* Footer actions stack as an even column; sound and theme stay out of
+   the collapsed rail, and logout sits at the very end */
 .m01-sidebar--collapsed .m01-sidebar-actions--footer {
   flex-direction: column;
   flex-wrap: nowrap;
@@ -8896,6 +8909,20 @@
   align-items: center;
   gap: 8px;
   width: 100%;
+}
+
+.m01-sidebar--collapsed .m01-sidebar-theme-btn,
+.m01-sidebar--collapsed .m01-sidebar-sound-btn {
+  display: none;
+}
+
+.m01-sidebar--collapsed .m01-sidebar-actions--footer .m01-icon-btn {
+  order: 1;
+}
+
+.m01-sidebar--collapsed .m01-logout-btn--compact {
+  order: 2;
+  flex: 0 0 auto;
 }
 
 /* نوار مخاطبان برگزیده وقتی به جای سایدبار منتقل می‌شود */

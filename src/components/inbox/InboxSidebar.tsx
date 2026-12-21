@@ -725,10 +725,10 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
             onDelete={onNotificationDelete}
             onOpen={onNotificationOpen}
           />
-          <button type="button" onClick={() => { playActivitySound("nav-switch", isMuted); onToggleNightShift(); }} title={isNightShift ? "حالت روز" : "حالت شب"} aria-label={isNightShift ? "حالت روز" : "حالت شب"} className="m01-icon-btn">
+          <button type="button" onClick={() => { playActivitySound("nav-switch", isMuted); onToggleNightShift(); }} title={isNightShift ? "حالت روز" : "حالت شب"} aria-label={isNightShift ? "حالت روز" : "حالت شب"} className="m01-icon-btn m01-sidebar-theme-btn">
             {isNightShift ? <Sun size={16} /> : <Moon size={16} />}
           </button>
-          <button type="button" onClick={() => { onToggleMute(); playActivitySound("nav-switch", isMuted); }} title={isMuted ? "روشن کردن صدا" : "قطع صدا"} aria-label={isMuted ? "روشن کردن صدا" : "قطع صدا"} className={`m01-icon-btn ${isMuted ? "m01-icon-btn--muted" : ""}`}>
+          <button type="button" onClick={() => { onToggleMute(); playActivitySound("nav-switch", isMuted); }} title={isMuted ? "روشن کردن صدا" : "قطع صدا"} aria-label={isMuted ? "روشن کردن صدا" : "قطع صدا"} className={`m01-icon-btn m01-sidebar-sound-btn ${isMuted ? "m01-icon-btn--muted" : ""}`}>
             {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
         </div>
