@@ -330,7 +330,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
         : rect.left;
       const left = Math.max(
         12,
-        Math.min(desiredLeft, window.innerWidth - width - 24),
+        Math.min(desiredLeft, window.innerWidth - width - 16),
       );
       setProfilePlacement(
         rect.top > 380
