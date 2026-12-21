@@ -7294,12 +7294,22 @@
   inset-inline: auto;
   top: auto;
   bottom: auto;
+  left: auto;
   z-index: 1300;
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
 }
 
-.m01-profile-panel--floating::after {
+/* Responsive right gap: 16px base, grows on large screens */
+@media (min-width: 1600px) {
+  .m01-profile-panel {
+    margin-right: 24px;
+  }
+}
+
+/* The pointed tail aims at the account button; hide it only when the
+   panel had to flip below the card */
+.m01-profile-panel--floating[data-placement="below"]::after {
   display: none;
 }
 
@@ -7308,6 +7318,7 @@
   inset-inline: 0;
   bottom: calc(100% + 12px);
   z-index: 40;
+  margin-right: 16px;
   padding: 12px;
   border: 2px solid var(--border-ink);
   border-radius: 14px;

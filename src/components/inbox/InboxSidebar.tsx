@@ -266,7 +266,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   const [profilePlacement, setProfilePlacement] = useState<{
     top?: number;
     bottom?: number;
-    left: number;
+    right: number;
     width: number;
   } | null>(null);
   const userInitials = userName.trim().slice(0, 2) || "مح";
@@ -297,9 +297,10 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   }, [isProfileOpen]);
 
   // Position the floating profile panel precisely inside the viewport:
-  // align its inline edge with the user card and prefer opening above the
-  // card, flipping below when there is not enough room, always clamped
-  // with a margin so it never sticks to a corner.
+  // anchor its inline edge to the user card (the panel's margin-right
+  // keeps the 16px gap), prefer opening above the card with its pointed
+  // tail aimed at the account button, flip below when there is no room,
+  // and always clamp with a margin so it never sticks to a corner.
   useLayoutEffect(() => {
     if (!isProfileOpen) return;
     const panel = profilePanelRef.current;
@@ -311,17 +312,20 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const width = Math.min(Math.max(cardRect.width, 240), vw - margin * 2);
-    const left = Math.min(
-      Math.max(cardRect.right - width, margin),
-      vw - width - margin,
-    );
+    const right = Math.max(vw - cardRect.right, margin);
     let top = cardRect.top - panelRect.height - 12;
-    if (top < margin) top = cardRect.bottom + 12;
+    let placement: "above" | "below" = "above";
+    if (top < margin) {
+      top = cardRect.bottom + 12;
+      placement = "below";
+    }
     top = Math.min(Math.max(top, margin), Math.max(margin, vh - panelRect.height - margin));
-    panel.style.left = `${left}px`;
+    panel.style.right = `${right}px`;
+    panel.style.left = "auto";
     panel.style.top = `${top}px`;
     panel.style.bottom = "auto";
     panel.style.width = `${width}px`;
+    panel.dataset.placement = placement;
   }, [isProfileOpen]);
 
   const toggleProfile = () => {
@@ -329,14 +333,11 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
     if (!isProfileOpen && userCardRef.current) {
       const rect = userCardRef.current.getBoundingClientRect();
       const width = Math.max(rect.width, 240);
-      const left = Math.max(
-        12,
-        Math.min(rect.left, window.innerWidth - width - 12),
-      );
+      const right = Math.max(window.innerWidth - rect.right, 12);
       setProfilePlacement(
         rect.top > 380
-          ? { bottom: window.innerHeight - rect.top + 12, left, width }
-          : { top: rect.bottom + 12, left, width },
+          ? { bottom: window.innerHeight - rect.top + 12, right, width }
+          : { top: rect.bottom + 12, right, width },
       );
     }
     setIsProfileOpen((open) => !open);
