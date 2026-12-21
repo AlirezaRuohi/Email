@@ -62,11 +62,30 @@ npm test               # تست واحد/کامپوننت با Vitest + React Te
 npm run test:coverage  # با گزارش پوشش
 
 npm run build && npx vite preview --port 4173 &
-node qa/audit.cjs        # نیازمند playwright-core + Chrome نصب‌شده
-node qa/persistence.cjs  # ماندگاری داده پس از جابه‌جایی و Refresh
+node qa/audit.cjs         # نیازمند playwright-core + Chrome نصب‌شده
+node qa/persistence.cjs   # ماندگاری داده پس از جابه‌جایی و Refresh
+node qa/sidebar.cjs       # جمع شدن سایدبار + رفتار «مخاطبان برگزیده» (انتقال/پنهان)
+node qa/history.cjs       # دکمه‌های Back/Forward مرورگر روی بخش‌ها و پوشه‌ها
+node qa/attachments.cjs   # پیوست پیش‌نویس پس از Refresh (ذخیره در IndexedDB)
+node qa/responsive.cjs    # نبود سرریز افقی در ۱۴۴۰/۱۰۲۴/۷۶۸/۳۹۰ پیکسل
+node qa/session-expiry.cjs # بازگشت به صفحهٔ ورود پس از انقضای نشست
+node qa/keyboard-nav.cjs  # پیمایش سایدبار با کلیدهای جهت‌دار
 ```
 
 `qa/audit.cjs` سناریوی کامل مرورگر را اجرا می‌کند (ورود، همهٔ زیرصفحه‌های سایدبار، نگارش، پیوست، پیش‌نمایش، پاسخ‌گویی، تم شب، Refresh) و خروجی را در `qa/out/report.json` می‌نویسد. `qa/persistence.cjs` بررسی می‌کند مخاطب/رویداد/پیش‌نویس ساخته‌شده پس از Refresh باقی بمانند.
+
+### وضعیت‌های ذخیره‌شده در مرورگر
+
+| کلید | محل | چه چیزی |
+| --- | --- | --- |
+| `ustmb.mail.sections.v1` | localStorage | مخاطبان، گروه‌ها، رویدادها، وظایف، امضاها، فیلترها، هویت‌ها، تعطیلات، پروفایل |
+| `ustmb.mail.messages.v1` | localStorage | نامه‌ها و پیش‌نویس‌ها (متادیتای پیوست؛ محتوای فایل جداگانه) |
+| `ustmb.mail.customFolders.v1` | localStorage | پوشه‌های سفارشی ساختهٔ کاربر |
+| `ustmb.mail.sidebar.v1` | localStorage | حالت جمع‌شدهٔ سایدبار + رفتار «مخاطبان برگزیده» (`move`/`hidden`) |
+| `ustmb.mail.theme` | localStorage | تم روشن/شب |
+| `ustmb.mail.muted` | localStorage | بی‌صدا کردن افکت‌های صوتی |
+| `ustmb.mail.session.v1` | sessionStorage | نشست ورود (TTL ۸ ساعت) |
+| `ustmb-mail-attachments` | IndexedDB | محتوای واقعی فایل‌های پیوست (بقا پس از Refresh) |
 
 ## محدودیت‌های شناخته‌شده
 

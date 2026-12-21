@@ -158,3 +158,46 @@
 
 ### همچنان باقی‌مانده (نیازمند بک‌اند Mailcow)
 R1–R7 بدون تغییر: IMAP/SMTP واقعی، 2FA واقعی، آپلود پیوست سرور، Sieve، صندوق اشتراکی/CalDAV/CardDAV، جست‌وجوی سرور-ساید، PGP/S-MIME. اکنون `sectionStore` و مخزن نامه‌ها نقطهٔ اتصال آمادهٔ این جایگزینی هستند (فقط توابع خواندن/نوشتن عوض می‌شوند).
+
+---
+
+## دور پنجم — سایدبار جمع‌شونده، تنظیم مخاطبان برگزیده، تم و نشست
+
+| # | تغییر | فایل |
+| --- | --- | --- |
+| 1 | سایدبار به ریل ۶۴ پیکسلی جمع می‌شود (دکمهٔ `m01-sidebar-collapse-btn`، `aria-expanded`) و حالتش ماندگار است | `src/components/inbox/useSidebarPrefs.ts`، `InboxSidebar.tsx`، `src/styles/inbox.css` |
+| 2 | تنظیم «مخاطبان برگزیده» در پنل «تنظیمات مطالعه»: «انتقال به جای سایدبار» (رندر در `.m01-relocated-contacts` و پنهان‌کردن نسخهٔ داخل `MessageList`) یا «نمایش داده نشود» | `InboxM01Page.tsx`، `MessageList.tsx` (`hideFavoriteContacts`) |
+| 3 | تم روشن/شب در `ustmb.mail.theme` ماندگار شد | `src/App.tsx` |
+| 4 | انقضای نشست: بررسی هر ۳۰ ثانیه + `visibilitychange`، بازگشت به صفحهٔ ورود با پیام «نشست شما منقضی شد…» | `src/App.tsx`، `src/components/auth/TelegraphLogin.tsx` |
+| 5 | تأخیر ۹۰۰ms فقط در آداپتور mock؛ مسیر `VITE_AUTH_MODE=backend` بدون تأخیر مصنوعی | `src/services/authService.ts` |
+| 6 | کد تأیید ۶ رقمی نمونه در صفحهٔ امنیت (فقط توسعه؛ 2FA واقعی نیست) | `src/components/sections/SecurityPage.tsx`، `sectionStore.ts` |
+
+### تست‌ها
+| ابزار | نتیجه |
+| --- | --- |
+| `node qa/sidebar.cjs` | **۱۲/۱۲ PASS** (عرض ۲۶۲→۶۴، پنهان‌شدن ناوبری، انتقال/پنهان‌کردن نوار مخاطبان، ماندگاری پس از reload، بازگشت به حالت اول) |
+| `node qa/session-expiry.cjs` | **۴/۴ PASS** |
+
+## دور ششم — تاریخچهٔ مرورگر، پیمایش کلیدی و پیوست ماندگار
+
+| # | تغییر | فایل |
+| --- | --- | --- |
+| 1 | دکمه‌های Back/Forward مرورگر بین بخش‌ها، پوشه‌ها و پیام‌ها کار می‌کنند (`history.pushState`/`popstate` با `historyRestoringRef` تا ورودی‌های Forward پاک نشوند) | `InboxM01Page.tsx` |
+| 2 | پیمایش سایدبار با کلیدهای `ArrowDown`/`ArrowUp`/`Home`/`End` و `aria-current` روی هدر گروه باز | `InboxSidebar.tsx` |
+| 3 | محتوای واقعی پیوست‌ها در IndexedDB (`ustmb-mail-attachments`) نگه داشته می‌شود؛ پس از Refresh پیوست پیش‌نویس با همان اندازه برمی‌گردد و دکمه‌های دانلود/پیش‌نمایش از `blobUrl` استفاده می‌کنند | `src/services/attachmentStore.ts`، `InboxM01Page.tsx`، `MessageReader.tsx`، `src/types/mail.ts` |
+| 4 | حذف کد مرده: `src/hooks/useViewportLayout.ts` (فایل خالی ۰ بایتی) و `src/components/login/TelegraphLoginCard.tsx` (کامپوننت بدون استفاده) | — |
+
+### تست‌ها
+| ابزار | نتیجه |
+| --- | --- |
+| `node qa/history.cjs` | **۶/۶ PASS** |
+| `node qa/attachments.cjs` | **۷/۷ PASS** (ذخیره در IndexedDB، بقای پیش‌نویس و پیوست پس از reload، اندازهٔ بازیابی‌شده ۵۳۱ B) |
+| `node qa/responsive.cjs` | **۶/۶ PASS** (۱۴۴۰×۹۰۰، ۱۰۲۴×۷۶۸، ۷۶۸×۱۰۲۴، ۳۹۰×۸۴۴، سایدبار جمع‌شده در موبایل؛ سرریز افقی ۰px، بدون خطای کنسول) |
+| `node qa/keyboard-nav.cjs` | **۲/۲ PASS** |
+| `node qa/audit.cjs` | **۴۰/۴۰ PASS** |
+| `node qa/sidebar.cjs` / `persistence.cjs` | **۱۲/۱۲** و **۹/۹ PASS** |
+| `npx tsc -b` / `npx eslint src` / `npx vite build` / `npm test` | بدون خطا، ۰ error (۲ warning از قبل)، build موفق، **۱۱/۱۱** |
+
+### محدودیت صریح این دور
+- پیوست‌ها در IndexedDB مرورگر می‌مانند، نه روی سرور: پاک‌کردن دادهٔ مرورگر آن‌ها را از بین می‌برد. آپلود واقعی نیازمند بک‌اند است (R3).
+- `TelegraphLoginCard.tsx` و `useViewportLayout.ts` حذف شدند چون هیچ ارجاعی نداشتند (با `grep` تأیید شد).
