@@ -7295,6 +7295,13 @@
   top: auto;
   bottom: auto;
   z-index: 1300;
+  max-height: calc(100dvh - 24px);
+}
+
+@media (max-height: 640px) {
+  .m01-profile-panel--floating {
+    overflow-y: auto;
+  }
 }
 
 .m01-profile-panel {
@@ -8817,9 +8824,7 @@
 .m01-sidebar--collapsed {
   align-items: center;
   padding-inline: 8px;
-  gap: 8px;
-  /* The rail has no nav list, so the footer must be pushed to the bottom
-     instead of stacking right under the compose button. */
+  gap: 10px;
   justify-content: flex-start;
 }
 
@@ -8829,58 +8834,68 @@
   padding-bottom: 4px;
 }
 
+/* Uniform rail buttons: same size, radius, border and shadow */
+.m01-sidebar--collapsed .m01-sidebar-collapse-btn,
+.m01-sidebar--collapsed .m01-sidebar-compose-btn,
+.m01-sidebar--collapsed .m01-logout-btn--compact,
+.m01-sidebar--collapsed .m01-icon-btn {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--border-ink);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 2px 2px 0 var(--border-ink);
+}
+
+/* Compose keeps the brand accent; logout keeps its danger tint */
+.m01-sidebar--collapsed .m01-sidebar-compose-btn {
+  background: var(--brand-primary);
+  color: #111111;
+}
+
+.m01-sidebar--collapsed .m01-logout-btn--compact {
+  color: #B91C1C;
+}
+
 .m01-sidebar--collapsed .m01-sidebar-footer {
   margin-top: auto;
   width: 100%;
   padding-inline: 0;
   border-top: none;
-}
-
-.m01-sidebar--collapsed .m01-sidebar-compose-btn {
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  justify-content: center;
-}
-
-.m01-sidebar--collapsed .m01-sidebar-footer {
   align-items: center;
-  padding-inline: 0;
 }
 
+/* Account button matches the rail buttons */
 .m01-sidebar--collapsed .m01-user-card {
   justify-content: center;
-  padding: 6px;
+  padding: 0;
   gap: 0;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--border-ink);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  box-shadow: 2px 2px 0 var(--border-ink);
 }
 
 .m01-sidebar--collapsed .m01-user-card-caret {
   display: none;
 }
 
+/* Footer actions stack as an even column of equal buttons */
 .m01-sidebar--collapsed .m01-sidebar-actions--footer {
-  flex-wrap: wrap;
+  flex-direction: column;
+  flex-wrap: nowrap;
   justify-content: center;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
   width: 100%;
-}
-
-/* The logout button shrinks to its icon in the rail so the four footer
-   buttons line up as a tidy 2x2 block. */
-.m01-sidebar--collapsed .m01-logout-btn--compact {
-  flex: 0 0 auto;
-  width: 34px;
-}
-
-.m01-sidebar--collapsed .m01-logout-btn--compact {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  justify-content: center;
-}
-
-.m01-sidebar--collapsed .m01-profile-panel {
-  inset-inline-start: 0;
 }
 
 /* نوار مخاطبان برگزیده وقتی به جای سایدبار منتقل می‌شود */

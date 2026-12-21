@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import {
@@ -294,6 +294,25 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
+  }, [isProfileOpen]);
+
+  // Keep the floating panel inside the viewport vertically: prefer above
+  // the account button, flip below when there is no room, and clamp with
+  // a margin so it never sticks to or overflows a corner.
+  useLayoutEffect(() => {
+    if (!isProfileOpen) return;
+    const panel = profilePanelRef.current;
+    const card = userCardRef.current;
+    if (!panel || !card) return;
+    const panelRect = panel.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+    const margin = 12;
+    const vh = window.innerHeight;
+    let top = cardRect.top - panelRect.height - 12;
+    if (top < margin) top = cardRect.bottom + 12;
+    top = Math.min(Math.max(top, margin), Math.max(margin, vh - panelRect.height - margin));
+    panel.style.top = `${top}px`;
+    panel.style.bottom = "auto";
   }, [isProfileOpen]);
 
   const toggleProfile = () => {
