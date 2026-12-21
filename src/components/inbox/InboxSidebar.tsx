@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import {
   Plus, Mail, Inbox, Send, FileText, Archive, Trash2, Ban, Clock3,
@@ -260,6 +261,14 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   const [logoutOrigin, setLogoutOrigin] = useState<{ x: number; y: number } | null>(null);
   const logoutBtnRef = useRef<HTMLButtonElement>(null);
   const profileAnchorRef = useRef<HTMLDivElement>(null);
+  const profilePanelRef = useRef<HTMLDivElement>(null);
+  const userCardRef = useRef<HTMLButtonElement>(null);
+  const [profilePlacement, setProfilePlacement] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    width: number;
+  } | null>(null);
   const userInitials = userName.trim().slice(0, 2) || "مح";
 
   useEffect(() => {
@@ -268,7 +277,8 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
     const handlePointerDown = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
-        !profileAnchorRef.current?.contains(event.target)
+        !profileAnchorRef.current?.contains(event.target) &&
+        !profilePanelRef.current?.contains(event.target)
       ) {
         setIsProfileOpen(false);
       }
@@ -288,6 +298,27 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
 
   const toggleProfile = () => {
     playActivitySound(isProfileOpen ? "section-close" : "section-open", isMuted);
+    if (!isProfileOpen && userCardRef.current) {
+      const rect = userCardRef.current.getBoundingClientRect();
+      const width = Math.max(rect.width, 240);
+      // In the collapsed rail, float the panel outside the rail with a
+      // gap instead of anchoring it to the narrow card, and always keep
+      // a margin from the viewport corners.
+      const desiredLeft = collapsed
+        ? rect.left < window.innerWidth / 2
+          ? rect.right + 16
+          : rect.left - 16 - width
+        : rect.left;
+      const left = Math.max(
+        12,
+        Math.min(desiredLeft, window.innerWidth - width - 12),
+      );
+      setProfilePlacement(
+        rect.top > 380
+          ? { bottom: window.innerHeight - rect.top + 12, left, width }
+          : { top: rect.bottom + 12, left, width },
+      );
+    }
     setIsProfileOpen((open) => !open);
   };
 
@@ -578,32 +609,32 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
 
       <footer className="m01-sidebar-footer">
         <div className="m01-profile-anchor" ref={profileAnchorRef}>
-          <AnimatePresence>
-            {isProfileOpen && (
-              <motion.div
-                className="m01-profile-panel"
-                role="dialog"
-                aria-label="پروفایل کاربر"
+            {isProfileOpen && profilePlacement
+              ? createPortal(
+                <motion.div
+                  ref={profilePanelRef}
+                  className="m01-profile-panel m01-profile-panel--floating"
+                  role="dialog"
+                  aria-label="پروفایل کاربر"
+                  style={profilePlacement}
                 initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.97 }}
                 animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.97 }}
                 transition={{ duration: 0.2, ease: EASE_OUT }}
               >
                 <div className="m01-profile-panel-head">
-                  <span className="m01-profile-panel-avatar" aria-hidden="true">{userInitials}</span>
-                  <div className="m01-profile-panel-info">
-                    <strong>{userName}</strong>
-                    <span className="m01-profile-panel-email" dir="ltr">{userEmail}</span>
-                    <span className="m01-profile-panel-role">{userRole}</span>
-                  </div>
+                  <strong>{userName}</strong>
+                  <span className="m01-profile-panel-email" dir="ltr">{userEmail}</span>
+                  <span className="m01-profile-panel-role">{userRole}</span>
                 </div>
                 <div className="m01-profile-usage">
                   <span className="m01-profile-usage-label">
-                    <span>حجم مصرفی صندوق</span>
+                    حجم مصرفی:{" "}
                     <b>
                       {storageUsedGb.toLocaleString("fa-IR")} از{" "}
                       {storageTotalGb.toLocaleString("fa-IR")} گیگابایت
-                    </b>
+                    </b>{" "}
+                    ({Math.round((storageUsedGb / storageTotalGb) * 100).toLocaleString("fa-IR")}٪)
                   </span>
                   <div
                     className="m01-profile-meter"
@@ -619,9 +650,6 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                       transition={{ duration: reduceMotion ? 0 : 0.5, ease: EASE_OUT, delay: 0.1 }}
                     />
                   </div>
-                  <span className="m01-profile-usage-percent">
-                    {Math.round((storageUsedGb / storageTotalGb) * 100).toLocaleString("fa-IR")}٪ استفاده‌شده
-                  </span>
                 </div>
                 <div className="m01-profile-menu" role="menu" aria-label="تنظیمات حساب">
                   {PROFILE_ACTIONS.map((action) => (
@@ -631,17 +659,17 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                       role="menuitem"
                       onClick={() => handleProfileAction(action.id)}
                     >
-                      <span className="m01-profile-menu-icon" aria-hidden="true">
-                        <action.icon size={16} strokeWidth={1.8} />
-                      </span>
                       <span>{action.label}</span>
+                      <action.icon size={15} strokeWidth={1.7} aria-hidden="true" />
                     </button>
                   ))}
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                </motion.div>,
+                document.body,
+              )
+            : null}
           <button
+            ref={userCardRef}
             type="button"
             className={`m01-user-card ${isProfileOpen ? "is-open" : ""}`}
             onClick={toggleProfile}
