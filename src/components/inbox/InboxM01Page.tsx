@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { InboxSidebar } from "./InboxSidebar";
 import { FavoriteContacts } from "./FavoriteContacts";
 import { useSidebarPrefs } from "./useSidebarPrefs";
+import { deleteAttachment, listAttachmentIds, putAttachment, blobUrlForAttachment } from "../../services/attachmentStore";
 import { Mail, Users, FolderOpen } from "lucide-react";
 import type { GlassSearchItem, GlassSearchLayer } from "../shared/GlassSearch";
 import type { AppNotification } from "../shared/NotificationBell";
@@ -171,22 +172,104 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       if (!raw) return seed;
       const stored = JSON.parse(raw) as MailMessage[];
       if (!Array.isArray(stored) || stored.length === 0) return seed;
-      // File objects cannot be serialized; drop the stale references.
-      return stored.map((message) => ({ ...message, attachmentFiles: undefined }));
+      // File objects cannot be serialized; the payload lives in IndexedDB and
+      // is re-linked (blobUrl) by the hydration effect below.
+      return stored;
     } catch {
       return seed;
     }
   });
+  const attachmentId = (messageId: string, index: number, name: string) =>
+    `${messageId}::${index}::${name}`;
+
   useEffect(() => {
+    const serializable = messages.map((message) => ({
+      ...message,
+      attachmentFiles: message.attachmentFiles?.map((file, index) => ({
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        // File objects cannot be serialized; IndexedDB keeps the payload.
+        storageId: attachmentId(message.id, index, file.name),
+        blobUrl: undefined,
+      })),
+    }));
     try {
-      window.localStorage.setItem(
-        MESSAGES_STORAGE_KEY,
-        JSON.stringify(messages.map((message) => ({ ...message, attachmentFiles: undefined }))),
-      );
+      window.localStorage.setItem(MESSAGES_STORAGE_KEY, JSON.stringify(serializable));
     } catch {
       /* storage unavailable: the mailbox stays in memory for this session */
     }
+    // Persist attachment payloads in IndexedDB.
+    messages.forEach((message) => {
+      message.attachmentFiles?.forEach((file, index) => {
+        if (file.file) {
+          void putAttachment(attachmentId(message.id, index, file.name), file.file);
+        }
+      });
+    });
   }, [messages]);
+
+  // Remove attachment payloads whose message/attachment no longer exists.
+  const liveAttachmentIds = useMemo(() => {
+    const ids = new Set<string>();
+    messages.forEach((message) => {
+      message.attachmentFiles?.forEach((file, index) => {
+        ids.add(attachmentId(message.id, index, file.name));
+      });
+    });
+    return ids;
+  }, [messages]);
+  useEffect(() => {
+    let cancelled = false;
+    void listAttachmentIds().then((stored) => {
+      if (cancelled) return;
+      stored.forEach((id) => {
+        if (!liveAttachmentIds.has(id)) void deleteAttachment(id);
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [liveAttachmentIds]);
+  // After a reload the attachment payloads come back from IndexedDB as object URLs.
+  useEffect(() => {
+    let cancelled = false;
+    const hydrate = async () => {
+      const restored: { messageId: string; index: number; blobUrl: string }[] = [];
+      for (const message of messages) {
+        const files = message.attachmentFiles ?? [];
+        for (let index = 0; index < files.length; index += 1) {
+          const file = files[index];
+          const storageId = (file as { storageId?: string }).storageId;
+          if (!storageId || file.file || file.blobUrl) continue;
+          const url = await blobUrlForAttachment(storageId);
+          if (!url) continue;
+          if (url) restored.push({ messageId: message.id, index, blobUrl: url });
+        }
+      }
+      if (cancelled || restored.length === 0) return;
+      setMessages((prev) =>
+        prev.map((message) => {
+          const hits = restored.filter((item) => item.messageId === message.id);
+          if (hits.length === 0) return message;
+          return {
+            ...message,
+            attachmentFiles: message.attachmentFiles?.map((file, index) => {
+              const hit = hits.find((item) => item.index === index);
+              return hit ? { ...file, blobUrl: hit.blobUrl } : file;
+            }),
+          };
+        }),
+      );
+    };
+    void hydrate();
+    return () => {
+      cancelled = true;
+    };
+    // Only once on mount: later changes are already in memory.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [customFolders, setCustomFolders] = useState<CustomFolder[]>(() => {
     try {
       const raw = window.localStorage.getItem("ustmb.mail.customFolders.v1");
@@ -676,6 +759,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           size: file.size,
           type: file.type,
           file: file.file,
+          blobUrl: file.blobUrl,
         })),
       },
     });

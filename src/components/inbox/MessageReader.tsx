@@ -321,6 +321,14 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
                           onActionFeedback(`دانلود ${att.name}`);
                           return;
                         }
+                        if (stored?.blobUrl) {
+                          const anchor = document.createElement("a");
+                          anchor.href = stored.blobUrl;
+                          anchor.download = stored.name;
+                          anchor.click();
+                          onActionFeedback(`دانلود ${att.name}`);
+                          return;
+                        }
                         onActionFeedback(
                           `فایل «${att.name}» در این نسخهٔ نمایشی ذخیره نشده است`,
                         );
@@ -340,6 +348,11 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
                           const url = URL.createObjectURL(stored.file);
                           window.open(url, "_blank", "noopener,noreferrer");
                           window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+                          onActionFeedback(`پیش‌نمایش ${att.name}`);
+                          return;
+                        }
+                        if (stored?.blobUrl) {
+                          window.open(stored.blobUrl, "_blank", "noopener,noreferrer");
                           onActionFeedback(`پیش‌نمایش ${att.name}`);
                           return;
                         }

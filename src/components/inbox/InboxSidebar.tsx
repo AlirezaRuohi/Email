@@ -440,6 +440,24 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
       <motion.nav
         className="m01-nav-list"
         aria-label="ناوبری سامانه مکاتبات"
+        onKeyDown={(event) => {
+          const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+          if (!keys.includes(event.key)) return;
+          const items = Array.from(
+            event.currentTarget.querySelectorAll<HTMLButtonElement>(
+              ".m01-nav-group-header, .m01-nav-item",
+            ),
+          );
+          if (items.length === 0) return;
+          const current = items.indexOf(document.activeElement as HTMLButtonElement);
+          let next = current;
+          if (event.key === "ArrowDown") next = current < 0 ? 0 : (current + 1) % items.length;
+          else if (event.key === "ArrowUp") next = current <= 0 ? items.length - 1 : current - 1;
+          else if (event.key === "Home") next = 0;
+          else if (event.key === "End") next = items.length - 1;
+          event.preventDefault();
+          items[next]?.focus();
+        }}
         variants={navContainerVariants}
         initial="hidden"
         animate="visible"
@@ -462,6 +480,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
               <button
                 type="button"
                 aria-expanded={isExpanded}
+                aria-current={isExpanded ? "true" : undefined}
                 data-nav-group-header={group.id}
                 onClick={() => {
                   playActivitySound(isExpanded ? "section-close" : "section-open", isMuted);
