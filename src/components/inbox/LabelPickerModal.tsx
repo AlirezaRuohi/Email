@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Check, X } from "lucide-react";
 import type { MailLabel } from "../../types/mail";
 
@@ -14,7 +14,16 @@ export const LabelPickerModal: React.FC<LabelPickerModalProps> = ({
   labelsOfSelected,
   onToggle,
   onClose,
-}) => (
+}) => {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
   <div className="m01-section-modal-backdrop" onClick={onClose}>
     <div className="m01-section-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-label="برچسب‌گذاری">
       <div className="m01-section-modal-header">
@@ -45,3 +54,4 @@ export const LabelPickerModal: React.FC<LabelPickerModalProps> = ({
     </div>
   </div>
 );
+};

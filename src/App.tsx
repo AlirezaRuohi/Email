@@ -3,6 +3,9 @@ import type { CSSProperties, MouseEvent } from "react";
 import { TelegraphLogin } from "./components/auth/TelegraphLogin";
 import { InboxM01Page } from "./components/inbox/InboxM01Page";
 import { mountOverlayScrollbars } from "./utils/overlayScrollbars";
+import { SoundContext } from "./context/sound";
+import { playActivitySound } from "./utils/soundEffects";
+import { useTelegraphAudio } from "./hooks/useTelegraphAudio";
 
 type BackgroundSpark = { id: number; x: number; y: number };
 
@@ -12,6 +15,7 @@ export function App() {
   const [sparks, setSparks] = useState<BackgroundSpark[]>([]);
   const sparkIdRef = useRef(0);
   const timersRef = useRef<Map<number, number>>(new Map());
+  const { isMuted } = useTelegraphAudio();
 
   const toggleNightShift = () => setIsNightShift((prev) => !prev);
 
@@ -71,6 +75,12 @@ export function App() {
   );
 
   return (
+    <SoundContext.Provider
+      value={{
+        isMuted,
+        play: (activity) => playActivitySound(activity, isMuted),
+      }}
+    >
     <div className="app-global-spark-root" onClick={handleGlobalBackgroundClick}>
       <div className="app-global-spark-content">{page}</div>
       <div className="app-global-spark-layer" aria-hidden="true">
@@ -92,6 +102,7 @@ export function App() {
         ))}
       </div>
     </div>
+    </SoundContext.Provider>
   );
 }
 

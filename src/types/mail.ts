@@ -93,6 +93,8 @@ export interface MailMessage {
   /** Physical folder; omitted messages are treated as inbox messages. */
   folder?: MailFolder;
   toRecipients?: string[];
+  ccRecipients?: string[];
+  bccRecipients?: string[];
   outboxState?: OutboxState;
   scheduledFor?: string;
   reminderAt?: string;

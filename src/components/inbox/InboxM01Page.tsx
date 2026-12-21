@@ -20,6 +20,7 @@ import {
   INITIAL_TEMPLATES,
 } from "../../data/mockMessages";
 import { sortMessagesNewestFirst } from "../../utils/mailSort";
+import { playActivitySound } from "../../utils/soundEffects";
 import type {
   FavoriteContact,
   CustomFolder,
@@ -31,6 +32,7 @@ import type {
   StoryOrigin,
 } from "../../types/mail";
 import { useTelegraphAudio } from "../../hooks/useTelegraphAudio";
+import { SoundContext, installGlobalClickSounds } from "../../context/sound";
 import "../../styles/inbox.css";
 import "../../styles/sections.css";
 
@@ -101,7 +103,16 @@ const buildMessageFromDraft = (draft: ComposeDraft, folder: MailFolder): MailMes
     outboxState:
       folder === "outbox" ? (draft.schedule === "now" ? "queued" : "scheduled") : undefined,
     scheduledFor: scheduledLabel,
-    attachments: [],
+    attachments: (draft.attachments ?? []).map((name, index) => ({
+      id: `att-${localMessageSeq}-${index}`,
+      name,
+      size: "—",
+      type: name.toLowerCase().endsWith(".xlsx")
+        ? "xlsx"
+        : name.toLowerCase().endsWith(".docx")
+          ? "docx"
+          : "pdf",
+    })),
   };
 };
 
@@ -152,6 +163,13 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     }
   });
   const { isMuted, toggleMute, playUiButtonClick } = useTelegraphAudio();
+
+  // Every clickable control in the inbox (including settings, calendar,
+  // contacts and dialogs that never received a sound prop) answers with a cue.
+  useEffect(
+    () => installGlobalClickSounds((activity) => playActivitySound(activity, isMuted)),
+    [isMuted, playUiButtonClick],
+  );
 
   React.useEffect(() => {
     try {
@@ -281,6 +299,9 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     playUiButtonClick("default");
     setActiveFolder(folder);
     setSelectedMessageId("");
+    // A contact filter only belongs to the inbox list; switching folder
+    // should not leave the new folder looking empty.
+    if (folder !== "inbox") setSelectedContactEmail(null);
   };
 
   const handleCreateFolder = (name: string) => {
@@ -442,12 +463,19 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (composeRequest || storyContactEmail || isAddContactOpen) return;
+      if (
+        composeRequest ||
+        storyContactEmail ||
+        isAddContactOpen ||
+        isReaderSettingsOpen
+      ) {
+        return;
+      }
       setSelectedMessageId(null);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [composeRequest, storyContactEmail, isAddContactOpen]);
+  }, [composeRequest, storyContactEmail, isAddContactOpen, isReaderSettingsOpen]);
 
   const handleToggleStar = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -481,14 +509,15 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       draftId: message.id,
       draft: {
         id: message.id,
-        to: message.toRecipients?.[0] ?? "",
-        cc: message.toRecipients?.[1] ?? "",
-        bcc: "",
+        to: message.toRecipients?.join(", ") ?? "",
+        cc: message.ccRecipients?.join(", ") ?? "",
+        bcc: message.bccRecipients?.join(", ") ?? "",
         subject: message.subject,
         body: message.bodyParagraphs.join("\n\n"),
         isHighPriority: !!message.isHighPriority,
         schedule: "now",
         category: message.category,
+        attachments: message.attachments?.map((att) => att.name) ?? [],
       },
     });
   };
@@ -726,10 +755,22 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
         preview: draft.body.slice(0, 80) || "(بدون متن)",
         bodyParagraphs: draft.body.split(/\n{2,}/).filter(Boolean),
         toRecipients: draft.to.split(/[,;\s]+/).filter(Boolean),
+        ccRecipients: draft.cc.split(/[,;\s]+/).filter(Boolean),
+        bccRecipients: draft.bcc.split(/[,;\s]+/).filter(Boolean),
         isHighPriority: draft.isHighPriority,
         category: draft.category ?? "admin",
         categoryLabel:
           CORRESPONDENCE_CATEGORY_LABELS[draft.category ?? "admin"],
+        attachments: (draft.attachments ?? []).map((name, index) => ({
+          id: `att-${draft.id}-${index}`,
+          name,
+          size: "—",
+          type: name.toLowerCase().endsWith(".xlsx")
+            ? "xlsx"
+            : name.toLowerCase().endsWith(".docx")
+              ? "docx"
+              : "pdf",
+        })),
       });
     } else {
       setMessages((prev) => [buildMessageFromDraft(draft, "drafts"), ...prev]);
@@ -824,6 +865,8 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     if (layer.value === "messages") {
       const message = messages.find((m) => m.id === item.value);
       if (!message) return;
+      setSelectedContactEmail(null);
+      setLocalSearch("");
       setActiveFolder(message.folder ?? "inbox");
       setSelectedMessageId(message.id);
       setMessages((prev) => prev.map((m) => (m.id === message.id ? { ...m, isUnread: false } : m)));
@@ -906,6 +949,11 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
 
   const handleViewStoryFullMessage = (messageId: string) => {
     setStoryContactEmail(null);
+    // The story viewer can be opened from the contact row; drop the filters so
+    // the chosen message is actually visible in the list it opens into.
+    setSelectedContactEmail(null);
+    setLocalSearch("");
+    setActiveCategory("all");
     setActiveFolder("inbox");
     handleSelectMessage(messageId);
   };
@@ -958,6 +1006,12 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   }, [messages]);
 
   return (
+    <SoundContext.Provider
+      value={{
+        isMuted,
+        play: (activity) => playActivitySound(activity, isMuted),
+      }}
+    >
     <div dir="rtl" className={`m01-shell ${isNightShift ? "utl-night" : ""}`}>
       <main className="m01-workspace">
         <InboxSidebar
@@ -1262,7 +1316,15 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             contact={
               favoriteContacts.find(
                 (contact) => contact.email === storyContactEmail,
-              ) as FavoriteContact
+              ) ?? {
+                id: storyContactEmail,
+                name: storySlides[0]?.senderName ?? storyContactEmail,
+                role: storySlides[0]?.senderDepartment ?? "",
+                email: storyContactEmail,
+                initials: storySlides[0]?.senderInitials ?? "",
+                badgeColor: "#E8E6F8",
+                isOnline: false,
+              }
             }
             stories={storySlides}
             origin={storyOrigin}
@@ -1336,5 +1398,6 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
         )}
       </AnimatePresence>
     </div>
+    </SoundContext.Provider>
   );
 };

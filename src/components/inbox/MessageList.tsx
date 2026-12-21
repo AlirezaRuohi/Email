@@ -296,8 +296,10 @@ const MessageCardItem: React.FC<MessageCardItemProps> = ({
     const element = cardRef.current;
     if (!element) return;
     if (typeof IntersectionObserver === "undefined") {
-      setHasRevealed(true);
-      return;
+      // No observer support: reveal on the next frame instead of synchronously
+      // inside the effect body (avoids a cascading render).
+      const frame = requestAnimationFrame(() => setHasRevealed(true));
+      return () => cancelAnimationFrame(frame);
     }
     const scrollRoot = element.closest(".m01-cards-stack");
     const observer = new IntersectionObserver((entries) => {
@@ -1074,7 +1076,13 @@ export const MessageList: React.FC<MessageListProps> = ({
         }}
         storyUnreadByEmail={storyUnreadByEmail}
         onAddContact={onAddContact}
-        onOpenStories={(email) => onOpenStories(email, "contacts")}
+        onUiSound={(tone) =>
+          playActivitySound(tone === "toggle" ? "tab-switch" : "default", isMuted)
+        }
+        onOpenStories={(email) => {
+          playActivitySound("select-card", isMuted);
+          onOpenStories(email, "contacts");
+        }}
       />
 
       <AnimatePresence initial={false}>

@@ -116,6 +116,10 @@ export const TelegraphLoginCard: React.FC<TelegraphLoginCardProps> = ({
     return () => clearAllTimers();
   }, [clearAllTimers]);
 
+  // The pump schedules itself; keep it in a ref so the timer does not read a
+  // binding that is still being initialised.
+  const pumpTelegraphQueueRef = useRef<() => void>(() => {});
+
   // پردازش گام‌به‌گام صف کاراکترهای تلگراف (فقط تا زمانی که دکمه تایید/ورود زده نشده)
   const pumpTelegraphQueue = useCallback(() => {
     if (isSubmittingRef.current) {
@@ -143,9 +147,16 @@ export const TelegraphLoginCard: React.FC<TelegraphLoginCardProps> = ({
         telegraphTimerRef.current = null;
         return;
       }
-      telegraphTimerRef.current = window.setTimeout(pumpTelegraphQueue, 120);
+      telegraphTimerRef.current = window.setTimeout(
+        () => pumpTelegraphQueueRef.current(),
+        120,
+      );
     }, 95);
   }, [isMuted]);
+
+  useEffect(() => {
+    pumpTelegraphQueueRef.current = pumpTelegraphQueue;
+  }, [pumpTelegraphQueue]);
 
   const enqueueTextForTelegraph = (newChar: string, isSecret: boolean) => {
     if (isSubmittingRef.current) return;

@@ -9,6 +9,8 @@ interface FavoriteContactsProps {
   storyUnreadByEmail: Record<string, number>;
   onAddContact?: () => void;
   onOpenStories: (email: string) => void;
+  /** Sound for the row arrows / add button (story ring has its own cue). */
+  onUiSound?: (tone: "default" | "toggle") => void;
 }
 
 const MORPH_PATHS = {
@@ -98,6 +100,7 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
   storyUnreadByEmail,
   onAddContact,
   onOpenStories,
+  onUiSound,
 }) => {
   const rowRef = useRef<HTMLDivElement>(null);
 
@@ -125,7 +128,10 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
         >
           <button
             type="button"
-            onClick={() => scrollContacts(1)}
+            onClick={() => {
+              onUiSound?.("default");
+              scrollContacts(1);
+            }}
             className="m01-clean-arrow m01-clean-arrow--previous"
             aria-label="مخاطبان قبلی"
             title="قبلی"
@@ -137,7 +143,10 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => scrollContacts(-1)}
+            onClick={() => {
+              onUiSound?.("default");
+              scrollContacts(-1);
+            }}
             className="m01-clean-arrow m01-clean-arrow--next"
             aria-label="مخاطبان بعدی"
             title="بعدی"
@@ -224,7 +233,10 @@ export const FavoriteContacts: React.FC<FavoriteContactsProps> = ({
         <button
           type="button"
           className="m01-contact-add"
-          onClick={onAddContact}
+          onClick={() => {
+            onUiSound?.("default");
+            onAddContact?.();
+          }}
           aria-label="افزودن مخاطب"
           title="افزودن مخاطب"
         >

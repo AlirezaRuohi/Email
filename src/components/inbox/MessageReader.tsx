@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import type { MailFolder, MailMessage } from "../../types/mail";
 import { EmptyReaderState } from "./EmptyReaderState";
+import { printLetter } from "../../utils/printLetter";
 import {
   OverflowActions,
   type OverflowActionItem,
@@ -148,7 +149,7 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
       id: "reader-print",
       label: "چاپ",
       icon: <Printer size={14} />,
-      onClick: () => window.print(),
+      onClick: () => printLetter(message),
       className: "m01-footer-btn",
       ariaLabel: "چاپ",
     },
@@ -438,7 +439,7 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
         {!(folder === "inbox" || folder === "starred" || folder === "faculty") && (
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => printLetter(message)}
             className="m01-footer-btn"
           >
             <Printer size={14} />

@@ -3,9 +3,14 @@ import { useState, useRef, useCallback, useEffect } from "react";
 export function useTelegraphAudio() {
   const [isMuted, setIsMuted] = useState(false);
   const isMutedRef = useRef(false);
-  isMutedRef.current = isMuted;
 
   const audioCtxRef = useRef<AudioContext | null>(null);
+
+  // Keep the ref in sync with state outside of render (React forbids
+  // mutating refs while rendering).
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
 
   useEffect(() => {
     return () => {

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { FolderOpen, X, Archive, Inbox, Send, FileText, Clock3, Ban, Trash2, Star, Bell } from "lucide-react";
 import type { CustomFolder, MailFolder } from "../../types/mail";
 
@@ -28,7 +28,16 @@ export const FolderPickerModal: React.FC<FolderPickerModalProps> = ({
   customFolders,
   onSelect,
   onClose,
-}) => (
+}) => {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
   <div className="m01-section-modal-backdrop" onClick={onClose}>
     <div className="m01-section-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-label={mode === "move" ? "انتقال به پوشه" : "کپی به پوشه"}>
       <div className="m01-section-modal-header">
@@ -62,3 +71,4 @@ export const FolderPickerModal: React.FC<FolderPickerModalProps> = ({
     </div>
   </div>
 );
+};

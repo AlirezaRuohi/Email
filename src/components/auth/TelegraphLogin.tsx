@@ -49,7 +49,8 @@ import { authenticateLogin, type AuthStatus } from "../../services/authService";
 import { FullScreenSweep } from "./FullScreenSweep";
 import { FloatingInput } from "./FloatingInput";
 import { GlassSubmitButton } from "./GlassSubmitButton";
-import { ALL_PERCH_SLOTS, PERCH_SLOTS, TelegraphStage } from "./TelegraphStage";
+import { TelegraphStage } from "./TelegraphStage";
+import { ALL_PERCH_SLOTS, PERCH_SLOTS } from "./telegraphStageSlots";
 import "../../styles/login.css";
 
 const ASSETS = {
@@ -157,13 +158,10 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
 
   const reservedSpotsRef = useRef<Set<PerchSlotId>>(new Set());
   const birdsRef = useRef<BirdInstance[]>([]);
-  birdsRef.current = birds;
 
   const showPasswordRef = useRef<boolean>(false);
-  showPasswordRef.current = showPassword;
 
   const isDesktopRef = useRef<boolean>(isDesktopLayout);
-  isDesktopRef.current = isDesktopLayout;
 
   const tapTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inspectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -196,6 +194,18 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
   const nearLayerY = useTransform(smoothY, [-400, 400], [-5, 5]);
 
   useEffect(() => {
+    birdsRef.current = birds;
+  }, [birds]);
+
+  useEffect(() => {
+    showPasswordRef.current = showPassword;
+  }, [showPassword]);
+
+  useEffect(() => {
+    isDesktopRef.current = isDesktopLayout;
+  }, [isDesktopLayout]);
+
+  useEffect(() => {
     const mediaQuery = window.matchMedia("(min-width: 1024px)");
     const handleChange = (e: MediaQueryListEvent) => {
       setIsDesktopLayout(e.matches);
@@ -204,7 +214,6 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
         reservedSpotsRef.current.clear();
       }
     };
-    setIsDesktopLayout(mediaQuery.matches);
     mediaQuery.addEventListener("change", handleChange);
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, []);
@@ -516,6 +525,10 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
     [playKeyClickSound, markInspectorRequestReached],
   );
 
+  // The queue pump refers to itself; hold the callback in a ref so the timer
+  // below never touches a binding that is not initialised yet.
+  const processMorseQueueRef = useRef<() => void>(() => {});
+
   const processMorseQueue = useCallback(() => {
     // A submit pauses queue dispatch. The pulse already emitted is allowed to
     // finish; queued, not-yet-emitted characters are discarded by handleSubmit.
@@ -530,9 +543,13 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
     queueTimerRef.current = setTimeout(() => {
       queueTimerRef.current = null;
       isProcessingQueueRef.current = false;
-      processMorseQueue();
+      processMorseQueueRef.current();
     }, stepDelay);
   }, [emitSingleMorsePulse]);
+
+  useEffect(() => {
+    processMorseQueueRef.current = processMorseQueue;
+  }, [processMorseQueue]);
 
   const enqueueTypedCharacter = useCallback(
     (typedChar: string, field: "email" | "password", positionIndex: number) => {
