@@ -5417,6 +5417,7 @@
 .m01-compose-heading {
   gap: 10px;
   text-align: right;
+  direction: ltr;
 }
 
 .m01-compose-heading-text {
