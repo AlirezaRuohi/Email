@@ -551,6 +551,67 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     [selectedMessageId, filteredMessages],
   );
 
+  // Browser history: opening a section, a folder or a message pushes a history
+  // entry so Back/Forward move through them instead of leaving the app.
+  // A popstate restore changes several state values at once; the "restoring"
+  // flag keeps those changes from pushing new history entries (which would
+  // wipe the forward entries) while the restore is still in progress.
+  const historyPosRef = useRef(0);
+  const historyReadyRef = useRef(false);
+  const historyRestoringRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const state = {
+      ustmb: "mail",
+      section: activeSection,
+      folder: activeSection ? null : activeFolder,
+      messageId: activeSection ? null : selectedMessageId,
+    };
+    try {
+      if (historyRestoringRef.current) return;
+      if (!historyReadyRef.current) {
+        window.history.replaceState({ ...state, pos: 0 }, "");
+        historyReadyRef.current = true;
+        historyPosRef.current = 0;
+        return;
+      }
+      const nextPos = historyPosRef.current + 1;
+      window.history.pushState({ ...state, pos: nextPos }, "");
+      historyPosRef.current = nextPos;
+    } catch {
+      /* history unavailable */
+    }
+  }, [activeSection, activeFolder, selectedMessageId]);
+
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => {
+      const state = event.state as
+        | { ustmb?: string; section?: ActiveSection | null; folder?: string | null; messageId?: string | null; pos?: number }
+        | null;
+      historyRestoringRef.current = true;
+      try {
+        if (!state || state.ustmb !== "mail") {
+          historyPosRef.current = 0;
+          setActiveSection(null);
+          setSelectedMessageId(null);
+          setActiveFolder("inbox");
+        } else {
+          historyPosRef.current = typeof state.pos === "number" ? state.pos : 0;
+          setActiveSection(state.section ?? null);
+          setActiveFolder((state.folder ?? "inbox") as MailFolder);
+          setSelectedMessageId(state.messageId ?? null);
+        }
+      } finally {
+        window.setTimeout(() => {
+          historyRestoringRef.current = false;
+        }, 0);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
