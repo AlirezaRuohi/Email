@@ -1023,6 +1023,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           onToggleMute={toggleMute}
           isMuted={isMuted}
           activeFolder={activeFolder}
+          activeSectionItem={activeSection?.item ?? null}
           customFolders={customFolders}
           onSelectFolder={(folder) => {
             setActiveSection(null);

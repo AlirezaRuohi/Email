@@ -16,7 +16,7 @@ export const SectionShell: React.FC<SectionShellProps> = ({
   actions,
   children,
 }) => (
-  <section className="m01-section-page">
+  <section className="m01-section-page" data-section-shell>
     <header className="m01-section-header">
       <div>
         <h2 className="m01-section-title">{title}</h2>

@@ -53,6 +53,8 @@ interface InboxSidebarProps {
   inboxCount: number;
   isMuted?: boolean;
   onNavigate?: (section: string, item: string) => void;
+  /** The section currently open in the workspace, so the sidebar highlights it. */
+  activeSectionItem?: string | null;
   customFolders?: CustomFolder[];
   folderCounts?: Partial<Record<string, number>>;
   notifications?: AppNotification[];
@@ -234,6 +236,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   inboxCount,
   isMuted = false,
   onNavigate,
+  activeSectionItem = null,
   customFolders = [],
   folderCounts,
   notifications,
@@ -243,7 +246,8 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
 }) => {
   const reduceMotion = usePrefersReducedMotion();
   const [openId, setOpenId] = useState<NavGroup["id"] | null>("messages");
-  const [activeRoute, setActiveRoute] = useState<string>(activeFolder);
+  const lastSectionGroupRef = useRef<NavGroup["id"] | null>(null);
+
   const [logoError, setLogoError] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isLogoutOpen, setIsLogoutOpen] = useState(false);
@@ -315,13 +319,24 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
     [customFolders],
   );
 
+  useEffect(() => {
+    if (activeSectionItem !== null) return;
+    if (lastSectionGroupRef.current) {
+      setOpenId(lastSectionGroupRef.current);
+      lastSectionGroupRef.current = null;
+    }
+  }, [activeSectionItem]);
+
   const handleEntryClick = (group: NavGroup, entry: NavEntry) => {
     playActivitySound("nav-switch", isMuted);
-    setActiveRoute(entry.id);
     if (entry.folder) {
       onSelectFolder(entry.folder);
       return;
     }
+    // A section entry belongs to its own group: open that group so the
+    // selection is visible, and let the parent own the active route.
+    lastSectionGroupRef.current = group.id;
+    setOpenId(group.id);
     onNavigate?.(group.label, entry.label);
   };
 
@@ -399,7 +414,9 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
           const GroupIcon = group.icon;
           const isExpanded = openId === group.id;
           const activeIndex = group.entries.findIndex((entry) =>
-            entry.folder ? activeFolder === entry.folder : activeRoute === entry.id,
+            entry.folder
+              ? activeFolder === entry.folder
+              : activeSectionItem === entry.label,
           );
           return (
             <motion.section

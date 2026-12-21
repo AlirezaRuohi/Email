@@ -1,8 +1,13 @@
 /* ================= Sections pages: folders, settings, contacts, calendar, security ================= */
 
+/* The shell replaces the list + reader columns of the workspace grid:
+   it must span both of them, otherwise it is squeezed into the 262px
+   sidebar column and the content below is pushed off screen. */
 .m01-section-page {
-  flex: 1;
+  grid-column: 2 / -1;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   background-color: var(--bg-surface);
@@ -70,6 +75,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  align-items: stretch;
 }
 
 .m01-section-card {
@@ -80,6 +86,11 @@
   flex-direction: column;
   gap: 10px;
   background-color: var(--bg-surface);
+  /* Cards fill the row instead of stretching to the height of the page:
+     the leftover space stays empty below them rather than inside. */
+  flex: 0 0 auto;
+  align-self: stretch;
+  min-width: 0;
 }
 
 .m01-section-card-title {
