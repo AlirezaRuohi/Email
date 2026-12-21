@@ -1,76 +1,37 @@
 @import './tokens.css';
 
-/* ================= اسکرول‌بار اختصاصی نئوبروتالیستی برای بخش‌های اسکرول‌دار ================= */
-.m01-custom-scroll,
-.m01-cards-stack,
-.m01-reader-body-wrap,
-.m01-letter-grid-box,
-.m01-attachments-list {
+/* ================= Native neo-brutalist scrollbars inside each scroll box ================= */
+:is(.m01-custom-scroll, .m01-cards-stack, .m01-reader-body-wrap, .m01-letter-grid-box, .m01-attachments-list, .m01-attachments-list--scrollable, .m01-nav-list, .m01-contacts-row, .m01-notif-list, .m01-gsearch-results, .m01-addcontact-list) {
   scrollbar-width: thin;
-  scrollbar-color: #111111 rgba(250, 248, 242, 0.9);
+  scrollbar-color: #FFD400 transparent;
 }
 
-.m01-custom-scroll::-webkit-scrollbar,
-.m01-cards-stack::-webkit-scrollbar,
-.m01-reader-body-wrap::-webkit-scrollbar,
-.m01-letter-grid-box::-webkit-scrollbar,
-.m01-attachments-list::-webkit-scrollbar {
+:is(.m01-custom-scroll, .m01-cards-stack, .m01-reader-body-wrap, .m01-letter-grid-box, .m01-attachments-list, .m01-attachments-list--scrollable, .m01-nav-list, .m01-contacts-row, .m01-notif-list, .m01-gsearch-results, .m01-addcontact-list)::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
-.m01-custom-scroll::-webkit-scrollbar-track,
-.m01-cards-stack::-webkit-scrollbar-track,
-.m01-reader-body-wrap::-webkit-scrollbar-track,
-.m01-letter-grid-box::-webkit-scrollbar-track,
-.m01-attachments-list::-webkit-scrollbar-track {
-  background: var(--bg-subtle);
-  border: 1.5px solid var(--border-ink);
-  border-radius: 999px;
+:is(.m01-custom-scroll, .m01-cards-stack, .m01-reader-body-wrap, .m01-letter-grid-box, .m01-attachments-list, .m01-attachments-list--scrollable, .m01-nav-list, .m01-contacts-row, .m01-notif-list, .m01-gsearch-results, .m01-addcontact-list)::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-.m01-custom-scroll::-webkit-scrollbar-thumb,
-.m01-cards-stack::-webkit-scrollbar-thumb,
-.m01-reader-body-wrap::-webkit-scrollbar-thumb,
-.m01-letter-grid-box::-webkit-scrollbar-thumb,
-.m01-attachments-list::-webkit-scrollbar-thumb {
+:is(.m01-custom-scroll, .m01-cards-stack, .m01-reader-body-wrap, .m01-letter-grid-box, .m01-attachments-list, .m01-attachments-list--scrollable, .m01-nav-list, .m01-contacts-row, .m01-notif-list, .m01-gsearch-results, .m01-addcontact-list)::-webkit-scrollbar-thumb {
   background: #FFD400;
   border: 1.5px solid #111111;
   border-radius: 999px;
 }
 
-.m01-custom-scroll::-webkit-scrollbar-thumb:hover,
-.m01-cards-stack::-webkit-scrollbar-thumb:hover,
-.m01-reader-body-wrap::-webkit-scrollbar-thumb:hover,
-.m01-letter-grid-box::-webkit-scrollbar-thumb:hover,
-.m01-attachments-list::-webkit-scrollbar-thumb:hover {
-  background: #5B76E8;
+:is(.m01-custom-scroll, .m01-cards-stack, .m01-reader-body-wrap, .m01-letter-grid-box, .m01-attachments-list, .m01-attachments-list--scrollable, .m01-nav-list, .m01-contacts-row, .m01-notif-list, .m01-gsearch-results, .m01-addcontact-list)::-webkit-scrollbar-thumb:hover {
+  background: #FFE033;
 }
 
-.utl-night .m01-custom-scroll,
-.utl-night .m01-cards-stack,
-.utl-night .m01-reader-body-wrap,
-.utl-night .m01-letter-grid-box,
-.utl-night .m01-attachments-list {
-  scrollbar-color: #FFD400 #111319;
+.utl-night :is(.m01-custom-scroll, .m01-cards-stack, .m01-reader-body-wrap, .m01-letter-grid-box, .m01-attachments-list, .m01-attachments-list--scrollable, .m01-nav-list, .m01-contacts-row, .m01-notif-list, .m01-gsearch-results, .m01-addcontact-list) {
+  scrollbar-color: #FFD629 #111319;
 }
 
-.utl-night .m01-custom-scroll::-webkit-scrollbar-track,
-.utl-night .m01-cards-stack::-webkit-scrollbar-track,
-.utl-night .m01-reader-body-wrap::-webkit-scrollbar-track,
-.utl-night .m01-letter-grid-box::-webkit-scrollbar-track,
-.utl-night .m01-attachments-list::-webkit-scrollbar-track {
-  background: #111319;
-  border-color: #3B4052;
-}
-
-.utl-night .m01-custom-scroll::-webkit-scrollbar-thumb,
-.utl-night .m01-cards-stack::-webkit-scrollbar-thumb,
-.utl-night .m01-reader-body-wrap::-webkit-scrollbar-thumb,
-.utl-night .m01-letter-grid-box::-webkit-scrollbar-thumb,
-.utl-night .m01-attachments-list::-webkit-scrollbar-thumb {
-  background: #FFD400;
-  border-color: #111111;
+.utl-night :is(.m01-custom-scroll, .m01-cards-stack, .m01-reader-body-wrap, .m01-letter-grid-box, .m01-attachments-list, .m01-attachments-list--scrollable, .m01-nav-list, .m01-contacts-row, .m01-notif-list, .m01-gsearch-results, .m01-addcontact-list)::-webkit-scrollbar-thumb {
+  background: #FFD629;
+  border-color: #07080B;
 }
 
 /* ================= پس‌زمینه نقطه‌ای ظریف + قفل ویوپورت ================= */
@@ -652,8 +613,6 @@
   overflow-y: auto;
   direction: ltr;
   padding: 4px 4px 8px 2px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(91, 118, 232, 0.42) transparent;
   user-select: none;
 }
 
@@ -1548,14 +1507,9 @@
   flex-direction: row;
   align-items: stretch;
   gap: 10px;
-  padding: 2px 5px 18px;
+  padding: 2px 5px 8px;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: none;
-}
-
-.m01-contacts-row::-webkit-scrollbar {
-  display: none;
 }
 
 .m01-contact-item {
@@ -7335,6 +7289,14 @@
   transform: rotate(180deg);
 }
 
+.m01-profile-panel--floating {
+  position: fixed;
+  inset-inline: auto;
+  top: auto;
+  bottom: auto;
+  z-index: 1300;
+}
+
 .m01-profile-panel {
   position: absolute;
   inset-inline: 0;
@@ -7751,76 +7713,6 @@
 
 .m01-logout-dialog-confirm:hover {
   background: #B91C1C;
-}
-
-html.m01-overlay-scroll * {
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-}
-
-html.m01-overlay-scroll *::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-}
-
-@media (min-width: 1024px) {
-  html.m01-overlay-scroll .m01-nav-list {
-    padding-left: 14px;
-  }
-}
-
-html.m01-overlay-scroll .m01-cards-stack {
-  padding-left: 16px;
-}
-
-html.m01-overlay-scroll .m01-attachments-list--scrollable,
-html.m01-overlay-scroll .m01-gsearch-results,
-html.m01-overlay-scroll .m01-addcontact-list {
-  padding-left: 14px;
-}
-
-html.m01-overlay-scroll .m01-notif-list {
-  padding: 6px 6px 6px 14px !important;
-}
-
-.m01-osb-thumb {
-  position: fixed;
-  z-index: 85;
-  border-radius: 999px;
-  background: #FFD400;
-  border: 1.5px solid #111111;
-  box-shadow: 0 0 0 2px rgba(250, 248, 242, 0.85);
-  cursor: var(--cursor-grab);
-  opacity: 0.55;
-  pointer-events: auto;
-  transition: opacity 160ms ease;
-}
-
-/* تامبی که زیر پاپ‌آپ یا مودال رفته باشد مخفی می‌شود */
-.m01-osb-thumb.is-covered {
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transition: none;
-}
-
-.m01-osb-thumb.is-active,
-.m01-osb-thumb.is-dragging,
-.m01-osb-thumb:hover {
-  opacity: 1;
-}
-
-.m01-osb-thumb:hover,
-.m01-osb-thumb.is-dragging {
-  cursor: var(--cursor-grabbing);
-  background: #FFE033;
-}
-
-body:has(.utl-night) .m01-osb-thumb,
-.utl-night .m01-osb-thumb {
-  background: #FFD629;
-  border-color: #07080B;
-  box-shadow: 0 0 0 2px rgba(10, 12, 18, 0.75);
 }
 
 /* ================= پاپ‌آپ افزودن مخاطب برگزیده ================= */
@@ -9014,14 +8906,9 @@ body:has(.utl-night) .m01-osb-thumb,
   flex-wrap: nowrap;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: none;
 }
 
-.m01-relocated-contacts .m01-contacts-row::-webkit-scrollbar {
-  display: none;
-}
-
-.m01-relocated-contacts .m01-contact-item {
+.m01-relocated-contacts .m01-relocated-contacts .m01-contact-item {
   flex: 0 0 auto;
   width: 96px;
 }

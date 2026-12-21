@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import {
   Plus, Mail, Inbox, Send, FileText, Archive, Trash2, Ban, Clock3,
@@ -260,6 +261,14 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   const [logoutOrigin, setLogoutOrigin] = useState<{ x: number; y: number } | null>(null);
   const logoutBtnRef = useRef<HTMLButtonElement>(null);
   const profileAnchorRef = useRef<HTMLDivElement>(null);
+  const profilePanelRef = useRef<HTMLDivElement>(null);
+  const userCardRef = useRef<HTMLButtonElement>(null);
+  const [profilePlacement, setProfilePlacement] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    width: number;
+  } | null>(null);
   const userInitials = userName.trim().slice(0, 2) || "مح";
 
   useEffect(() => {
@@ -268,7 +277,8 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
     const handlePointerDown = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
-        !profileAnchorRef.current?.contains(event.target)
+        !profileAnchorRef.current?.contains(event.target) &&
+        !profilePanelRef.current?.contains(event.target)
       ) {
         setIsProfileOpen(false);
       }
@@ -288,6 +298,19 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
 
   const toggleProfile = () => {
     playActivitySound(isProfileOpen ? "section-close" : "section-open", isMuted);
+    if (!isProfileOpen && userCardRef.current) {
+      const rect = userCardRef.current.getBoundingClientRect();
+      const width = Math.max(rect.width, 240);
+      const left = Math.max(
+        12,
+        Math.min(rect.left, window.innerWidth - width - 12),
+      );
+      setProfilePlacement(
+        rect.top > 380
+          ? { bottom: window.innerHeight - rect.top + 12, left, width }
+          : { top: rect.bottom + 12, left, width },
+      );
+    }
     setIsProfileOpen((open) => !open);
   };
 
@@ -579,11 +602,15 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
       <footer className="m01-sidebar-footer">
         <div className="m01-profile-anchor" ref={profileAnchorRef}>
           <AnimatePresence>
-            {isProfileOpen && (
-              <motion.div
-                className="m01-profile-panel"
-                role="dialog"
-                aria-label="پروفایل کاربر"
+            {isProfileOpen &&
+              profilePlacement &&
+              createPortal(
+                <motion.div
+                  ref={profilePanelRef}
+                  className="m01-profile-panel m01-profile-panel--floating"
+                  role="dialog"
+                  aria-label="پروفایل کاربر"
+                  style={profilePlacement}
                 initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.97 }}
                 animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.97 }}
@@ -631,10 +658,12 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                     </button>
                   ))}
                 </div>
-              </motion.div>
-            )}
+                </motion.div>,
+                document.body,
+              )}
           </AnimatePresence>
           <button
+            ref={userCardRef}
             type="button"
             className={`m01-user-card ${isProfileOpen ? "is-open" : ""}`}
             onClick={toggleProfile}
