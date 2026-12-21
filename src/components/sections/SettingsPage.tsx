@@ -31,6 +31,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onToast,
 }) => {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
+  const [syncedInitialTab, setSyncedInitialTab] = useState(initialTab);
+  if (syncedInitialTab !== initialTab) {
+    setSyncedInitialTab(initialTab);
+    setTab(initialTab);
+  }
   const [identities, setIdentities] = useState<IdentityItem[]>(INITIAL_IDENTITIES);
   const [filters, setFilters] = useState<FilterItem[]>(INITIAL_FILTERS);
   const [signatures, setSignatures] = useState<SignatureItem[]>(INITIAL_SIGNATURES);

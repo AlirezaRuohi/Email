@@ -103,17 +103,54 @@ const buildMessageFromDraft = (draft: ComposeDraft, folder: MailFolder): MailMes
     outboxState:
       folder === "outbox" ? (draft.schedule === "now" ? "queued" : "scheduled") : undefined,
     scheduledFor: scheduledLabel,
-    attachments: (draft.attachments ?? []).map((name, index) => ({
-      id: `att-${localMessageSeq}-${index}`,
-      name,
-      size: "—",
-      type: name.toLowerCase().endsWith(".xlsx")
-        ? "xlsx"
-        : name.toLowerCase().endsWith(".docx")
-          ? "docx"
-          : "pdf",
-    })),
+    ...(() => {
+      const built = attachmentsFromDraft(draft, `att-${localMessageSeq}`);
+      return { attachments: built.list, attachmentFiles: built.files };
+    })(),
   };
+};
+
+const formatAttachmentBytes = (bytes: number) => {
+  if (!bytes) return "—";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+const attachmentsFromDraft = (
+  draft: ComposeDraft,
+  idPrefix: string,
+): { list: MailMessage["attachments"]; files: NonNullable<MailMessage["attachmentFiles"]> } => {
+  const source =
+    draft.attachmentFiles && draft.attachmentFiles.length > 0
+      ? draft.attachmentFiles
+      : (draft.attachments ?? []).map((name, index) => ({
+          id: `legacy-${index}`,
+          name,
+          size: 0,
+          type: "",
+        }));
+  const list = source.map((att, index) => {
+    const lower = att.name.toLowerCase();
+    const type: MailMessage["attachments"][number]["type"] = lower.endsWith(".xlsx")
+      ? "xlsx"
+      : lower.endsWith(".docx")
+        ? "docx"
+        : "pdf";
+    return {
+      id: `${idPrefix}-${index}`,
+      name: att.name,
+      size: formatAttachmentBytes(att.size),
+      type,
+    };
+  });
+  const files = source.map((att) => ({
+    name: att.name,
+    size: att.size,
+    type: att.type,
+    file: (att as { file?: File }).file,
+  }));
+  return { list, files };
 };
 
 export const InboxM01Page: React.FC<InboxM01PageProps> = ({
@@ -518,6 +555,13 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
         schedule: "now",
         category: message.category,
         attachments: message.attachments?.map((att) => att.name) ?? [],
+        attachmentFiles: (message.attachmentFiles ?? []).map((file, index) => ({
+          id: `restored-${index}`,
+          name: file.name,
+          size: file.size,
+          type: file.type,
+          file: file.file,
+        })),
       },
     });
   };
@@ -761,16 +805,10 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
         category: draft.category ?? "admin",
         categoryLabel:
           CORRESPONDENCE_CATEGORY_LABELS[draft.category ?? "admin"],
-        attachments: (draft.attachments ?? []).map((name, index) => ({
-          id: `att-${draft.id}-${index}`,
-          name,
-          size: "—",
-          type: name.toLowerCase().endsWith(".xlsx")
-            ? "xlsx"
-            : name.toLowerCase().endsWith(".docx")
-              ? "docx"
-              : "pdf",
-        })),
+        ...(() => {
+          const built = attachmentsFromDraft(draft, `att-${draft.id}`);
+          return { attachments: built.list, attachmentFiles: built.files };
+        })(),
       });
     } else {
       setMessages((prev) => [buildMessageFromDraft(draft, "drafts"), ...prev]);
@@ -1303,7 +1341,6 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             onSend={handleSendCompose}
             onSaveDraft={handleSaveDraft}
             onDiscard={handleDiscardCompose}
-            onPreview={() => triggerToast("پیش‌نمایش نامه در پنجره نگارش")}
             isMuted={isMuted}
             templates={templates}
           />

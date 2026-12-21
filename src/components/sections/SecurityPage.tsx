@@ -28,6 +28,11 @@ export const SecurityPage: React.FC<SecurityPageProps> = ({
   onToast,
 }) => {
   const [tab, setTab] = useState<SecurityTab>(initialTab);
+  const [syncedInitialTab, setSyncedInitialTab] = useState(initialTab);
+  if (syncedInitialTab !== initialTab) {
+    setSyncedInitialTab(initialTab);
+    setTab(initialTab);
+  }
   const [name, setName] = useState(userName);
   const [email, setEmail] = useState(userEmail);
   const [twoFactor, setTwoFactor] = useState(false);

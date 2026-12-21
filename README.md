@@ -1,75 +1,68 @@
-# React + TypeScript + Vite
+# سامانه مکاتبات دانشگاهی (Email)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+کلاینت ایمیل فارسی/RTL با هویت بصری «تلگراف و نامه کاغذی» برای دانشگاه علوم و فنون مازندران (USTMB).
 
-Currently, two official plugins are available:
+## وضعیت فعلی
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **رابط کاربری**: کامل و کارا (ورود، صندوق ورودی، نگارش نامه، مخاطبان، تقویم، پوشه‌ها، تنظیمات، امنیت).
+- **داده‌ها**: در این نسخه در حافظهٔ مرورگر (in-memory) است؛ هیچ سرور واقعی IMAP/SMTP متصل نیست.
+- **احراز هویت**: آداپتور توسعه (mock) در `src/services/authService.ts`. با `VITE_AUTH_MODE=backend` و `VITE_API_BASE_URL` به سرویس واقعی وصل می‌شود.
 
-## React Compiler
+## اجرا
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # tsc -b && vite build
+npm run preview    # پیش‌نمایش build
+npx eslint src     # بررسی کد
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## متغیرهای محیطی
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+فایل `.env.example` را به `.env.local` کپی کنید:
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| متغیر | توضیح |
+| --- | --- |
+| `VITE_AUTH_MODE` | `mock` (پیش‌فرض توسعه) یا `backend` |
+| `VITE_API_BASE_URL` | آدرس پایهٔ API؛ endpoint ورود: `POST /auth/login` → `{ token, user }` |
+| `MAIL_IMAP_*` / `MAIL_SMTP_*` | فقط برای بک‌اند آینده؛ هرگز در فرانت‌اند قرار نگیرد |
+
+## معماری
 
 ```
+src/
+  App.tsx                     ورود/خروج، تم شب‌وروز، افکت پس‌زمینه
+  components/
+    auth/                     صفحه ورود تلگرافی + انیمیشن مورس
+    inbox/                    ورک‌اسپیس مکاتبات: سایدبار، لیست، خواننده، نگارش
+    sections/                 صفحات بخش‌ها: مخاطبان، تقویم، تنظیمات، پوشه‌ها، امنیت
+    shared/                   کامپوننت‌های مشترک (جست‌وجو، اعلان، خروج)
+  context/sound.ts            Context صدا + شنوندهٔ کلیک سراسری
+  hooks/                      useTelegraphAudio (WebAudio)، useViewportLayout
+  services/authService.ts     قرارداد ورود + نشست (sessionStorage)
+  styles/                     tokens، inbox، sections، login
+  utils/                      soundEffects، printLetter، mailSort
+  data/                       داده‌های نمونه (mock)
+```
+
+### صدا
+
+همهٔ کنترل‌های کلیک‌پذیر صدا دارند: شنوندهٔ سراسری در `src/context/sound.ts` روی کلیک (capture) صدا پخش می‌کند و کنترل‌های `disabled`/`aria-disabled` را نادیده می‌گیرد. صدا با `isMuted` (ذخیره در `localStorage`) خاموش می‌شود.
+
+### بخش‌ها (Sections)
+
+`SectionRouter` بر اساس `{ group, item }` صفحهٔ درست را برمی‌گرداند. صفحات بخش‌ها `initialTab`/`focus` را به‌صورت پراپ می‌گیرند و با تغییر مسیر سایدبار، تب فعال را هم‌گام می‌کنند.
+
+## تست
+
+```bash
+npm run build && npx vite preview --port 4173 &
+node qa/audit.cjs      # نیازمند playwright-core + Chrome نصب‌شده
+```
+
+`qa/audit.cjs` سناریوی کامل مرورگر را اجرا می‌کند (ورود، همهٔ زیرصفحه‌های سایدبار، نگارش، پیوست، پیش‌نمایش، پاسخ‌گویی، تم شب، Refresh) و خروجی را در `qa/out/report.json` می‌نویسد.
+
+## محدودیت‌های شناخته‌شده
+
+- ارسال/دریافت واقعی ایمیل، پیوست‌های سرور، فیلترهای Sieve، IMAP/SMTP/CalDAV/CardDAV، 2FA واقعی و صندوق اشتراکی نیازمند بک‌اند هستند؛ جدول کامل در `AUDIT-REPORT.md`.

@@ -45,7 +45,7 @@ import {
   stripPersianScript,
 } from "../../data/morse";
 import { useTelegraphAudio } from "../../hooks/useTelegraphAudio";
-import { authenticateLogin, type AuthStatus } from "../../services/authService";
+import { authenticateLogin, writeSession, type AuthStatus } from "../../services/authService";
 import { FullScreenSweep } from "./FullScreenSweep";
 import { FloatingInput } from "./FloatingInput";
 import { GlassSubmitButton } from "./GlassSubmitButton";
@@ -182,6 +182,7 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
   const authAbortControllerRef = useRef<AbortController | null>(null);
   const inspectorRequestReachedRef = useRef(false);
   const authResponseRef = useRef<{ requestId: number; status: AuthStatus } | null>(null);
+  const pendingUserRef = useRef<{ email: string; name: string } | null>(null);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -446,7 +447,11 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
       triggerSweepFromButtonCenter(status, requestId);
       setStamp({ id: requestId, status });
       if (status === "denied") setCardShakeKey((prev) => prev + 1);
-      else handleSuccessfulAuth(email);
+      else {
+        const verifiedEmail = pendingUserRef.current?.email ?? email;
+        writeSession(pendingUserRef.current ?? { email: verifiedEmail, name: email.split("@")[0] ?? "" });
+        handleSuccessfulAuth(verifiedEmail);
+      }
     },
     [email, handleSuccessfulAuth, playResultChime, triggerSweepFromButtonCenter],
   );
@@ -454,8 +459,9 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
   // The inspector receives the request immediately and holds it until the
   // authentication adapter returns a response.
   const deliverAuthResponse = useCallback(
-    (requestId: number, status: AuthStatus) => {
+    (requestId: number, status: AuthStatus, user?: { email: string; name: string }) => {
       if (requestId !== activeRequestIdRef.current) return;
+      pendingUserRef.current = user ?? null;
       authResponseRef.current = { requestId, status };
       setPendingDecision(status);
       if (!inspectorRequestReachedRef.current) return;
@@ -684,7 +690,7 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
       { email: email.trim(), password },
       controller.signal,
     )
-      .then(({ status }) => deliverAuthResponse(newRequestId, status))
+      .then(({ status, user }) => deliverAuthResponse(newRequestId, status, user))
       .catch((error: unknown) => {
         if (error instanceof Error && error.name === "AbortError") return;
         deliverAuthResponse(newRequestId, "denied");

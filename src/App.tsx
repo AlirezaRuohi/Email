@@ -6,12 +6,13 @@ import { mountOverlayScrollbars } from "./utils/overlayScrollbars";
 import { SoundContext } from "./context/sound";
 import { playActivitySound } from "./utils/soundEffects";
 import { useTelegraphAudio } from "./hooks/useTelegraphAudio";
+import { clearSession, readSession } from "./services/authService";
 
 type BackgroundSpark = { id: number; x: number; y: number };
 
 export function App() {
   const [isNightShift, setIsNightShift] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => readSession() !== null);
   const [sparks, setSparks] = useState<BackgroundSpark[]>([]);
   const sparkIdRef = useRef(0);
   const timersRef = useRef<Map<number, number>>(new Map());
@@ -70,7 +71,10 @@ export function App() {
     <InboxM01Page
       isNightShift={isNightShift}
       onToggleNightShift={toggleNightShift}
-      onLogout={() => setIsAuthenticated(false)}
+      onLogout={() => {
+        clearSession();
+        setIsAuthenticated(false);
+      }}
     />
   );
 

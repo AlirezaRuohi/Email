@@ -330,13 +330,21 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   const handleEntryClick = (group: NavGroup, entry: NavEntry) => {
     playActivitySound("nav-switch", isMuted);
     if (entry.folder) {
+      // Returning to a mail folder must also keep the messages group open,
+      // otherwise the clicked entry is hidden inside a collapsed group.
+      lastSectionGroupRef.current = group.id;
+      setOpenId(group.id);
       onSelectFolder(entry.folder);
       return;
     }
+    // A section entry opens the section route in the parent.
     // A section entry belongs to its own group: open that group so the
     // selection is visible, and let the parent own the active route.
     lastSectionGroupRef.current = group.id;
     setOpenId(group.id);
+    // Leaving a section: clear the open section route so the mail workspace
+    // (message list + reader) comes back instead of the old section page.
+    onSelectFolder("inbox");
     onNavigate?.(group.label, entry.label);
   };
 
@@ -428,6 +436,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
               <button
                 type="button"
                 aria-expanded={isExpanded}
+                data-nav-group-header={group.id}
                 onClick={() => {
                   playActivitySound(isExpanded ? "section-close" : "section-open", isMuted);
                   setOpenId(isExpanded ? null : group.id);
@@ -477,6 +486,8 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                           <motion.button
                             key={entry.id}
                             type="button"
+                            data-nav-group={group.id}
+                            data-nav-item={entry.id}
                             aria-current={selected ? "page" : undefined}
                             onClick={() => handleEntryClick(group, entry)}
                             className={`m01-nav-item m01-nav-item--child ${

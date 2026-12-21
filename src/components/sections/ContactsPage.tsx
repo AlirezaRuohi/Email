@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, Search, Import, Download, Users, X } from "lucide-react";
 import {
   ADDRESS_CONTACTS,
@@ -8,9 +8,11 @@ import {
 import { SectionShell } from "./SectionShell";
 
 export type ContactsTab = "contacts" | "groups";
+export type ContactsFocus = "import" | "export" | null;
 
 interface ContactsPageProps {
   initialTab: ContactsTab;
+  focus?: ContactsFocus;
   onClose: () => void;
   onToast: (message: string) => void;
 }
@@ -26,10 +28,16 @@ const emptyContact = (): AddressContact => ({
 
 export const ContactsPage: React.FC<ContactsPageProps> = ({
   initialTab,
+  focus = null,
   onClose,
   onToast,
 }) => {
   const [tab, setTab] = useState<ContactsTab>(initialTab);
+  const [syncedInitialTab, setSyncedInitialTab] = useState(initialTab);
+  if (syncedInitialTab !== initialTab) {
+    setSyncedInitialTab(initialTab);
+    setTab(initialTab);
+  }
   const [contacts, setContacts] = useState<AddressContact[]>(ADDRESS_CONTACTS);
   const [query, setQuery] = useState("");
   const [activeGroup, setActiveGroup] = useState<string>("all");
@@ -37,6 +45,16 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({
   const [newGroupName, setNewGroupName] = useState("");
   const [groups, setGroups] = useState(ADDRESS_GROUPS);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const exportRef = useRef<HTMLButtonElement>(null);
+  const showImportPanel = focus === "import";
+
+  useEffect(() => {
+    if (focus === "import") {
+      fileInputRef.current?.click();
+    } else if (focus === "export") {
+      exportRef.current?.focus();
+    }
+  }, [focus]);
 
   const filtered = contacts.filter((contact) => {
     const matchesQuery =
@@ -137,7 +155,7 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({
               event.target.value = "";
             }}
           />
-          <button type="button" className="m01-section-btn" onClick={exportVCard}>
+          <button ref={exportRef} type="button" className="m01-section-btn" onClick={exportVCard}>
             <Download size={14} />
             <span>برون‌بری vCard</span>
           </button>
@@ -159,6 +177,22 @@ export const ContactsPage: React.FC<ContactsPageProps> = ({
 
       {tab === "contacts" && (
         <>
+          {showImportPanel && (
+            <div className="m01-section-card">
+              <h3 className="m01-section-card-title">درون‌ریزی مخاطبان از پرونده vCard</h3>
+              <p className="m01-section-muted">
+                پرونده .vcf را انتخاب کنید؛ مخاطبان موجود به فهرست اضافه می‌شوند و حذف نمی‌شوند.
+              </p>
+              <button
+                type="button"
+                className="m01-section-btn m01-section-btn--primary"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Import size={14} />
+                <span>انتخاب پرونده vCard</span>
+              </button>
+            </div>
+          )}
           <div className="m01-section-toolbar">
             <div className="m01-section-search">
               <Search size={14} />

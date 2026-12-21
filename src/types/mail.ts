@@ -99,5 +99,7 @@ export interface MailMessage {
   scheduledFor?: string;
   reminderAt?: string;
   attachments: MailAttachment[];
+  /** Attachment payloads kept in memory until the backend upload endpoint takes over. */
+  attachmentFiles?: { name: string; size: number; type: string; file?: File }[];
   tables?: MailTable[];
 }

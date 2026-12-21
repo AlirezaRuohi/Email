@@ -1,8 +1,19 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 
+const MUTE_STORAGE_KEY = "ustmb.mail.muted";
+
+const readStoredMute = () => {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(MUTE_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
 export function useTelegraphAudio() {
-  const [isMuted, setIsMuted] = useState(false);
-  const isMutedRef = useRef(false);
+  const [isMuted, setIsMuted] = useState(readStoredMute);
+  const isMutedRef = useRef(readStoredMute());
 
   const audioCtxRef = useRef<AudioContext | null>(null);
 
@@ -10,6 +21,13 @@ export function useTelegraphAudio() {
   // mutating refs while rendering).
   useEffect(() => {
     isMutedRef.current = isMuted;
+    try {
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(MUTE_STORAGE_KEY, isMuted ? "1" : "0");
+      }
+    } catch {
+      /* storage unavailable: keep the in-memory value */
+    }
   }, [isMuted]);
 
   useEffect(() => {

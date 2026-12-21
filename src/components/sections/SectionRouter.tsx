@@ -2,7 +2,7 @@ import React from "react";
 import type { CustomFolder } from "../../types/mail";
 import { FolderManagerPage } from "./FolderManagerPage";
 import { SettingsPage, type SettingsTab } from "./SettingsPage";
-import { ContactsPage, type ContactsTab } from "./ContactsPage";
+import { ContactsPage, type ContactsFocus, type ContactsTab } from "./ContactsPage";
 import { CalendarPage, type CalendarTab } from "./CalendarPage";
 import { SecurityPage, type SecurityTab } from "./SecurityPage";
 
@@ -67,7 +67,19 @@ export const SectionRouter: React.FC<SectionRouterProps> = ({
 
   if (group === "مخاطبان") {
     const initialTab: ContactsTab = item.includes("گروه") || item.includes("توزیع") ? "groups" : "contacts";
-    return <ContactsPage initialTab={initialTab} onClose={onClose} onToast={onToast} />;
+    const focus: ContactsFocus = item.includes("درون‌ریزی")
+      ? "import"
+      : item.includes("برون‌بری")
+        ? "export"
+        : null;
+    return (
+      <ContactsPage
+        initialTab={initialTab}
+        focus={focus}
+        onClose={onClose}
+        onToast={onToast}
+      />
+    );
   }
 
   if (group === "تقویم") {

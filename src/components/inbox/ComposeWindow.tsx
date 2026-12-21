@@ -35,7 +35,37 @@ export interface ComposeDraft {
   requestReadReceipt?: boolean;
   requestDeliveryReceipt?: boolean;
   attachments?: string[];
+  attachmentFiles?: ComposeAttachment[];
 }
+
+export interface ComposeAttachment {
+  id: string;
+  name: string;
+  size: number;
+  type: string;
+  file?: File;
+}
+
+const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+const ALLOWED_ATTACHMENT_EXT = [
+  "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "rtf",
+  "jpg", "jpeg", "png", "gif", "webp", "bmp", "zip", "rar", "7z",
+];
+const BLOCKED_ATTACHMENT_EXT = [
+  "exe", "bat", "cmd", "com", "msi", "scr", "ps1", "vbs", "vbe", "js", "jse",
+  "jar", "sh", "php", "phtml", "cgi", "html", "htm", "svg", "hta", "lnk", "reg",
+];
+
+const attachmentExt = (name: string) => {
+  const index = name.lastIndexOf(".");
+  return index >= 0 ? name.slice(index + 1).toLowerCase() : "";
+};
+
+const formatAttachmentSize = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
 
 export interface ComposeRequest {
   mode: "new" | "reply" | "replyAll" | "forward" | "draft" | "template";
@@ -167,9 +197,20 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   const [quickMenu, setQuickMenu] = useState<"contacts" | "templates" | null>(null);
   const [spellCheckEnabled, setSpellCheckEnabled] = useState(true);
   const [recipientInput, setRecipientInput] = useState("");
-  const [attachments, setAttachments] = useState<string[]>(
-    () => request.draft?.attachments ?? [],
-  );
+  const [attachments, setAttachments] = useState<ComposeAttachment[]>(() => {
+    const fromFiles = request.draft?.attachmentFiles;
+    if (fromFiles && fromFiles.length > 0) return fromFiles;
+    return (request.draft?.attachments ?? []).map((name, index) => ({
+      id: `att-${index}-${name}`,
+      name,
+      size: 0,
+      type: "application/octet-stream",
+    }));
+  });
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const attachmentInputRef = useRef<HTMLInputElement>(null);
   const [isMaximized, setIsMaximized] = useState(false);
   const [isSchedulePickerOpen, setIsSchedulePickerOpen] = useState(false);
   const recipientInputRef = useRef<HTMLInputElement>(null);
@@ -293,14 +334,46 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
     update({ to: recipients.filter((item) => item !== address).join(", ") });
   };
 
-  const addMockAttachment = () => {
-    sound("download-file");
-    setAttachments((prev) => [...prev, `فایل-${prev.length + 1}.pdf`]);
+  const addAttachmentFiles = (files: FileList | File[]) => {
+    const list = Array.from(files);
+    if (list.length === 0) return;
+    const accepted: ComposeAttachment[] = [];
+    const errors: string[] = [];
+    for (const file of list) {
+      const ext = attachmentExt(file.name);
+      if (BLOCKED_ATTACHMENT_EXT.includes(ext) || (ext && !ALLOWED_ATTACHMENT_EXT.includes(ext))) {
+        errors.push(`${file.name}: نوع پرونده مجاز نیست`);
+        continue;
+      }
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        errors.push(`${file.name}: حجم بیش از ۲۵ مگابایت است`);
+        continue;
+      }
+      accepted.push({
+        id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        name: file.name,
+        size: file.size,
+        type: file.type || "application/octet-stream",
+        file,
+      });
+    }
+    if (accepted.length > 0) {
+      sound("download-file");
+      setAttachments((prev) => [...prev, ...accepted]);
+    }
+    setAttachmentError(errors.length > 0 ? errors.join(" • ") : null);
+  };
+
+  const removeAttachment = (id: string) => {
+    sound("star-off");
+    setAttachments((prev) => prev.filter((item) => item.id !== id));
   };
 
   const commitDraft = (): ComposeDraft => ({
     ...draft,
     isHighPriority: draft.isHighPriority || draft.priority === "urgent" || draft.priority === "critical",
+    attachments: attachments.map((item) => item.name),
+    attachmentFiles: attachments,
   });
 
   return (
@@ -464,7 +537,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                 </div>
               )}
             </div>
-            <button type="button" className="m01-compose-command" onClick={addMockAttachment}>
+            <button type="button" className="m01-compose-command" onClick={() => attachmentInputRef.current?.click()}>
               <Paperclip size={14} />
               <span>پیوست فایل</span>
             </button>
@@ -853,22 +926,38 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
             </div>
           </div>
 
-          <div className="m01-compose-dropzone">
+          <div
+            className={`m01-compose-dropzone ${isDraggingFile ? "is-dragging" : ""}`}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setIsDraggingFile(true);
+            }}
+            onDragLeave={() => setIsDraggingFile(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setIsDraggingFile(false);
+              if (event.dataTransfer?.files?.length) {
+                addAttachmentFiles(event.dataTransfer.files);
+              }
+            }}
+          >
             <span className="m01-compose-dropzone-title">پیوست‌ها</span>
             <span className="m01-compose-dropzone-hint">
               فایل را اینجا رها کنید — PDF، DOCX، XLSX، JPG، PNG (حداکثر ۲۵MB)
             </span>
-            {attachments.map((name) => (
-              <span key={name} className="m01-compose-attachment-chip">
+            {attachments.map((att) => (
+              <span key={att.id} className="m01-compose-attachment-chip">
                 <Paperclip size={12} />
-                <span dir="ltr">{name}</span>
+                <span dir="ltr">{att.name}</span>
+                {att.size > 0 && (
+                  <span className="m01-compose-attachment-size" dir="ltr">
+                    {formatAttachmentSize(att.size)}
+                  </span>
+                )}
                 <button
                   type="button"
-                  onClick={() => {
-                sound("star-off");
-                setAttachments((prev) => prev.filter((item) => item !== name));
-              }}
-                  aria-label={`حذف پیوست ${name}`}
+                  onClick={() => removeAttachment(att.id)}
+                  aria-label={`حذف پیوست ${att.name}`}
                 >
                   <X size={11} />
                 </button>
@@ -877,11 +966,27 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
             <button
               type="button"
               className="m01-compose-dropzone-btn"
-              onClick={addMockAttachment}
+              onClick={() => attachmentInputRef.current?.click()}
             >
               <FileUp size={13} />
               <span>انتخاب فایل</span>
             </button>
+            <input
+              ref={attachmentInputRef}
+              type="file"
+              multiple
+              hidden
+              accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.jpg,.jpeg,.png,.gif,.webp,.bmp,.zip,.rar,.7z"
+              onChange={(event) => {
+                if (event.target.files) addAttachmentFiles(event.target.files);
+                event.target.value = "";
+              }}
+            />
+            {attachmentError && (
+              <span className="m01-compose-attachment-error" role="alert">
+                {attachmentError}
+              </span>
+            )}
           </div>
 
           <footer className="m01-compose-footer">
@@ -903,12 +1008,18 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                 onOpenChange={setIsSchedulePickerOpen}
                 isMuted={isMuted}
               />
-              {onPreview && (
-                <button type="button" className="m01-compose-btn" onClick={() => { sound("nav-switch"); onPreview(draft); }}>
-                  <Eye size={14} />
-                  <span>پیش‌نمایش</span>
-                </button>
-              )}
+              <button
+                type="button"
+                className="m01-compose-btn"
+                onClick={() => {
+                  sound("nav-switch");
+                  setIsPreviewOpen(true);
+                  onPreview?.(commitDraft());
+                }}
+              >
+                <Eye size={14} />
+                <span>پیش‌نمایش</span>
+              </button>
               {onDiscard && request.mode === "draft" && (
                 <button type="button" className="m01-compose-btn m01-compose-btn--danger" onClick={() => { sound("star-off"); onDiscard(draft.id); }}>
                   <X size={14} />
@@ -925,6 +1036,51 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
               </button>
             </div>
           </footer>
+          {isPreviewOpen && (
+            <div
+              className="m01-compose-preview-backdrop"
+              role="dialog"
+              aria-modal="true"
+              aria-label="پیش‌نمایش نامه"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) {
+                  sound("section-close");
+                  setIsPreviewOpen(false);
+                }
+              }}
+            >
+              <div className="m01-compose-preview">
+                <header className="m01-compose-preview-head">
+                  <strong>پیش‌نمایش نامه</strong>
+                  <button
+                    type="button"
+                    className="m01-compose-preview-close"
+                    aria-label="بستن پیش‌نمایش"
+                    onClick={() => {
+                      sound("section-close");
+                      setIsPreviewOpen(false);
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
+                </header>
+                <dl className="m01-compose-preview-meta">
+                  <div><dt>فرستنده</dt><dd dir="ltr">m.hosseini@ustmb.ac.ir</dd></div>
+                  <div><dt>گیرنده</dt><dd dir="ltr">{draft.to || "—"}</dd></div>
+                  <div><dt>رونوشت</dt><dd dir="ltr">{draft.cc || "—"}</dd></div>
+                  <div><dt>رونوشت مخفی</dt><dd dir="ltr">{draft.bcc || "—"}</dd></div>
+                  <div><dt>موضوع</dt><dd>{draft.subject || "—"}</dd></div>
+                  <div><dt>اولویت</dt><dd>{PRIORITY_OPTIONS.find((o) => o.value === (draft.priority ?? "normal"))?.label ?? "عادی"}</dd></div>
+                  <div><dt>محرمانگی</dt><dd>{SENSITIVITY_OPTIONS.find((o) => o.value === (draft.sensitivity ?? "normal"))?.label ?? "عادی"}</dd></div>
+                  <div><dt>پیوست‌ها</dt><dd dir="auto">{attachments.length ? attachments.map((a) => a.name).join("، ") : "—"}</dd></div>
+                </dl>
+                <div className="m01-compose-preview-body" dir="rtl">
+                  {draft.body.trim() ? draft.body : "بدون متن"}
+                </div>
+              </div>
+            </div>
+          )}
+
         </motion.section>
       </motion.div>
     </AnimatePresence>

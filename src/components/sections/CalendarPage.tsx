@@ -27,6 +27,11 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
   onToast,
 }) => {
   const [tab, setTab] = useState<CalendarTab>(initialTab);
+  const [syncedInitialTab, setSyncedInitialTab] = useState(initialTab);
+  if (syncedInitialTab !== initialTab) {
+    setSyncedInitialTab(initialTab);
+    setTab(initialTab);
+  }
   const [cursor, setCursor] = useState(() => new Date());
   const [events, setEvents] = useState<CalendarEvent[]>(INITIAL_EVENTS);
   const [tasks, setTasks] = useState<TaskItem[]>(INITIAL_TASKS);

@@ -307,7 +307,24 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
                   <div className="m01-att-left">
                     <button
                       type="button"
-                      onClick={() => onActionFeedback(`دانلود ${att.name}`)}
+                      onClick={() => {
+                        const stored = message.attachmentFiles?.find(
+                          (file) => file.name === att.name,
+                        );
+                        if (stored?.file) {
+                          const url = URL.createObjectURL(stored.file);
+                          const anchor = document.createElement("a");
+                          anchor.href = url;
+                          anchor.download = stored.file.name;
+                          anchor.click();
+                          URL.revokeObjectURL(url);
+                          onActionFeedback(`دانلود ${att.name}`);
+                          return;
+                        }
+                        onActionFeedback(
+                          `فایل «${att.name}» در این نسخهٔ نمایشی ذخیره نشده است`,
+                        );
+                      }}
                       className="m01-btn-download"
                     >
                       <Download size={13} />
@@ -315,7 +332,21 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onActionFeedback(`پیش‌نمایش ${att.name}`)}
+                      onClick={() => {
+                        const stored = message.attachmentFiles?.find(
+                          (file) => file.name === att.name,
+                        );
+                        if (stored?.file) {
+                          const url = URL.createObjectURL(stored.file);
+                          window.open(url, "_blank", "noopener,noreferrer");
+                          window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+                          onActionFeedback(`پیش‌نمایش ${att.name}`);
+                          return;
+                        }
+                        onActionFeedback(
+                          `پیش‌نمایش «${att.name}» نیازمند فایل واقعی پیوست است`,
+                        );
+                      }}
                       className="m01-btn-preview"
                     >
                       <Eye size={13} />

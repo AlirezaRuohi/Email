@@ -3741,6 +3741,25 @@
   background: var(--bg-subtle);
 }
 
+.m01-compose-dropzone.is-dragging {
+  border-color: var(--action-primary);
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 3px rgba(255, 212, 0, 0.25);
+}
+
+.m01-compose-attachment-size {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.m01-compose-attachment-error {
+  flex: 1 1 100%;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--status-denied);
+}
+
 .m01-compose-dropzone-title {
   font-size: 0.74rem;
   font-weight: 900;
@@ -3797,6 +3816,94 @@
 .m01-compose-dropzone-btn:hover {
   transform: translateY(-1px);
   box-shadow: 0 3px 0 rgba(17, 17, 17, 0.85);
+}
+
+/* ===== پیش‌نمایش واقعی نامه داخل پنجرهٔ نگارش ===== */
+.m01-compose-preview-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 12, 18, 0.55);
+  backdrop-filter: blur(2px);
+  border-radius: inherit;
+}
+
+.m01-compose-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(640px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 20px;
+  border: 2px solid var(--border-ink);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 8px 0 rgba(17, 17, 17, 0.85);
+}
+
+.m01-compose-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.m01-compose-preview-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border-ink);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.m01-compose-preview-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+.m01-compose-preview-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+}
+
+.m01-compose-preview-meta dt {
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.m01-compose-preview-meta dd {
+  margin: 0;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.m01-compose-preview-body {
+  padding: 12px 14px;
+  border: 2px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  font-size: 0.78rem;
+  line-height: 1.9;
+  white-space: pre-wrap;
 }
 
 .m01-compose-footer {
@@ -4809,6 +4916,25 @@
   background: var(--bg-subtle);
 }
 
+.m01-compose-dropzone.is-dragging {
+  border-color: var(--action-primary);
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 3px rgba(255, 212, 0, 0.25);
+}
+
+.m01-compose-attachment-size {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.m01-compose-attachment-error {
+  flex: 1 1 100%;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--status-denied);
+}
+
 .m01-compose-dropzone-title {
   font-size: 0.78rem;
 }
@@ -4822,6 +4948,94 @@
   border-width: 1.5px;
   border-radius: 9px;
   box-shadow: 0 2px 0 var(--border-ink);
+}
+
+/* ===== پیش‌نمایش واقعی نامه داخل پنجرهٔ نگارش ===== */
+.m01-compose-preview-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 12, 18, 0.55);
+  backdrop-filter: blur(2px);
+  border-radius: inherit;
+}
+
+.m01-compose-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(640px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 20px;
+  border: 2px solid var(--border-ink);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 8px 0 rgba(17, 17, 17, 0.85);
+}
+
+.m01-compose-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.m01-compose-preview-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border-ink);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.m01-compose-preview-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+.m01-compose-preview-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+}
+
+.m01-compose-preview-meta dt {
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.m01-compose-preview-meta dd {
+  margin: 0;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.m01-compose-preview-body {
+  padding: 12px 14px;
+  border: 2px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  font-size: 0.78rem;
+  line-height: 1.9;
+  white-space: pre-wrap;
 }
 
 .m01-compose-footer {
@@ -4916,7 +5130,95 @@
     margin: 0 12px 10px;
   }
 
-  .m01-compose-footer {
+  /* ===== پیش‌نمایش واقعی نامه داخل پنجرهٔ نگارش ===== */
+.m01-compose-preview-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 12, 18, 0.55);
+  backdrop-filter: blur(2px);
+  border-radius: inherit;
+}
+
+.m01-compose-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(640px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 20px;
+  border: 2px solid var(--border-ink);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 8px 0 rgba(17, 17, 17, 0.85);
+}
+
+.m01-compose-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.m01-compose-preview-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border-ink);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.m01-compose-preview-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+.m01-compose-preview-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+}
+
+.m01-compose-preview-meta dt {
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.m01-compose-preview-meta dd {
+  margin: 0;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.m01-compose-preview-body {
+  padding: 12px 14px;
+  border: 2px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  font-size: 0.78rem;
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+
+.m01-compose-footer {
     align-items: flex-start;
     flex-direction: column;
     gap: 8px;
@@ -4961,7 +5263,95 @@
     padding-block: 7px;
   }
 
-  .m01-compose-footer {
+  /* ===== پیش‌نمایش واقعی نامه داخل پنجرهٔ نگارش ===== */
+.m01-compose-preview-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 12, 18, 0.55);
+  backdrop-filter: blur(2px);
+  border-radius: inherit;
+}
+
+.m01-compose-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(640px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 20px;
+  border: 2px solid var(--border-ink);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 8px 0 rgba(17, 17, 17, 0.85);
+}
+
+.m01-compose-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.m01-compose-preview-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border-ink);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.m01-compose-preview-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+.m01-compose-preview-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+}
+
+.m01-compose-preview-meta dt {
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.m01-compose-preview-meta dd {
+  margin: 0;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.m01-compose-preview-body {
+  padding: 12px 14px;
+  border: 2px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  font-size: 0.78rem;
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+
+.m01-compose-footer {
     min-height: 58px;
     padding-block: 7px;
   }
@@ -5476,6 +5866,25 @@
   background: #F7F8F9;
 }
 
+.m01-compose-dropzone.is-dragging {
+  border-color: var(--action-primary);
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 3px rgba(255, 212, 0, 0.25);
+}
+
+.m01-compose-attachment-size {
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.m01-compose-attachment-error {
+  flex: 1 1 100%;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--status-denied);
+}
+
 .m01-compose-dropzone-title {
   font-size: 0.68rem;
 }
@@ -5497,6 +5906,94 @@
   border-radius: 5px;
   box-shadow: 0 1px 0 #111111;
   font-size: 0.61rem;
+}
+
+/* ===== پیش‌نمایش واقعی نامه داخل پنجرهٔ نگارش ===== */
+.m01-compose-preview-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 12, 18, 0.55);
+  backdrop-filter: blur(2px);
+  border-radius: inherit;
+}
+
+.m01-compose-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(640px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 20px;
+  border: 2px solid var(--border-ink);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 8px 0 rgba(17, 17, 17, 0.85);
+}
+
+.m01-compose-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.m01-compose-preview-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border-ink);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.m01-compose-preview-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+.m01-compose-preview-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+}
+
+.m01-compose-preview-meta dt {
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.m01-compose-preview-meta dd {
+  margin: 0;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.m01-compose-preview-body {
+  padding: 12px 14px;
+  border: 2px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  font-size: 0.78rem;
+  line-height: 1.9;
+  white-space: pre-wrap;
 }
 
 .m01-compose-footer {
@@ -6123,7 +6620,95 @@
     margin-inline: 9px;
   }
 
-  .m01-compose-footer {
+  /* ===== پیش‌نمایش واقعی نامه داخل پنجرهٔ نگارش ===== */
+.m01-compose-preview-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 12, 18, 0.55);
+  backdrop-filter: blur(2px);
+  border-radius: inherit;
+}
+
+.m01-compose-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(640px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 20px;
+  border: 2px solid var(--border-ink);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 8px 0 rgba(17, 17, 17, 0.85);
+}
+
+.m01-compose-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.m01-compose-preview-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border-ink);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.m01-compose-preview-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+.m01-compose-preview-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+}
+
+.m01-compose-preview-meta dt {
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.m01-compose-preview-meta dd {
+  margin: 0;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.m01-compose-preview-body {
+  padding: 12px 14px;
+  border: 2px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  font-size: 0.78rem;
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+
+.m01-compose-footer {
     padding-inline: 9px;
   }
 }
@@ -6225,7 +6810,95 @@
     margin: 0 10px 8px;
   }
 
-  .m01-compose-footer {
+  /* ===== پیش‌نمایش واقعی نامه داخل پنجرهٔ نگارش ===== */
+.m01-compose-preview-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 12, 18, 0.55);
+  backdrop-filter: blur(2px);
+  border-radius: inherit;
+}
+
+.m01-compose-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(640px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 20px;
+  border: 2px solid var(--border-ink);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 8px 0 rgba(17, 17, 17, 0.85);
+}
+
+.m01-compose-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.m01-compose-preview-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border-ink);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.m01-compose-preview-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+.m01-compose-preview-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+}
+
+.m01-compose-preview-meta dt {
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.m01-compose-preview-meta dd {
+  margin: 0;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.m01-compose-preview-body {
+  padding: 12px 14px;
+  border: 2px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  font-size: 0.78rem;
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+
+.m01-compose-footer {
     align-items: flex-start;
     flex-direction: column;
     gap: 6px;
@@ -6280,13 +6953,189 @@
     z-index: 8;
   }
 
-  .m01-compose-footer {
+  /* ===== پیش‌نمایش واقعی نامه داخل پنجرهٔ نگارش ===== */
+.m01-compose-preview-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 12, 18, 0.55);
+  backdrop-filter: blur(2px);
+  border-radius: inherit;
+}
+
+.m01-compose-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(640px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 20px;
+  border: 2px solid var(--border-ink);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 8px 0 rgba(17, 17, 17, 0.85);
+}
+
+.m01-compose-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.m01-compose-preview-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border-ink);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.m01-compose-preview-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+.m01-compose-preview-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+}
+
+.m01-compose-preview-meta dt {
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.m01-compose-preview-meta dd {
+  margin: 0;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.m01-compose-preview-body {
+  padding: 12px 14px;
+  border: 2px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  font-size: 0.78rem;
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+
+.m01-compose-footer {
     position: sticky;
     bottom: 0;
     z-index: 7;
   }
 
-  .m01-compose-panel.is-schedule-picker-open .m01-compose-footer {
+  .m01-compose-panel.is-schedule-picker-open /* ===== پیش‌نمایش واقعی نامه داخل پنجرهٔ نگارش ===== */
+.m01-compose-preview-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 12, 18, 0.55);
+  backdrop-filter: blur(2px);
+  border-radius: inherit;
+}
+
+.m01-compose-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(640px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 20px;
+  border: 2px solid var(--border-ink);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 8px 0 rgba(17, 17, 17, 0.85);
+}
+
+.m01-compose-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.m01-compose-preview-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border-ink);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.m01-compose-preview-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  font-size: 0.7rem;
+}
+
+.m01-compose-preview-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+}
+
+.m01-compose-preview-meta dt {
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.m01-compose-preview-meta dd {
+  margin: 0;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.m01-compose-preview-body {
+  padding: 12px 14px;
+  border: 2px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  font-size: 0.78rem;
+  line-height: 1.9;
+  white-space: pre-wrap;
+}
+
+.m01-compose-footer {
     z-index: 20;
   }
 }
