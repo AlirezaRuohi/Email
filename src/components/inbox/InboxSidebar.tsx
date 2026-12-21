@@ -1,5 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import {
   Plus, Mail, Inbox, Send, FileText, Archive, Trash2, Ban, Clock3,
@@ -261,14 +260,6 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   const [logoutOrigin, setLogoutOrigin] = useState<{ x: number; y: number } | null>(null);
   const logoutBtnRef = useRef<HTMLButtonElement>(null);
   const profileAnchorRef = useRef<HTMLDivElement>(null);
-  const profilePanelRef = useRef<HTMLDivElement>(null);
-  const userCardRef = useRef<HTMLButtonElement>(null);
-  const [profilePlacement, setProfilePlacement] = useState<{
-    top?: number;
-    bottom?: number;
-    right: number;
-    width: number;
-  } | null>(null);
   const userInitials = userName.trim().slice(0, 2) || "مح";
 
   useEffect(() => {
@@ -277,8 +268,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
     const handlePointerDown = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
-        !profileAnchorRef.current?.contains(event.target) &&
-        !profilePanelRef.current?.contains(event.target)
+        !profileAnchorRef.current?.contains(event.target)
       ) {
         setIsProfileOpen(false);
       }
@@ -296,50 +286,8 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
     };
   }, [isProfileOpen]);
 
-  // Position the floating profile panel precisely inside the viewport:
-  // anchor its inline edge to the user card (the panel's margin-right
-  // keeps the 16px gap), prefer opening above the card with its pointed
-  // tail aimed at the account button, flip below when there is no room,
-  // and always clamp with a margin so it never sticks to a corner.
-  useLayoutEffect(() => {
-    if (!isProfileOpen) return;
-    const panel = profilePanelRef.current;
-    const card = userCardRef.current;
-    if (!panel || !card) return;
-    const panelRect = panel.getBoundingClientRect();
-    const cardRect = card.getBoundingClientRect();
-    const margin = 12;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const width = Math.min(Math.max(cardRect.width, 240), vw - margin * 2);
-    const right = Math.max(vw - cardRect.right, margin);
-    let top = cardRect.top - panelRect.height - 12;
-    let placement: "above" | "below" = "above";
-    if (top < margin) {
-      top = cardRect.bottom + 12;
-      placement = "below";
-    }
-    top = Math.min(Math.max(top, margin), Math.max(margin, vh - panelRect.height - margin));
-    panel.style.right = `${right}px`;
-    panel.style.left = "auto";
-    panel.style.top = `${top}px`;
-    panel.style.bottom = "auto";
-    panel.style.width = `${width}px`;
-    panel.dataset.placement = placement;
-  }, [isProfileOpen]);
-
   const toggleProfile = () => {
     playActivitySound(isProfileOpen ? "section-close" : "section-open", isMuted);
-    if (!isProfileOpen && userCardRef.current) {
-      const rect = userCardRef.current.getBoundingClientRect();
-      const width = Math.max(rect.width, 240);
-      const right = Math.max(window.innerWidth - rect.right, 12);
-      setProfilePlacement(
-        rect.top > 380
-          ? { bottom: window.innerHeight - rect.top + 12, right, width }
-          : { top: rect.bottom + 12, right, width },
-      );
-    }
     setIsProfileOpen((open) => !open);
   };
 
@@ -630,14 +578,12 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
 
       <footer className="m01-sidebar-footer">
         <div className="m01-profile-anchor" ref={profileAnchorRef}>
-            {isProfileOpen && profilePlacement
-              ? createPortal(
-                <motion.div
-                  ref={profilePanelRef}
-                  className="m01-profile-panel m01-profile-panel--floating"
-                  role="dialog"
-                  aria-label="پروفایل کاربر"
-                  style={profilePlacement}
+          <AnimatePresence>
+            {isProfileOpen && (
+              <motion.div
+                className="m01-profile-panel"
+                role="dialog"
+                aria-label="پروفایل کاربر"
                 initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.97 }}
                 animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.97 }}
@@ -685,12 +631,10 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                     </button>
                   ))}
                 </div>
-                </motion.div>,
-                document.body,
-              )
-            : null}
+              </motion.div>
+            )}
+          </AnimatePresence>
           <button
-            ref={userCardRef}
             type="button"
             className={`m01-user-card ${isProfileOpen ? "is-open" : ""}`}
             onClick={toggleProfile}

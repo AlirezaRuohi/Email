@@ -5371,7 +5371,6 @@
 .m01-compose-heading {
   gap: 10px;
   text-align: right;
-  direction: ltr;
 }
 
 .m01-compose-heading-text {
@@ -7289,36 +7288,11 @@
   transform: rotate(180deg);
 }
 
-.m01-profile-panel--floating {
-  position: fixed;
-  inset-inline: auto;
-  top: auto;
-  bottom: auto;
-  left: auto;
-  z-index: 1300;
-  max-height: calc(100dvh - 24px);
-  overflow-y: auto;
-}
-
-/* Responsive right gap: 16px base, grows on large screens */
-@media (min-width: 1600px) {
-  .m01-profile-panel {
-    margin-right: 24px;
-  }
-}
-
-/* The pointed tail aims at the account button; hide it only when the
-   panel had to flip below the card */
-.m01-profile-panel--floating[data-placement="below"]::after {
-  display: none;
-}
-
 .m01-profile-panel {
   position: absolute;
   inset-inline: 0;
   bottom: calc(100% + 12px);
   z-index: 40;
-  margin-right: 16px;
   padding: 12px;
   border: 2px solid var(--border-ink);
   border-radius: 14px;
@@ -8863,6 +8837,20 @@
 .m01-sidebar--collapsed .m01-sidebar-footer {
   align-items: center;
   padding-inline: 0;
+}
+
+/* Collapsed rail: let the profile panel escape the rail and give it a
+   real popup width anchored to the account button */
+.m01-sidebar--collapsed {
+  overflow: visible;
+}
+
+.m01-sidebar--collapsed .m01-profile-panel {
+  width: 260px;
+  left: auto;
+  right: 0;
+  max-height: min(420px, 70dvh);
+  overflow-y: auto;
 }
 
 .m01-sidebar--collapsed .m01-user-card {
