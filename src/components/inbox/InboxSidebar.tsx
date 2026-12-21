@@ -590,18 +590,20 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                 transition={{ duration: 0.2, ease: EASE_OUT }}
               >
                 <div className="m01-profile-panel-head">
-                  <strong>{userName}</strong>
-                  <span className="m01-profile-panel-email" dir="ltr">{userEmail}</span>
-                  <span className="m01-profile-panel-role">{userRole}</span>
+                  <span className="m01-profile-panel-avatar" aria-hidden="true">{userInitials}</span>
+                  <div className="m01-profile-panel-info">
+                    <strong>{userName}</strong>
+                    <span className="m01-profile-panel-email" dir="ltr">{userEmail}</span>
+                    <span className="m01-profile-panel-role">{userRole}</span>
+                  </div>
                 </div>
                 <div className="m01-profile-usage">
                   <span className="m01-profile-usage-label">
-                    حجم مصرفی:{" "}
+                    <span>حجم مصرفی صندوق</span>
                     <b>
                       {storageUsedGb.toLocaleString("fa-IR")} از{" "}
                       {storageTotalGb.toLocaleString("fa-IR")} گیگابایت
-                    </b>{" "}
-                    ({Math.round((storageUsedGb / storageTotalGb) * 100).toLocaleString("fa-IR")}٪)
+                    </b>
                   </span>
                   <div
                     className="m01-profile-meter"
@@ -617,6 +619,9 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                       transition={{ duration: reduceMotion ? 0 : 0.5, ease: EASE_OUT, delay: 0.1 }}
                     />
                   </div>
+                  <span className="m01-profile-usage-percent">
+                    {Math.round((storageUsedGb / storageTotalGb) * 100).toLocaleString("fa-IR")}٪ استفاده‌شده
+                  </span>
                 </div>
                 <div className="m01-profile-menu" role="menu" aria-label="تنظیمات حساب">
                   {PROFILE_ACTIONS.map((action) => (
@@ -626,8 +631,10 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                       role="menuitem"
                       onClick={() => handleProfileAction(action.id)}
                     >
+                      <span className="m01-profile-menu-icon" aria-hidden="true">
+                        <action.icon size={16} strokeWidth={1.8} />
+                      </span>
                       <span>{action.label}</span>
-                      <action.icon size={15} strokeWidth={1.7} aria-hidden="true" />
                     </button>
                   ))}
                 </div>
