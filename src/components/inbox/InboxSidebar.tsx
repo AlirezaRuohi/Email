@@ -601,10 +601,8 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
 
       <footer className="m01-sidebar-footer">
         <div className="m01-profile-anchor" ref={profileAnchorRef}>
-          <AnimatePresence>
-            {isProfileOpen &&
-              profilePlacement &&
-              createPortal(
+            {isProfileOpen && profilePlacement
+              ? createPortal(
                 <motion.div
                   ref={profilePanelRef}
                   className="m01-profile-panel m01-profile-panel--floating"
@@ -660,8 +658,8 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                 </div>
                 </motion.div>,
                 document.body,
-              )}
-          </AnimatePresence>
+              )
+            : null}
           <button
             ref={userCardRef}
             type="button"
