@@ -6,7 +6,8 @@ import {
   CalendarClock, Settings, Settings2, SlidersHorizontal, ShieldCheck,
   Filter, PenLine, ChevronDown, ChevronUp, LogOut, FolderOpen,
   Import, Download, BriefcaseBusiness, Volume2, VolumeX, Moon, Sun,
-  UserRound, KeyRound, MonitorSmartphone, Mails, type LucideIcon,
+  UserRound, KeyRound, MonitorSmartphone, Mails, PanelRightClose, PanelRightOpen,
+  type LucideIcon,
 } from "lucide-react";
 import type { MailFolder, CustomFolder } from "../../types/mail";
 import { GlassSearch } from "../shared/GlassSearch";
@@ -61,6 +62,9 @@ interface InboxSidebarProps {
   onNotificationArchive?: (messageId: string) => void;
   onNotificationDelete?: (messageId: string) => void;
   onNotificationOpen?: (messageId: string) => void;
+  /** Sidebar collapsed state (owned by the workspace so it can be persisted). */
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
 }
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
@@ -243,6 +247,8 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   onNotificationArchive,
   onNotificationDelete,
   onNotificationOpen,
+  collapsed = false,
+  onToggleCollapsed,
 }) => {
   const reduceMotion = usePrefersReducedMotion();
   const [openId, setOpenId] = useState<NavGroup["id"] | null>("messages");
@@ -374,19 +380,37 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   };
 
   return (
-    <aside className="m01-sidebar">
+    <aside className={`m01-sidebar ${collapsed ? "m01-sidebar--collapsed" : ""}`}>
       <div className="m01-sidebar-brand">
-        <div className="m01-brand-emblem">
+        {!collapsed && <div className="m01-brand-emblem">
           {!logoError ? (
             <img src="/images/telegraph/logo.png" alt="لوگوی دانشگاه علوم و فنون مازندران" className="m01-brand-logo-img" onError={() => setLogoError(true)} />
           ) : <ShieldCheck size={20} color="#2563EB" />}
-        </div>
-        <div className="m01-brand-texts">
-          <strong className="m01-brand-title">دانشگاه علوم و فنون مازندران</strong>
-          <span dir="ltr" className="m01-brand-sub">USTMB · Mazandaran University</span>
-        </div>
+        </div>}
+        {!collapsed && (
+          <div className="m01-brand-texts">
+            <strong className="m01-brand-title">دانشگاه علوم و فنون مازندران</strong>
+            <span dir="ltr" className="m01-brand-sub">USTMB · Mazandaran University</span>
+          </div>
+        )}
+        {onToggleCollapsed && (
+          <button
+            type="button"
+            className="m01-sidebar-collapse-btn"
+            onClick={() => {
+              playActivitySound(collapsed ? "section-open" : "section-close", isMuted);
+              onToggleCollapsed();
+            }}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? "باز کردن سایدبار" : "جمع کردن سایدبار"}
+            title={collapsed ? "باز کردن سایدبار" : "جمع کردن سایدبار"}
+          >
+            {collapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
+          </button>
+        )}
       </div>
 
+      {!collapsed && (
       <div className="m01-sidebar-search" role="search">
         <GlassSearch
           label="جست‌وجو در پیام‌ها، مخاطبان و پوشه‌ها"
@@ -395,6 +419,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
           onAction={(item, layer) => onSearchAction?.(item, layer)}
         />
       </div>
+      )}
 
       <button
         type="button"
@@ -408,9 +433,10 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
         <span className="m01-sidebar-compose-icon">
           <Plus size={15} strokeWidth={3} />
         </span>
-        <span className="m01-sidebar-compose-label">مکاتبه جدید</span>
+        {!collapsed && <span className="m01-sidebar-compose-label">مکاتبه جدید</span>}
       </button>
 
+      {!collapsed && (
       <motion.nav
         className="m01-nav-list"
         aria-label="ناوبری سامانه مکاتبات"
@@ -529,6 +555,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
           );
         })}
       </motion.nav>
+      )}
 
       <footer className="m01-sidebar-footer">
         <div className="m01-profile-anchor" ref={profileAnchorRef}>
@@ -599,11 +626,13 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
               {userInitials}
               <span className="m01-user-card-online" />
             </span>
-            <span className="m01-user-card-texts">
-              <strong>{userName}</strong>
-              <small>{userRole}</small>
-              <small dir="ltr" className="m01-user-card-handle">{userHandle} • USTMB</small>
-            </span>
+            {!collapsed && (
+              <span className="m01-user-card-texts">
+                <strong>{userName}</strong>
+                <small>{userRole}</small>
+                <small dir="ltr" className="m01-user-card-handle">{userHandle} • USTMB</small>
+              </span>
+            )}
             <ChevronDown size={15} className="m01-user-card-caret" aria-hidden="true" />
           </button>
         </div>
@@ -614,7 +643,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
             onClick={openLogoutDialog}
             className="m01-logout-btn m01-logout-btn--compact"
           >
-            <LogOut size={16} /><span>خروج از سامانه</span>
+            <LogOut size={16} />{!collapsed && <span>خروج از سامانه</span>}
           </button>
           <NotificationBell
             items={notifications ?? []}

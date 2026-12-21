@@ -92,12 +92,15 @@ interface TelegraphLoginProps {
   isNightShift: boolean;
   onToggleNightShift: () => void;
   onLoginSuccess?: (userEmail: string) => void;
+  /** Shown when the previous session expired and the user was returned to login. */
+  sessionExpiredNotice?: string | null;
 }
 
 export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
   isNightShift,
   onToggleNightShift,
   onLoginSuccess,
+  sessionExpiredNotice = null,
 }) => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -183,6 +186,7 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
   const inspectorRequestReachedRef = useRef(false);
   const authResponseRef = useRef<{ requestId: number; status: AuthStatus } | null>(null);
   const pendingUserRef = useRef<{ email: string; name: string } | null>(null);
+  const pendingTokenRef = useRef<string | null>(null);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -449,7 +453,10 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
       if (status === "denied") setCardShakeKey((prev) => prev + 1);
       else {
         const verifiedEmail = pendingUserRef.current?.email ?? email;
-        writeSession(pendingUserRef.current ?? { email: verifiedEmail, name: email.split("@")[0] ?? "" });
+        writeSession(
+          pendingUserRef.current ?? { email: verifiedEmail, name: email.split("@")[0] ?? "" },
+          pendingTokenRef.current,
+        );
         handleSuccessfulAuth(verifiedEmail);
       }
     },
@@ -459,9 +466,10 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
   // The inspector receives the request immediately and holds it until the
   // authentication adapter returns a response.
   const deliverAuthResponse = useCallback(
-    (requestId: number, status: AuthStatus, user?: { email: string; name: string }) => {
+    (requestId: number, status: AuthStatus, user?: { email: string; name: string }, token?: string | null) => {
       if (requestId !== activeRequestIdRef.current) return;
       pendingUserRef.current = user ?? null;
+      pendingTokenRef.current = token ?? null;
       authResponseRef.current = { requestId, status };
       setPendingDecision(status);
       if (!inspectorRequestReachedRef.current) return;
@@ -690,7 +698,7 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
       { email: email.trim(), password },
       controller.signal,
     )
-      .then(({ status, user }) => deliverAuthResponse(newRequestId, status, user))
+      .then(({ status, user, token }) => deliverAuthResponse(newRequestId, status, user, token))
       .catch((error: unknown) => {
         if (error instanceof Error && error.name === "AbortError") return;
         deliverAuthResponse(newRequestId, "denied");
@@ -914,6 +922,12 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
 
               <form onSubmit={handleSubmit} noValidate className="utl-form">
                 <div className="utl-form-heading">ورود به حساب کاربری</div>
+
+                {sessionExpiredNotice && (
+                  <p className="utl-session-notice" role="status">
+                    {sessionExpiredNotice}
+                  </p>
+                )}
 
                 <div className="utl-field-group">
                   <FloatingInput

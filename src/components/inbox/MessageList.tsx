@@ -76,6 +76,8 @@ interface MessageListProps {
   onBulkCopyFolder: (ids: string[], folder: MailFolder) => void;
   onBulkToggleLabel: (ids: string[], labelId: string) => void;
   onForwardAsAttachment: (ids: string[]) => void;
+  /** Hide the favourite-contacts strip (sidebar owns it while collapsed). */
+  hideFavoriteContacts?: boolean;
 }
 
 const FOLDER_META: Record<string, { title: string; empty: string }> = {
@@ -575,6 +577,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   onBulkCopyFolder,
   onBulkToggleLabel,
   onForwardAsAttachment,
+  hideFavoriteContacts = false,
 }) => {
   const categories = CATEGORY_LABELS.map((tab) => ({
     ...tab,
@@ -1067,6 +1070,7 @@ export const MessageList: React.FC<MessageListProps> = ({
 
   return (
     <section className="m01-list-column">
+      {!hideFavoriteContacts && (
       <FavoriteContacts
         contacts={contacts}
         selectedContactEmail={selectedContactEmail}
@@ -1084,6 +1088,7 @@ export const MessageList: React.FC<MessageListProps> = ({
           onOpenStories(email, "contacts");
         }}
       />
+      )}
 
       <AnimatePresence initial={false}>
         {activeFolder === "inbox" && selectedContactEmail && (

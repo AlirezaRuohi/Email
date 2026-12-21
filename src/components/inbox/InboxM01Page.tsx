@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { InboxSidebar } from "./InboxSidebar";
+import { FavoriteContacts } from "./FavoriteContacts";
+import { useSidebarPrefs } from "./useSidebarPrefs";
 import { Mail, Users, FolderOpen } from "lucide-react";
 import type { GlassSearchItem, GlassSearchLayer } from "../shared/GlassSearch";
 import type { AppNotification } from "../shared/NotificationBell";
@@ -209,6 +211,13 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       /* storage unavailable: folders stay for this session */
     }
   }, [customFolders]);
+  const {
+    prefs: sidebarPrefs,
+    toggleCollapsed: toggleSidebarCollapsed,
+    setFavoriteContactsMode,
+  } = useSidebarPrefs();
+  const sidebarCollapsed = sidebarPrefs.collapsed;
+  const favoriteContactsMode = sidebarPrefs.favoriteContactsMode;
   const [activeSection, setActiveSection] = useState<ActiveSection | null>(null);
   const [templates, setTemplates] = useState<MailTemplate[]>(INITIAL_TEMPLATES);
   const [selectedMessageId, setSelectedMessageId] = useState<string | null>(
@@ -1096,7 +1105,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       }}
     >
     <div dir="rtl" className={`m01-shell ${isNightShift ? "utl-night" : ""}`}>
-      <main className="m01-workspace">
+      <main className={`m01-workspace ${sidebarCollapsed ? "m01-workspace--sidebar-collapsed" : ""}`}>
         <InboxSidebar
           userName={userName}
           searchLayers={searchLayers}
@@ -1129,6 +1138,8 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           onNotificationArchive={handleNotificationArchive}
           onNotificationDelete={handleNotificationDelete}
           onNotificationOpen={handleNotificationOpen}
+          collapsed={sidebarCollapsed}
+          onToggleCollapsed={toggleSidebarCollapsed}
           onComposeClick={(origin) => {
             playUiButtonClick("default");
             setEditingTemplateId(null);
@@ -1150,6 +1161,27 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             setActiveSection({ group: section, item });
           }}
         />
+
+        {sidebarCollapsed && favoriteContactsMode === "move" && (
+          <div className="m01-relocated-contacts">
+            <FavoriteContacts
+              contacts={favoriteContacts}
+              selectedContactEmail={selectedContactEmail}
+              onSelectContact={(mail) => {
+                playUiButtonClick("default");
+                setSelectedContactEmail(mail);
+                if (mail) setActiveFolder("inbox");
+              }}
+              storyUnreadByEmail={contactStoryUnreadByEmail}
+              onAddContact={() => {
+                playUiButtonClick("default");
+                setIsAddContactOpen(true);
+              }}
+              onOpenStories={(email) => handleOpenStories(email, "contacts")}
+              onUiSound={(tone) => playUiButtonClick(tone === "toggle" ? "toggle" : "default")}
+            />
+          </div>
+        )}
 
         {activeSection ? (
           <SectionRouter
@@ -1224,6 +1256,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
           <>
             <MessageList
               onReorderMessages={handleReorderMessages}
+              hideFavoriteContacts={sidebarCollapsed && favoriteContactsMode === "move"}
               contacts={favoriteContacts}
               selectedContactEmail={selectedContactEmail}
               onSelectContact={(mail) => {
@@ -1238,7 +1271,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
                 playUiButtonClick("default");
                 setIsAddContactOpen(true);
               }}
-              onOpenStories={handleOpenStories}
+              onOpenStories={(email) => handleOpenStories(email, "contacts")}
               onQuickCompose={handleQuickComposeToContact}
               messages={filteredMessages}
               selectedMessageId={activeMessage?.id ?? ""}
@@ -1471,6 +1504,51 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
                 >
                   <span />
                 </button>
+              </div>
+
+              <div className="m01-reader-setting-row">
+                <div>
+                  <strong>سایدبار</strong>
+                  <p>جمع و باز شدن سایدبار؛ در حالت جمع‌شده، فضای سایدبار به ستون پیام‌ها می‌رسد.</p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={sidebarCollapsed}
+                  aria-label="جمع کردن سایدبار"
+                  className={`m01-reader-setting-switch ${sidebarCollapsed ? "is-on" : ""}`}
+                  onClick={toggleSidebarCollapsed}
+                >
+                  <span />
+                </button>
+              </div>
+
+              <div className="m01-reader-setting-row">
+                <div>
+                  <strong>مخاطبان برگزیده</strong>
+                  <p>
+                    وقتی سایدبار جمع است، نوار مخاطبان برگزیده یا به جای سایدبار
+                    می‌رود یا کاملاً پنهان می‌شود.
+                  </p>
+                  <div className="m01-sidebar-mode-chips" role="group" aria-label="رفتار مخاطبان برگزیده">
+                    <button
+                      type="button"
+                      className={`m01-section-chip ${favoriteContactsMode === "move" ? "is-active" : ""}`}
+                      aria-pressed={favoriteContactsMode === "move"}
+                      onClick={() => setFavoriteContactsMode("move")}
+                    >
+                      انتقال به جای سایدبار
+                    </button>
+                    <button
+                      type="button"
+                      className={`m01-section-chip ${favoriteContactsMode === "hidden" ? "is-active" : ""}`}
+                      aria-pressed={favoriteContactsMode === "hidden"}
+                      onClick={() => setFavoriteContactsMode("hidden")}
+                    >
+                      نمایش داده نشود
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <div className="m01-reader-settings-footer">

@@ -52,6 +52,8 @@ export interface SectionData {
     email: string;
     role: string;
     twoFactor: boolean;
+    /** Development-only one-time code shown so the 2FA flow can be exercised. */
+    pendingCode: string | null;
   };
 }
 
@@ -79,6 +81,7 @@ const seed = (): SectionData => ({
     email: "m.hosseini@ustmb.ac.ir",
     role: "کارشناس آموزش",
     twoFactor: false,
+    pendingCode: null,
   },
 });
 

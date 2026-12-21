@@ -104,10 +104,39 @@ export const SecurityPage: React.FC<SecurityPageProps> = ({
               ? "2FA فعال است؛ در ورود بعدی کد تأیید از شما خواسته می‌شود."
               : "برای افزایش امنیت حساب، 2FA را فعال کنید."}
           </p>
-          <button type="button" className="m01-section-btn m01-section-btn--primary" onClick={() => onToast("تنظیمات امنیت ذخیره شد")}>
-            <Check size={14} />
-            <span>ذخیره</span>
-          </button>
+          {twoFactor && (
+            <p className="m01-section-muted" role="status">
+              {profile.pendingCode
+                ? `کد تأیید یک‌بارمصرف (نمونهٔ توسعه): ${profile.pendingCode}`
+                : "برای دریافت کد تأیید، دکمهٔ «ارسال کد تأیید» را بزنید."}
+            </p>
+          )}
+          <div className="m01-folder-row-actions">
+            <button
+              type="button"
+              className="m01-section-btn"
+              disabled={!twoFactor}
+              onClick={() => {
+                const code = String(Math.floor(100000 + Math.random() * 900000));
+                setProfile({ pendingCode: code });
+                onToast("کد تأیید یک‌بارمصرف ساخته شد (نمونهٔ توسعه)");
+              }}
+            >
+              <ShieldCheck size={14} />
+              <span>ارسال کد تأیید</span>
+            </button>
+            <button
+              type="button"
+              className="m01-section-btn m01-section-btn--primary"
+              onClick={() => {
+                setProfile({ pendingCode: null });
+                onToast("تنظیمات امنیت ذخیره شد");
+              }}
+            >
+              <Check size={14} />
+              <span>ذخیره</span>
+            </button>
+          </div>
         </div>
       )}
 

@@ -8864,3 +8864,128 @@ body:has(.utl-night) .m01-osb-thumb,
 .utl-night .m01-letter-table tbody tr:nth-child(even) {
   background-color: rgba(255, 255, 255, 0.04);
 }
+
+/* ================= سایدبار جمع‌شونده + انتقال مخاطبان برگزیده ================= */
+.m01-workspace--sidebar-collapsed {
+  grid-template-columns: 64px minmax(370px, 1.05fr) 2px minmax(420px, 1.15fr);
+}
+
+.m01-sidebar-collapse-btn {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 2px solid var(--border-ink);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 2px 2px 0 var(--border-ink);
+  cursor: pointer;
+  transition: transform 120ms ease, background 120ms ease;
+}
+
+.m01-sidebar-collapse-btn:hover {
+  background: var(--brand-primary);
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--border-ink);
+}
+
+.m01-sidebar-collapse-btn:focus-visible {
+  outline: 2px solid var(--action-primary);
+  outline-offset: 2px;
+}
+
+.m01-sidebar--collapsed {
+  align-items: center;
+  padding-inline: 8px;
+  gap: 8px;
+}
+
+.m01-sidebar--collapsed .m01-sidebar-brand {
+  justify-content: center;
+  border-bottom: none;
+  padding-bottom: 4px;
+}
+
+.m01-sidebar--collapsed .m01-sidebar-compose-btn {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  justify-content: center;
+}
+
+.m01-sidebar--collapsed .m01-sidebar-footer {
+  align-items: center;
+  padding-inline: 0;
+}
+
+.m01-sidebar--collapsed .m01-user-card {
+  justify-content: center;
+  padding: 6px;
+  gap: 0;
+}
+
+.m01-sidebar--collapsed .m01-user-card-caret {
+  display: none;
+}
+
+.m01-sidebar--collapsed .m01-sidebar-actions--footer {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.m01-sidebar--collapsed .m01-logout-btn--compact {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+}
+
+.m01-sidebar--collapsed .m01-profile-panel {
+  inset-inline-start: 0;
+}
+
+/* نوار مخاطبان برگزیده وقتی به جای سایدبار منتقل می‌شود */
+.m01-relocated-contacts {
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.m01-relocated-contacts .m01-contacts-block {
+  height: 100%;
+  overflow-y: auto;
+}
+
+.m01-sidebar-mode-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.m01-sidebar-mode-chips .m01-section-chip {
+  cursor: pointer;
+}
+
+@media (max-width: 1023px) {
+  .m01-workspace--sidebar-collapsed {
+    grid-template-columns: 1fr;
+  }
+  .m01-relocated-contacts {
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m01-sidebar-collapse-btn {
+    transition: none;
+  }
+}

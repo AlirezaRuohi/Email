@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent } from "react";
 import { TelegraphLogin } from "./components/auth/TelegraphLogin";
 import { InboxM01Page } from "./components/inbox/InboxM01Page";
@@ -10,15 +10,34 @@ import { clearSession, readSession } from "./services/authService";
 
 type BackgroundSpark = { id: number; x: number; y: number };
 
+const THEME_STORAGE_KEY = "ustmb.mail.theme";
+
+const readStoredTheme = (): boolean => {
+  try {
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === "night";
+  } catch {
+    return false;
+  }
+};
+
 export function App() {
-  const [isNightShift, setIsNightShift] = useState(false);
+  const [isNightShift, setIsNightShift] = useState<boolean>(readStoredTheme);
   const [isAuthenticated, setIsAuthenticated] = useState(() => readSession() !== null);
   const [sparks, setSparks] = useState<BackgroundSpark[]>([]);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const sparkIdRef = useRef(0);
   const timersRef = useRef<Map<number, number>>(new Map());
-  const { isMuted } = useTelegraphAudio();
+  const { isMuted, isMutedRef } = useTelegraphAudio();
 
   const toggleNightShift = () => setIsNightShift((prev) => !prev);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, isNightShift ? "night" : "day");
+    } catch {
+      /* storage unavailable: the theme stays for this session */
+    }
+  }, [isNightShift]);
 
   useEffect(() => {
     return () => {
@@ -28,6 +47,30 @@ export function App() {
   }, []);
 
   useEffect(() => mountOverlayScrollbars(), []);
+
+  // Session expiry: the session carries an expiresAt; check it periodically and
+  // when the tab becomes visible again, so an expired session returns to login.
+  const checkSession = useCallback(() => {
+    if (isAuthenticated && readSession() === null) {
+      clearSession();
+      setIsAuthenticated(false);
+      setSessionExpired(true);
+      playActivitySound("logout-confirm", isMutedRef.current);
+    }
+  }, [isAuthenticated, isMutedRef]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const interval = window.setInterval(checkSession, 30_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") checkSession();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [isAuthenticated, checkSession]);
 
   const handleGlobalBackgroundClick = (event: MouseEvent<HTMLDivElement>) => {
     const target = event.target;
@@ -65,7 +108,15 @@ export function App() {
     <TelegraphLogin
       isNightShift={isNightShift}
       onToggleNightShift={toggleNightShift}
-      onLoginSuccess={() => setIsAuthenticated(true)}
+      sessionExpiredNotice={
+        sessionExpired
+          ? "نشست شما منقضی شد؛ لطفاً دوباره وارد شوید."
+          : null
+      }
+      onLoginSuccess={() => {
+        setSessionExpired(false);
+        setIsAuthenticated(true);
+      }}
     />
   ) : (
     <InboxM01Page

@@ -37,15 +37,17 @@ export function readSession(): SessionState | null {
   }
 }
 
-export function writeSession(user: AuthUser): SessionState {
-  const token = `dev-${Math.random().toString(36).slice(2)}`;
-  const session = { user, token, expiresAt: Date.now() + SESSION_TTL_MS };
+export function writeSession(user: AuthUser, token?: string | null): SessionState {
+  // Development adapter: the session marker is a random local id, never a
+  // credential. A backend adapter passes the token it received instead.
+  const sessionToken = token ?? `dev-${Math.random().toString(36).slice(2)}`;
+  const session = { user, token: sessionToken, expiresAt: Date.now() + SESSION_TTL_MS };
   try {
     window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
   } catch {
     /* storage may be unavailable in private mode; the session still lives in memory */
   }
-  return { user, token };
+  return { user, token: sessionToken };
 }
 
 export function clearSession(): void {
@@ -65,6 +67,8 @@ export interface LoginResult {
   status: AuthStatus;
   user?: AuthUser;
   message?: string;
+  /** Session token issued by the service (null in the development adapter). */
+  token?: string | null;
 }
 
 /**
@@ -78,22 +82,24 @@ export async function authenticateLogin(
   credentials: LoginCredentials,
   signal?: AbortSignal,
 ): Promise<LoginResult> {
-  await new Promise<void>((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new DOMException("The request was aborted.", "AbortError"));
-      return;
-    }
+  if (signal?.aborted) {
+    throw new DOMException("The request was aborted.", "AbortError");
+  }
 
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(new DOMException("The request was aborted.", "AbortError"));
-    };
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, 900);
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
+  // The artificial latency belongs to the development adapter only: a real
+  // backend adapter must answer as fast as the network allows.
+  const simulateLatency = () =>
+    new Promise<void>((resolve, reject) => {
+      const onAbort = () => {
+        clearTimeout(timer);
+        reject(new DOMException("The request was aborted.", "AbortError"));
+      };
+      const timer = setTimeout(() => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve();
+      }, 900);
+      signal?.addEventListener("abort", onAbort, { once: true });
+    });
 
   if (AUTH_MODE === "backend" && AUTH_BASE_URL) {
     try {
@@ -114,7 +120,7 @@ export async function authenticateLogin(
       }
       const data = (await response.json()) as { token?: string; user?: AuthUser };
       if (!data.user) return { status: "denied", message: "پاسخ سرور نامعتبر بود." };
-      return { status: "verified", user: data.user };
+      return { status: "verified", user: data.user, token: data.token ?? null };
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") throw error;
       return { status: "denied", message: "خطای شبکه در ارتباط با سرویس ورود." };
@@ -123,6 +129,7 @@ export async function authenticateLogin(
 
   // Development adapter: accepts any password >= 6 chars except 123456.
   // This rule is NOT a real credential check and must not ship as production auth.
+  await simulateLatency();
   const normalizedPassword = credentials.password.trim();
   if (normalizedPassword.length < 6 || normalizedPassword === "123456") {
     return { status: "denied", message: "رمز عبور حداقل ۶ نویسه است." };
@@ -130,5 +137,6 @@ export async function authenticateLogin(
   return {
     status: "verified",
     user: { email: credentials.email.trim(), name: credentials.email.split("@")[0] ?? "" },
+    token: null,
   };
 }
