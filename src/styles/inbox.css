@@ -7306,12 +7306,13 @@
 .m01-profile-panel::after {
   content: "";
   position: absolute;
-  bottom: -6px;
+  bottom: -7px;
   inset-inline-start: 22px;
-  width: 16px;
-  height: 9px;
+  width: 18px;
+  height: 10px;
   background: color-mix(in srgb, var(--brand-primary, #FFD400) 6%, var(--bg-surface));
   clip-path: polygon(0 0, 100% 0, 50% 100%);
+  filter: drop-shadow(0 2px 0 var(--border-ink));
   pointer-events: none;
 }
 
@@ -7534,6 +7535,7 @@
 
 .utl-night .m01-profile-panel::after {
   background: #1A1F2A;
+  filter: drop-shadow(0 2px 0 var(--border-card));
 }
 
 .utl-night .m01-profile-panel-head strong,
