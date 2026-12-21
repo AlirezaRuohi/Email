@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent } from "react";
 import { TelegraphLogin } from "./components/auth/TelegraphLogin";
 import { InboxM01Page } from "./components/inbox/InboxM01Page";
-import { mountOverlayScrollbars } from "./utils/overlayScrollbars";
 import { SoundContext } from "./context/sound";
 import { playActivitySound } from "./utils/soundEffects";
 import { useTelegraphAudio } from "./hooks/useTelegraphAudio";
@@ -45,8 +44,6 @@ export function App() {
       timersRef.current.clear();
     };
   }, []);
-
-  useEffect(() => mountOverlayScrollbars(), []);
 
   // Session expiry: the session carries an expiresAt; check it periodically and
   // when the tab becomes visible again, so an expired session returns to login.
