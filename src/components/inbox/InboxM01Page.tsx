@@ -45,6 +45,8 @@ interface InboxM01PageProps {
 
 let localMessageSeq = 0;
 
+const MESSAGES_STORAGE_KEY = "ustmb.mail.messages.v1";
+
 const CORRESPONDENCE_CATEGORY_LABELS = {
   educational: "آموزشی",
   research: "پژوهشی",
@@ -159,9 +161,30 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   onToggleNightShift,
   onLogout,
 }) => {
-  const [messages, setMessages] = useState<MailMessage[]>(() =>
-    sortMessagesNewestFirst([...INITIAL_MESSAGES, ...FOLDER_MESSAGES]),
-  );
+  const [messages, setMessages] = useState<MailMessage[]>(() => {
+    const seed = sortMessagesNewestFirst([...INITIAL_MESSAGES, ...FOLDER_MESSAGES]);
+    if (typeof window === "undefined") return seed;
+    try {
+      const raw = window.localStorage.getItem(MESSAGES_STORAGE_KEY);
+      if (!raw) return seed;
+      const stored = JSON.parse(raw) as MailMessage[];
+      if (!Array.isArray(stored) || stored.length === 0) return seed;
+      // File objects cannot be serialized; drop the stale references.
+      return stored.map((message) => ({ ...message, attachmentFiles: undefined }));
+    } catch {
+      return seed;
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        MESSAGES_STORAGE_KEY,
+        JSON.stringify(messages.map((message) => ({ ...message, attachmentFiles: undefined }))),
+      );
+    } catch {
+      /* storage unavailable: the mailbox stays in memory for this session */
+    }
+  }, [messages]);
   const [customFolders, setCustomFolders] = useState<CustomFolder[]>(() => {
     try {
       const raw = window.localStorage.getItem("ustmb.mail.customFolders.v1");
