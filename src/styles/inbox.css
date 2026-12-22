@@ -1,5 +1,12 @@
 @import './tokens.css';
 
+/* Hide the up/down arrow buttons on every scrollbar (page and boxes) */
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 /* ================= Native neo-brutalist scrollbars inside each scroll box ================= */
 :is(.m01-custom-scroll, .m01-cards-stack, .m01-reader-body-wrap, .m01-letter-grid-box, .m01-attachments-list, .m01-attachments-list--scrollable, .m01-nav-list, .m01-contacts-row, .m01-notif-list, .m01-gsearch-results, .m01-addcontact-list) {
   scrollbar-width: thin;
