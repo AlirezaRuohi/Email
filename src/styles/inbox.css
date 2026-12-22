@@ -14,9 +14,14 @@
 }
 
 /* ================= Native neo-brutalist scrollbars inside each scroll box ================= */
-:is(.m01-custom-scroll, .m01-cards-stack, .m01-reader-body-wrap, .m01-letter-grid-box, .m01-attachments-list, .m01-attachments-list--scrollable, .m01-nav-list, .m01-contacts-row, .m01-notif-list, .m01-gsearch-results, .m01-addcontact-list) {
-  scrollbar-width: thin;
-  scrollbar-color: #FFD400 transparent;
+/* Standard scrollbar properties only for Firefox; Chrome must use the
+   ::-webkit-scrollbar styles below (setting these makes Chrome fall back
+   to the native Windows scrollbar and ignore our custom skin) */
+@supports (-moz-appearance: none) {
+  :is(.m01-custom-scroll, .m01-cards-stack, .m01-reader-body-wrap, .m01-letter-grid-box, .m01-attachments-list, .m01-attachments-list--scrollable, .m01-nav-list, .m01-contacts-row, .m01-notif-list, .m01-gsearch-results, .m01-addcontact-list) {
+    scrollbar-width: thin;
+    scrollbar-color: #FFD400 transparent;
+  }
 }
 
 :is(.m01-custom-scroll, .m01-cards-stack, .m01-reader-body-wrap, .m01-letter-grid-box, .m01-attachments-list, .m01-attachments-list--scrollable, .m01-nav-list, .m01-contacts-row, .m01-notif-list, .m01-gsearch-results, .m01-addcontact-list)::-webkit-scrollbar {
@@ -38,8 +43,10 @@
   background: #FFE033;
 }
 
-.utl-night :is(.m01-custom-scroll, .m01-cards-stack, .m01-reader-body-wrap, .m01-letter-grid-box, .m01-attachments-list, .m01-attachments-list--scrollable, .m01-nav-list, .m01-contacts-row, .m01-notif-list, .m01-gsearch-results, .m01-addcontact-list) {
-  scrollbar-color: #FFD629 #111319;
+@supports (-moz-appearance: none) {
+  .utl-night :is(.m01-custom-scroll, .m01-cards-stack, .m01-reader-body-wrap, .m01-letter-grid-box, .m01-attachments-list, .m01-attachments-list--scrollable, .m01-nav-list, .m01-contacts-row, .m01-notif-list, .m01-gsearch-results, .m01-addcontact-list) {
+    scrollbar-color: #FFD629 #111319;
+  }
 }
 
 .utl-night :is(.m01-custom-scroll, .m01-cards-stack, .m01-reader-body-wrap, .m01-letter-grid-box, .m01-attachments-list, .m01-attachments-list--scrollable, .m01-nav-list, .m01-contacts-row, .m01-notif-list, .m01-gsearch-results, .m01-addcontact-list)::-webkit-scrollbar-thumb {
@@ -4456,8 +4463,10 @@
   background: color-mix(in srgb, var(--brand-primary) 5%, var(--bg-surface));
 }
 
-.utl-night .m01-notif-list {
-  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+@supports (-moz-appearance: none) {
+  .utl-night .m01-notif-list {
+    scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+  }
 }
 
 .utl-night .m01-notif-list::-webkit-scrollbar-thumb {
