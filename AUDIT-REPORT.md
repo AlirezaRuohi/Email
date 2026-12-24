@@ -1,3 +1,5 @@
+> **Historical engineering note:** this report records findings and verification from earlier development passes. Treat its commit references, file lists, test counts, and status tables as a historical snapshot, not as a guarantee about the current HEAD. For the current project scope and reproducible commands, see [README.md](README.md).
+
 # گزارش ممیزی، عیب‌یابی و اصلاح پروژه Email
 
 مخزن: `https://github.com/AlirezaRuohi/Email` — شاخه `main`
