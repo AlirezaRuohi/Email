@@ -42,6 +42,7 @@ interface MessageListProps {
   onOpenStories: (email: string, origin: StoryOrigin) => void;
   onQuickCompose: (email: string) => void;
   messages: MailMessage[];
+  categoryCountMessages: MailMessage[];
   selectedMessageId: string;
   onSelectMessage: (id: string) => void;
   onDeselectMessage?: () => void;
@@ -543,6 +544,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   onOpenStories,
   onQuickCompose,
   messages,
+  categoryCountMessages,
   selectedMessageId,
   onSelectMessage,
   onDeselectMessage,
@@ -581,7 +583,10 @@ export const MessageList: React.FC<MessageListProps> = ({
 }) => {
   const categories = CATEGORY_LABELS.map((tab) => ({
     ...tab,
-    count: tab.id === "all" ? messages.length : messages.filter((message) => message.category === tab.id).length,
+    count:
+      tab.id === "all"
+        ? categoryCountMessages.length
+        : categoryCountMessages.filter((message) => message.category === tab.id).length,
   }));
   const filterOptions = React.useMemo(
     () =>

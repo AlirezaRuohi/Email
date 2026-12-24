@@ -23,7 +23,6 @@ type NavEntry = {
   label: string;
   icon?: LucideIcon;
   folder?: MailFolder;
-  count?: number;
   dot?: boolean;
 };
 
@@ -52,7 +51,6 @@ interface InboxSidebarProps {
   onSelectFolder: (folder: MailFolder) => void;
   onComposeClick: (origin?: { x: number; y: number }) => void;
   onLogout: () => void;
-  inboxCount: number;
   isMuted?: boolean;
   onNavigate?: (section: string, item: string) => void;
   /** The section currently open in the workspace, so the sidebar highlights it. */
@@ -97,8 +95,8 @@ const GROUPS: NavGroup[] = [
     icon: Mail,
     tone: "#5B76E8",
     entries: [
-      { id: "inbox", label: "صندوق ورودی", icon: Inbox, folder: "inbox", count: 16, dot: true },
-      { id: "drafts", label: "پیش‌نویس‌ها", icon: FileText, folder: "drafts", count: 3 },
+      { id: "inbox", label: "صندوق ورودی", icon: Inbox, folder: "inbox", dot: true },
+      { id: "drafts", label: "پیش‌نویس‌ها", icon: FileText, folder: "drafts" },
       { id: "sent", label: "ارسال‌شده‌ها", icon: Send, folder: "sent" },
       { id: "outbox", label: "صندوق خروجی", icon: Clock3, folder: "outbox" },
       { id: "junk", label: "هرزنامه", icon: Ban, folder: "junk" },
@@ -238,7 +236,6 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
   onSelectFolder,
   onComposeClick,
   onLogout,
-  inboxCount,
   isMuted = false,
   onNavigate,
   activeSectionItem = null,
@@ -574,9 +571,7 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
                       {group.entries.map((entry, index) => {
                         const EntryIcon = entry.icon;
                         const selected = index === activeIndex;
-                        const count =
-                          (entry.folder && folderCounts?.[entry.folder]) ??
-                          (entry.id === "inbox" ? inboxCount : entry.count);
+                        const count = entry.folder ? folderCounts?.[entry.folder] : undefined;
                         return (
                           <motion.button
                             key={entry.id}

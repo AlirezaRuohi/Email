@@ -583,7 +583,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     triggerToast("پیش‌نویس انتقال به عنوان پیوست باز شد");
   };
 
-  const filteredMessages = useMemo(() => {
+  const categoryCountMessages = useMemo(() => {
     const folder = activeFolder as MailFolder;
     return messages.filter((msg) => {
       if (folder === "starred") {
@@ -593,13 +593,6 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       } else if (folder === "reminders") {
         if (msg.folder !== "reminders" && !msg.reminderAt) return false;
       } else if ((msg.folder ?? "inbox") !== folder) {
-        return false;
-      }
-      if (
-        folder === "inbox" &&
-        activeCategory !== "all" &&
-        msg.category !== activeCategory
-      ) {
         return false;
       }
       if (selectedContactEmail && msg.senderEmail !== selectedContactEmail)
@@ -618,10 +611,16 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   }, [
     messages,
     activeFolder,
-    activeCategory,
     selectedContactEmail,
     localSearch,
   ]);
+
+  const filteredMessages = useMemo(() => {
+    if (activeFolder !== "inbox" || activeCategory === "all") {
+      return categoryCountMessages;
+    }
+    return categoryCountMessages.filter((msg) => msg.category === activeCategory);
+  }, [categoryCountMessages, activeFolder, activeCategory]);
 
   // Reorder only visible messages; filtered-out messages keep their positions.
   const handleReorderMessages = (draggedId: string, targetId: string) => {
@@ -1252,14 +1251,23 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     const bump = (key: MailFolder | "reminders", by = 1) => {
       counts[key] = (counts[key] ?? 0) + by;
     };
+    counts.inbox = 0;
+    counts.drafts = 0;
+    counts.templates = templates.length;
     messages.forEach((m) => {
-      if (m.folder === "inbox" && m.isUnread) bump("inbox");
-      else if (m.folder && m.folder !== "inbox") bump(m.folder);
-      if (m.reminderAt && m.folder !== "reminders") bump("reminders");
+      const folder = m.folder ?? "inbox";
+      if (folder === "inbox") {
+        if (m.isUnread) bump("inbox");
+      } else if (folder === "reminders") {
+        bump("reminders");
+      } else if (folder !== "starred" && folder !== "templates") {
+        bump(folder);
+      }
+      if (m.isStarred) bump("starred");
+      if (m.reminderAt && folder !== "reminders") bump("reminders");
     });
-    if (messages.some((m) => m.folder === "inbox" && m.isUnread === undefined)) bump("inbox");
     return counts;
-  }, [messages]);
+  }, [messages, templates]);
 
   return (
     <SoundContext.Provider
@@ -1319,7 +1327,6 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             playUiButtonClick("toggle");
             onLogout();
           }}
-          inboxCount={folderCounts.inbox ?? 0}
           onNavigate={(section, item) => {
             if (section === "تنظیمات" && item === "ترجیحات عمومی") {
               playUiButtonClick("default");
@@ -1443,6 +1450,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
               onOpenStories={(email) => handleOpenStories(email, "contacts")}
               onQuickCompose={handleQuickComposeToContact}
               messages={filteredMessages}
+              categoryCountMessages={categoryCountMessages}
               selectedMessageId={activeMessage?.id ?? ""}
               onSelectMessage={handleSelectMessage}
               onDeselectMessage={() => setReaderSuspended(true)}
