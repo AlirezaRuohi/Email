@@ -1,92 +1,121 @@
-# سامانه مکاتبات دانشگاهی (Email)
+# Academic Mail Workspace
+### A Persian, RTL-first university mail client prototype
 
-کلاینت ایمیل فارسی/RTL با هویت بصری «تلگراف و نامه کاغذی» برای دانشگاه علوم و فنون مازندران (USTMB).
+A front-end prototype for a university correspondence workspace, designed around a distinctive **telegraph-and-paper** visual language. The application brings inbox workflows and common university communication tools into one responsive interface.
 
-## وضعیت فعلی
+> **Project scope:** this repository contains the client application and local demo behavior. It is not a production mail server and does not currently send or receive real email over SMTP/IMAP.
 
-- **رابط کاربری**: کامل و کارا (ورود، صندوق ورودی، نگارش نامه، مخاطبان، تقویم، پوشه‌ها، تنظیمات، امنیت).
-- **داده‌ها**: نامه‌ها، پوشه‌های سفارشی و داده‌های بخش‌ها (مخاطبان، تقویم، تنظیمات، امنیت) در `localStorage` مرورگر نگه داشته می‌شوند تا با جابه‌جایی بین صفحات و Refresh از دست نروند. هیچ سرور واقعی IMAP/SMTP متصل نیست.
-- **احراز هویت**: آداپتور توسعه (mock) در `src/services/authService.ts`. با `VITE_AUTH_MODE=backend` و `VITE_API_BASE_URL` به سرویس واقعی وصل می‌شود.
+<p align="center">
+  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-7-646CFF?logo=vite">
+  <img alt="Tests" src="https://img.shields.io/badge/Tests-Vitest-6E9F18?logo=vitest">
+</p>
 
-## اجرا
+## Product experience
 
-```bash
-npm install
-npm run dev        # http://localhost:5173
-npm run build      # tsc -b && vite build
-npm run preview    # پیش‌نمایش build
-npx eslint src     # بررسی کد
-```
+- **Inbox:** folders, message list, reader, search, notifications, and favorite contacts.
+- **Compose:** recipient fields, rich-text editing, drafts, real local file selection, drag-and-drop attachments, and message preview.
+- **University tools:** contacts, groups, calendar, tasks, folder management, settings, and security screens.
+- **Personalization:** light/dark theme, collapsible sidebar, sound preferences, and keyboard navigation.
+- **Resilience:** browser history navigation, session expiry handling, and local persistence across refreshes.
+- **Responsive UI:** layouts designed for desktop, tablet, and mobile widths.
 
-## متغیرهای محیطی
+## Technology
 
-فایل `.env.example` را به `.env.local` کپی کنید:
+| Area | Technologies |
+|---|---|
+| UI | React, TypeScript, Vite |
+| Styling and motion | Tailwind CSS, CSS tokens, Framer Motion |
+| Rich text | Tiptap |
+| Interaction | dnd-kit, Lucide |
+| Local persistence | localStorage, sessionStorage, IndexedDB |
+| Quality | TypeScript, ESLint, Vitest, React Testing Library, Playwright Core |
 
-| متغیر | توضیح |
-| --- | --- |
-| `VITE_AUTH_MODE` | `mock` (پیش‌فرض توسعه) یا `backend` |
-| `VITE_API_BASE_URL` | آدرس پایهٔ API؛ endpoint ورود: `POST /auth/login` → `{ token, user }` |
-| `MAIL_IMAP_*` / `MAIL_SMTP_*` | فقط برای بک‌اند آینده؛ هرگز در فرانت‌اند قرار نگیرد |
+## Architecture
 
-## معماری
+~~~mermaid
+flowchart TB
+    User[User] --> App[React application]
+    App --> Auth[Authentication adapter]
+    App --> Inbox[Inbox and compose UI]
+    App --> Sections[Contacts, calendar, settings and security]
+    Inbox --> MessageStore[(localStorage)]
+    Inbox --> AttachmentStore[(IndexedDB)]
+    Sections --> SectionStore[(localStorage)]
+    Auth --> Session[(sessionStorage)]
+    App --> API[Optional backend API contract]
+~~~
 
-```
-src/
-  App.tsx                     ورود/خروج، تم شب‌وروز، افکت پس‌زمینه
-  components/
-    auth/                     صفحه ورود تلگرافی + انیمیشن مورس
-    inbox/                    ورک‌اسپیس مکاتبات: سایدبار، لیست، خواننده، نگارش
-    sections/                 صفحات بخش‌ها: مخاطبان، تقویم، تنظیمات، پوشه‌ها، امنیت
-    shared/                   کامپوننت‌های مشترک (جست‌وجو، اعلان، خروج)
-  context/sound.ts            Context صدا + شنوندهٔ کلیک سراسری
-  hooks/                      useTelegraphAudio (WebAudio)، useViewportLayout
-  services/authService.ts     قرارداد ورود + نشست (sessionStorage)
-  services/sectionStore.ts    مخزن دادهٔ بخش‌ها (مخاطبان/تقویم/تنظیمات/امنیت) با persist در localStorage
-  styles/                     tokens، inbox، sections، login
-  utils/                      soundEffects، printLetter، mailSort
-  data/                       داده‌های نمونه (mock)
-```
+## Run locally
 
-### صدا
+### Requirements
 
-همهٔ کنترل‌های کلیک‌پذیر صدا دارند: شنوندهٔ سراسری در `src/context/sound.ts` روی کلیک (capture) صدا پخش می‌کند و کنترل‌های `disabled`/`aria-disabled` را نادیده می‌گیرد. صدا با `isMuted` (ذخیره در `localStorage`) خاموش می‌شود.
+- Node.js 22 or later
+- npm
 
-### بخش‌ها (Sections)
+### Setup
 
-`SectionRouter` بر اساس `{ group, item }` صفحهٔ درست را برمی‌گرداند. صفحات بخش‌ها `initialTab`/`focus` را به‌صورت پراپ می‌گیرند و با تغییر مسیر سایدبار، تب فعال را هم‌گام می‌کنند.
+~~~bash
+npm ci
+npm run dev
+~~~
 
-## تست
+Vite prints the local development URL, usually http://localhost:5173.
 
-```bash
-npm test               # تست واحد/کامپوننت با Vitest + React Testing Library
-npm run test:coverage  # با گزارش پوشش
+### Build and preview
 
-npm run build && npx vite preview --port 4173 &
-node qa/audit.cjs         # نیازمند playwright-core + Chrome نصب‌شده
-node qa/persistence.cjs   # ماندگاری داده پس از جابه‌جایی و Refresh
-node qa/sidebar.cjs       # جمع شدن سایدبار + رفتار «مخاطبان برگزیده» (انتقال/پنهان)
-node qa/history.cjs       # دکمه‌های Back/Forward مرورگر روی بخش‌ها و پوشه‌ها
-node qa/attachments.cjs   # پیوست پیش‌نویس پس از Refresh (ذخیره در IndexedDB)
-node qa/responsive.cjs    # نبود سرریز افقی در ۱۴۴۰/۱۰۲۴/۷۶۸/۳۹۰ پیکسل
-node qa/session-expiry.cjs # بازگشت به صفحهٔ ورود پس از انقضای نشست
-node qa/keyboard-nav.cjs  # پیمایش سایدبار با کلیدهای جهت‌دار
-```
+~~~bash
+npm run build
+npm run preview
+~~~
 
-`qa/audit.cjs` سناریوی کامل مرورگر را اجرا می‌کند (ورود، همهٔ زیرصفحه‌های سایدبار، نگارش، پیوست، پیش‌نمایش، پاسخ‌گویی، تم شب، Refresh) و خروجی را در `qa/out/report.json` می‌نویسد. `qa/persistence.cjs` بررسی می‌کند مخاطب/رویداد/پیش‌نویس ساخته‌شده پس از Refresh باقی بمانند.
+## Verification
 
-### وضعیت‌های ذخیره‌شده در مرورگر
+~~~bash
+npm run lint
+npm test
+npm run build
+~~~
 
-| کلید | محل | چه چیزی |
-| --- | --- | --- |
-| `ustmb.mail.sections.v1` | localStorage | مخاطبان، گروه‌ها، رویدادها، وظایف، امضاها، فیلترها، هویت‌ها، تعطیلات، پروفایل |
-| `ustmb.mail.messages.v1` | localStorage | نامه‌ها و پیش‌نویس‌ها (متادیتای پیوست؛ محتوای فایل جداگانه) |
-| `ustmb.mail.customFolders.v1` | localStorage | پوشه‌های سفارشی ساختهٔ کاربر |
-| `ustmb.mail.sidebar.v1` | localStorage | حالت جمع‌شدهٔ سایدبار + رفتار «مخاطبان برگزیده» (`move`/`hidden`) |
-| `ustmb.mail.theme` | localStorage | تم روشن/شب |
-| `ustmb.mail.muted` | localStorage | بی‌صدا کردن افکت‌های صوتی |
-| `ustmb.mail.session.v1` | sessionStorage | نشست ورود (TTL ۸ ساعت) |
-| `ustmb-mail-attachments` | IndexedDB | محتوای واقعی فایل‌های پیوست (بقا پس از Refresh) |
+The repository also includes browser-level QA scripts under **qa/** for navigation history, persistence, attachments, responsive layouts, sidebar behavior, keyboard navigation, and session expiry. These scripts require a local preview server and a compatible Chromium installation; see the commands in the [QA audit report](AUDIT-REPORT.md).
 
-## محدودیت‌های شناخته‌شده
+GitHub Actions runs the TypeScript build, lint checks, and Vitest suite on pushes and pull requests.
 
-- ارسال/دریافت واقعی ایمیل، پیوست‌های سرور، فیلترهای Sieve، IMAP/SMTP/CalDAV/CardDAV، 2FA واقعی و صندوق اشتراکی نیازمند بک‌اند هستند؛ جدول کامل در `AUDIT-REPORT.md`.
+## Data and integration model
+
+| Concern | Current behavior |
+|---|---|
+| Demo messages | Local sample data; not synchronized with an email server |
+| Messages and drafts | Persisted in browser localStorage |
+| Contacts and calendar data | Persisted in browser localStorage |
+| Attachment bytes | Stored locally in IndexedDB |
+| UI session | Development/mock session stored in sessionStorage with an expiry |
+| Authentication | Mock adapter by default; optional backend login contract |
+| Email transport | SMTP/IMAP integration is not implemented |
+
+The backend authentication adapter can be configured with **VITE_AUTH_MODE=backend** and **VITE_API_BASE_URL**. The documented login contract is **POST /auth/login**, returning a token and user object.
+
+**Important security note:** any variable prefixed with **VITE_** is bundled into the browser application and must be treated as public. IMAP/SMTP credentials, session-signing secrets, and provider keys belong in a server-side service only. The **MAIL_IMAP_*** and **MAIL_SMTP_*** examples are placeholders for a future backend; do not place real mail-server credentials in this frontend project.
+
+## Known limitations and next integration steps
+
+A production deployment requires a trusted backend and mail infrastructure for:
+
+- Real SMTP sending and IMAP synchronization.
+- Server-side authentication, secure sessions, and optional MFA.
+- Server-side attachment upload, storage, scanning, and access control.
+- Server-side search, shared mailboxes, distribution groups, and mail rules.
+- Sieve, CalDAV/CardDAV, and end-to-end message encryption where required.
+
+The current client keeps its data-store and authentication boundaries explicit so these services can be integrated without presenting local demo data as real mail.
+
+## فارسی
+
+این پروژه یک **نمونهٔ فرانت‌اند برای سامانهٔ مکاتبات دانشگاهی** با رابط فارسی و راست‌چین است. صندوق ورودی، نگارش و پیش‌نمایش نامه، پیوست فایل، مخاطبان، تقویم، پوشه‌ها، تنظیمات و امنیت را در یک محیط یکپارچه ارائه می‌کند.
+
+داده‌های نمونه و تنظیمات کاربر در مرورگر ذخیره می‌شوند؛ پیوست‌ها نیز در IndexedDB نگهداری می‌شوند. در نسخهٔ فعلی اتصال واقعی SMTP/IMAP و احراز هویت سمت سرور وجود ندارد. این محدودیت در مستندات پروژه شفاف نگه داشته شده تا دامنهٔ پیاده‌سازی با قابلیت‌های عملیاتی اشتباه گرفته نشود.
+
+---
+
+**Project development:** Alireza Ruohi
