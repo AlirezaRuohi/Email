@@ -7,8 +7,8 @@ A front-end prototype for a university correspondence workspace, designed around
 
 <p align="center">
   <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript">
-  <img alt="Vite" src="https://img.shields.io/badge/Vite-7-646CFF?logo=vite">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite">
   <img alt="Tests" src="https://img.shields.io/badge/Tests-Vitest-6E9F18?logo=vitest">
 </p>
 
