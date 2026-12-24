@@ -96,7 +96,7 @@ GitHub Actions runs the TypeScript build, lint checks, and Vitest suite on pushe
 
 The backend authentication adapter can be configured with **VITE_AUTH_MODE=backend** and **VITE_API_BASE_URL**. The documented login contract is **POST /auth/login**, returning a token and user object.
 
-**Important security note:** any variable prefixed with **VITE_** is bundled into the browser application and must be treated as public. IMAP/SMTP credentials, session-signing secrets, and provider keys belong in a server-side service only. The **MAIL_IMAP_*** and **MAIL_SMTP_*** examples are placeholders for a future backend; do not place real mail-server credentials in this frontend project.
+**Important security note:** any variable prefixed with **VITE_** is bundled into the browser application and must be treated as public. IMAP/SMTP credentials, session-signing secrets, and provider keys belong in a server-side service only. The MAIL_IMAP and MAIL_SMTP example variables are placeholders for a future backend; do not place real mail-server credentials in this frontend project.
 
 ## Known limitations and next integration steps
 
