@@ -1,0 +1,137 @@
+@font-face {
+  font-family: "GhalatyabNotes";
+  src: url("/fonts/GhalatyabNotes-Regular.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Dark-mode color palette embedded directly inside GhalatyabNotes */
+@font-palette-values --ghalatyab-night {
+  font-family: "GhalatyabNotes";
+  base-palette: 1;
+}
+
+.m01-compose-editor-content.is-ghalatyab .m01-compose-body {
+  font-family: "GhalatyabNotes", var(--font-sans);
+  font-size: 1.06rem;
+  line-height: 2.55;
+  font-feature-settings: "calt" 1;
+}
+
+.m01-compose-editor-content.is-ghalatyab .m01-compose-body p.is-editor-empty:first-child::before {
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+}
+
+.m01-compose-editor-content.is-ghalatyab .m01-compose-body code,
+.m01-compose-editor-content.is-ghalatyab .m01-compose-body pre {
+  font-family: var(--font-mono);
+}
+
+.m01-compose-editor-content.is-ghalatyab.is-calt-alt .m01-compose-body {
+  font-feature-settings: "calt" 1, "kern" 1;
+}
+
+.utl-night .m01-compose-editor-content.is-ghalatyab .m01-compose-body {
+  font-palette: --ghalatyab-night;
+}
+
+.m01-compose-editor-font-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px !important;
+  width: auto !important;
+  height: 26px;
+  border: 1.5px solid var(--border-input) !important;
+  border-radius: 7px;
+  background: var(--bg-surface) !important;
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--text-primary) !important;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.m01-compose-editor-font-btn.is-active {
+  background: #DCFCE7 !important;
+  border-color: #166534 !important;
+  color: #166534 !important;
+}
+
+.utl-night .m01-compose-editor-font-btn.is-active {
+  background: rgba(34, 197, 94, 0.22) !important;
+  border-color: #4ADE80 !important;
+  color: #86EFAC !important;
+}
+
+.m01-compose-autofix-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto !important;
+  height: 26px;
+  padding: 0 10px !important;
+  border: 1.5px solid #111111 !important;
+  border-radius: 7px;
+  background: #FFD400 !important;
+  color: #111111 !important;
+  font-family: var(--font-sans);
+  font-size: 0.69rem;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 1.5px 1.5px 0 #111111;
+  cursor: pointer;
+  margin-inline-start: auto;
+}
+
+.m01-compose-autofix-btn:hover:not(:disabled) {
+  background: #FFE033 !important;
+  transform: translate(1px, 1px);
+  box-shadow: 0.5px 0.5px 0 #111111;
+}
+
+.m01-compose-autofix-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+  box-shadow: none;
+}
+
+.m01-compose-fix-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  border: 1.5px solid #166534;
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.m01-compose-fix-status.is-warn {
+  border-color: #D97706;
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.m01-compose-fix-status.is-idle {
+  border-color: var(--border-card);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+.utl-night .m01-compose-fix-status {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: #4ADE80;
+  color: #86EFAC;
+}
+
+.utl-night .m01-compose-fix-status.is-warn {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: #FBBF24;
+  color: #FCD34D;
+}

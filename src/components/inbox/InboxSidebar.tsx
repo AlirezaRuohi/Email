@@ -4,7 +4,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "
 import {
   Plus, Mail, Inbox, Send, FileText, Archive, Trash2, Ban, Clock3,
   Star, Bell, Users, ContactRound, Tags, CalendarDays, ListTodo,
-  CalendarClock, Settings, Settings2, SlidersHorizontal, ShieldCheck,
+  CalendarClock, Settings, Settings2, SlidersHorizontal, ShieldCheck, ShieldAlert,
   Filter, PenLine, ChevronDown, ChevronUp, LogOut, FolderOpen,
   Import, Download, BriefcaseBusiness, Volume2, VolumeX, Moon, Sun,
   UserRound, KeyRound, MonitorSmartphone, Mails, PanelRightClose, PanelRightOpen,
@@ -146,6 +146,7 @@ const GROUPS: NavGroup[] = [
       { id: "signatures", label: "امضاها و هویت ارسال", icon: PenLine },
       { id: "vacation", label: "پاسخ‌گوی خودکار", icon: Clock3 },
       { id: "security", label: "امنیت و حریم خصوصی", icon: ShieldCheck },
+      { id: "spam", label: "ضد هرزنامه و قرنطینه", icon: ShieldAlert },
       { id: "folders", label: "مدیریت پوشه‌ها", icon: FolderOpen },
     ],
   },

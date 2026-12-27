@@ -24,15 +24,34 @@ interface SectionRouterProps {
   onToast: (message: string) => void;
 }
 
+const contactsTab = (item: string): ContactsTab => {
+  if (item.includes("گروه")) return "groups";
+  if (item.includes("توزیع")) return "distribution";
+  if (item.includes("مشترک")) return "shared";
+  if (item.includes("درون‌ریزی")) return "import";
+  if (item.includes("برون‌بری")) return "export";
+  return "contacts";
+};
+
+const calendarTab = (item: string): CalendarTab => {
+  if (item.includes("دستورکار") || item.includes("رویداد")) return "agenda";
+  if (item.includes("وظایف")) return "tasks";
+  if (item.includes("مشترک")) return "shared";
+  if (item.includes("منابع") || item.includes("اتاق")) return "resources";
+  return "calendar";
+};
+
 const settingsTab = (item: string): SettingsTab => {
   if (item.includes("امضا")) return "signatures";
   if (item.includes("فیلتر")) return "filters";
   if (item.includes("پاسخ‌گوی")) return "vacation";
+  if (item.includes("ترجیحات")) return "preferences";
   if (item.includes("هویت")) return "identities";
   return "identities";
 };
 
 const securityTab = (item: string): SecurityTab => {
+  if (item.includes("هرزنامه") || item.includes("قرنطینه")) return "spam";
   if (item.includes("امنیت") || item.includes("2FA") || item.includes("رمز")) return "security";
   if (item.includes("نشست") || item.includes("دستگاه")) return "sessions";
   if (item.includes("Aliases") || item.includes("هویت‌های ارسال")) return "aliases";
@@ -61,12 +80,13 @@ export const SectionRouter: React.FC<SectionRouterProps> = ({
         onRename={onRenameFolder}
         onDelete={onDeleteFolder}
         onClose={onClose}
+        onToast={onToast}
       />
     );
   }
 
   if (group === "مخاطبان") {
-    const initialTab: ContactsTab = item.includes("گروه") || item.includes("توزیع") ? "groups" : "contacts";
+    const initialTab = contactsTab(item);
     const focus: ContactsFocus = item.includes("درون‌ریزی")
       ? "import"
       : item.includes("برون‌بری")
@@ -83,12 +103,25 @@ export const SectionRouter: React.FC<SectionRouterProps> = ({
   }
 
   if (group === "تقویم") {
-    const initialTab: CalendarTab = item.includes("وظایف") ? "tasks" : "calendar";
-    return <CalendarPage initialTab={initialTab} onClose={onClose} onToast={onToast} />;
+    return (
+      <CalendarPage
+        initialTab={calendarTab(item)}
+        onClose={onClose}
+        onToast={onToast}
+      />
+    );
   }
 
   if (group === "تنظیمات" || group === "حساب") {
-    if (item.includes("امنیت") || item.includes("پروفایل") || item.includes("نشست") || item.includes("Aliases") || item.includes("رمز")) {
+    if (
+      item.includes("امنیت") ||
+      item.includes("پروفایل") ||
+      item.includes("نشست") ||
+      item.includes("Aliases") ||
+      item.includes("رمز") ||
+      item.includes("هرزنامه") ||
+      item.includes("قرنطینه")
+    ) {
       return (
         <SecurityPage
           initialTab={securityTab(item)}

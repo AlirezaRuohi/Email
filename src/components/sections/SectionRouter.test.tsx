@@ -25,12 +25,10 @@ describe("SectionRouter", () => {
     sectionStore.reset();
   });
 
-  it("renders the contacts tab for «همه مخاطبان» and the groups tab for «گروه‌های مخاطبان»", () => {
+  it("renders the contacts view for «همه مخاطبان» and groups view for «گروه‌های مخاطبان» without duplicate tabs", () => {
     const { rerender } = renderRouter({ group: "مخاطبان", item: "همه مخاطبان" });
-    expect(screen.getByRole("tab", { name: "همه مخاطبان" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "همه مخاطبان" })).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/جست‌وجوی نام/)).toBeInTheDocument();
 
     rerender(
@@ -49,20 +47,16 @@ describe("SectionRouter", () => {
       />,
     );
 
-    expect(screen.getByRole("tab", { name: "گروه‌های مخاطبان" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "گروه‌های مخاطبان" })).toBeInTheDocument();
     expect(screen.queryByPlaceholderText(/جست‌وجوی نام/)).not.toBeInTheDocument();
     expect(screen.getByText("گروه‌ها")).toBeInTheDocument();
   });
 
-  it("renders the tasks tab for «وظایف» and the calendar otherwise", () => {
+  it("renders the tasks view for «وظایف» and the calendar otherwise", () => {
     const { rerender } = renderRouter({ group: "تقویم", item: "تقویم من" });
-    expect(screen.getByRole("tab", { name: "تقویم" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "تقویم من" })).toBeInTheDocument();
 
     rerender(
       <SectionRouter
@@ -79,18 +73,14 @@ describe("SectionRouter", () => {
         onToast={() => {}}
       />,
     );
-    expect(screen.getByRole("tab", { name: "وظایف" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "وظایف" })).toBeInTheDocument();
   });
 
-  it("routes settings items to the matching settings tab", () => {
+  it("routes settings items to the matching settings view", () => {
     const { rerender } = renderRouter({ group: "تنظیمات", item: "فیلترهای مکاتبات" });
-    expect(screen.getByRole("tab", { name: "فیلترهای مکاتبات" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "فیلترهای مکاتبات" })).toBeInTheDocument();
 
     rerender(
       <SectionRouter
@@ -107,18 +97,14 @@ describe("SectionRouter", () => {
         onToast={() => {}}
       />,
     );
-    expect(screen.getByRole("tab", { name: "امضاها" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "امضاها و هویت ارسال" })).toBeInTheDocument();
   });
 
-  it("routes security items to the security page tabs", () => {
+  it("routes security items to the security page views", () => {
     const { rerender } = renderRouter({ group: "تنظیمات", item: "امنیت و حریم خصوصی" });
-    expect(screen.getByRole("tab", { name: "امنیت و 2FA" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /امنیت و احراز هویت دو مرحله‌ای/ })).toBeInTheDocument();
 
     rerender(
       <SectionRouter
@@ -135,16 +121,34 @@ describe("SectionRouter", () => {
         onToast={() => {}}
       />,
     );
-    expect(screen.getByRole("tab", { name: "نشست‌های فعال" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "نشست‌های فعال" })).toBeInTheDocument();
   });
 
   it("renders the folder manager for «مدیریت پوشه‌ها»", () => {
     renderRouter({ group: "تنظیمات", item: "مدیریت پوشه‌ها" });
     expect(screen.getByText("پوشه‌های سیستم")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("نام پوشه جدید...")).toBeInTheDocument();
+  });
+
+  it("routes all new contacts, calendar, settings, and security sub-pages", () => {
+    const cases: { section: ActiveSection; heading: RegExp }[] = [
+      { section: { group: "مخاطبان", item: "فهرست‌های توزیع" }, heading: /فهرست‌های توزیع/ },
+      { section: { group: "مخاطبان", item: "مخاطبان مشترک" }, heading: /مخاطبان مشترک/ },
+      { section: { group: "مخاطبان", item: "درون‌ریزی مخاطبان" }, heading: /درون‌ریزی مخاطبان/ },
+      { section: { group: "مخاطبان", item: "برون‌بری مخاطبان" }, heading: /برون‌بری مخاطبان/ },
+      { section: { group: "تقویم", item: "دستورکار و رویدادها" }, heading: /دستورکار و رویدادها/ },
+      { section: { group: "تقویم", item: "تقویم‌های مشترک" }, heading: /تقویم‌های مشترک/ },
+      { section: { group: "تقویم", item: "منابع و اتاق‌ها" }, heading: /منابع و اتاق‌ها/ },
+      { section: { group: "تنظیمات", item: "ترجیحات عمومی" }, heading: /ترجیحات عمومی/ },
+      { section: { group: "تنظیمات", item: "ضد هرزنامه و قرنطینه" }, heading: /ضد هرزنامه و قرنطینه/ },
+    ];
+    for (const entry of cases) {
+      const { unmount } = renderRouter(entry.section);
+      expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 2, name: entry.heading })).toBeInTheDocument();
+      unmount();
+    }
   });
 });
 

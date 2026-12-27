@@ -5,7 +5,7 @@ import {
   X, Send, Save, Paperclip, Eye, ChevronDown, Pencil,
   Bold, Italic, Underline, Strikethrough, List, ListOrdered,
   Link2, Table, Code, AlignRight, AlignCenter, AlignLeft, FileUp,
-  Plus, SpellCheck, Settings2, LockKeyhole, Users, FileText, Mail,
+  Plus, SpellCheck, Settings2, LockKeyhole, Users, FileText, Mail, Wand2,
 } from "lucide-react";
 import { FAVORITE_CONTACTS } from "../../data/mockMessages";
 import type { MailTemplate } from "../../types/mail";
@@ -16,6 +16,8 @@ import { Table as TiptapTable, TableCell, TableHeader, TableRow } from "@tiptap/
 import { Placeholder } from "@tiptap/extensions";
 import { ComposeSchedulePicker } from "./ComposeSchedulePicker";
 import { isValidScheduledAt, type ComposeSchedule } from "./composeSchedule";
+import { loadGhalatyabFixer } from "../../utils/ghalatyabFix";
+import "../../styles/ghalatyab.css";
 
 type CorrespondenceCategory = "educational" | "research" | "admin";
 
@@ -195,7 +197,19 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   const [draft, setDraft] = useState<ComposeDraft>(() => buildInitialDraft(request));
   const [showBcc, setShowBcc] = useState(!!request.draft?.bcc);
   const [quickMenu, setQuickMenu] = useState<"contacts" | "templates" | null>(null);
-  const [spellCheckEnabled, setSpellCheckEnabled] = useState(true);
+  const [spellCheckEnabled, setSpellCheckEnabled] = useState(() => {
+    try {
+      return window.localStorage.getItem("ustmb.mail.ghalatyab") !== "false";
+    } catch {
+      return true;
+    }
+  });
+  const [isFixingText, setIsFixingText] = useState(false);
+  const [fixStatus, setFixStatus] = useState<{
+    kind: "ok" | "warn" | "idle";
+    text: string;
+  } | null>(null);
+  const [ghalatyabFlip, setGhalatyabFlip] = useState(false);
   const [recipientInput, setRecipientInput] = useState("");
   const [attachments, setAttachments] = useState<ComposeAttachment[]>(() => {
     const fromFiles = request.draft?.attachmentFiles;
@@ -250,6 +264,9 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
       const text = currentEditor.getText({ blockSeparator: "\n\n" });
       lastSyncedBodyRef.current = text;
       setDraft((prev) => (prev.body === text ? prev : { ...prev, body: text }));
+      // Chrome keeps stale OpenType `calt` underlines on neighboring letters
+      // after edits; toggling two equivalent feature classes forces a repaint.
+      setGhalatyabFlip((flip) => !flip);
     },
   });
 
@@ -258,12 +275,80 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   }, [editor]);
 
   useEffect(() => {
+    try {
+      window.localStorage.setItem("ustmb.mail.ghalatyab", String(spellCheckEnabled));
+    } catch {
+      /* ignore storage errors */
+    }
     if (!editor) return;
-    editor.view.dom.setAttribute(
-      "spellcheck",
-      spellCheckEnabled ? "true" : "false",
-    );
+    // Avoid overlapping native browser red squiggles with Ghalatyab's underlines.
+    editor.view.dom.setAttribute("spellcheck", spellCheckEnabled ? "false" : "true");
   }, [editor, spellCheckEnabled]);
+
+  const handleAutoFixText = async () => {
+    if (isFixingText || !editor) return;
+    setIsFixingText(true);
+    try {
+      const fixPersian = await loadGhalatyabFixer();
+      let totalFixed = 0;
+      let totalLeft = 0;
+
+      // Only fix text inside the message body editor box (preserve formatting/lists/tables)
+      const replacements: { from: number; to: number; text: string }[] = [];
+      editor.state.doc.descendants((node, pos) => {
+        if (!node.isText || !node.text) return;
+        const res = fixPersian(node.text);
+        totalFixed += res.fixed;
+        totalLeft += res.left;
+        if (res.text !== node.text) {
+          replacements.push({ from: pos, to: pos + node.nodeSize, text: res.text });
+        }
+      });
+      if (replacements.length > 0) {
+        let tr = editor.state.tr;
+        // Apply from end to start so earlier positions remain valid
+        for (let i = replacements.length - 1; i >= 0; i -= 1) {
+          const r = replacements[i];
+          tr = tr.insertText(r.text, r.from, r.to);
+        }
+        editor.view.dispatch(tr);
+        const nextText = editor.getText({ blockSeparator: "\n\n" });
+        lastSyncedBodyRef.current = nextText;
+        setDraft((prev) => ({ ...prev, body: nextText }));
+        setGhalatyabFlip((flip) => !flip);
+      }
+
+      if (totalFixed > 0) {
+        sound("download-file");
+        setFixStatus({
+          kind: totalLeft > 0 ? "warn" : "ok",
+          text:
+            totalLeft > 0
+              ? `${totalFixed.toLocaleString("fa-IR")} غلط اصلاح شد • ${totalLeft.toLocaleString("fa-IR")} مورد نیازمند بازبینی دستی`
+              : `${totalFixed.toLocaleString("fa-IR")} غلط املایی و نیم‌فاصله اصلاح شد`,
+        });
+      } else if (totalLeft > 0) {
+        sound("tab-switch");
+        setFixStatus({
+          kind: "warn",
+          text: `${totalLeft.toLocaleString("fa-IR")} مورد مشکوک نیاز به بازبینی دستی دارد`,
+        });
+      } else {
+        sound("select-card");
+        setFixStatus({
+          kind: "idle",
+          text: "غلط شناخته‌شده‌ای در متن پیدا نشد",
+        });
+      }
+    } catch {
+      setFixStatus({
+        kind: "warn",
+        text: "بارگذاری فرهنگ غلط‌یاب ناموفق بود",
+      });
+    } finally {
+      setIsFixingText(false);
+    }
+  };
 
   useEffect(() => {
     if (!editor || draft.body === lastSyncedBodyRef.current) return;
@@ -459,7 +544,7 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                 setSpellCheckEnabled((enabled) => !enabled);
               }}
               aria-pressed={spellCheckEnabled}
-              title="تغییر بررسی املایی متن"
+              title="فعال/غیرفعال کردن غلط‌یاب (Ghalatyab Notes) روی باکس متن پیام"
             >
               <SpellCheck size={14} />
               <span>بررسی املایی</span>
@@ -738,7 +823,19 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
 
           <div className="m01-compose-editor">
             <div className="m01-compose-editor-toolbar">
-              <span className="m01-compose-editor-font">Vazirmatn</span>
+              <button
+                type="button"
+                className={`m01-compose-editor-font-btn ${spellCheckEnabled ? "is-active" : ""}`}
+                onClick={() => {
+                  sound("tab-switch");
+                  setSpellCheckEnabled((enabled) => !enabled);
+                }}
+                aria-pressed={spellCheckEnabled}
+                title="تغییر بین فونت غلط‌یاب (Ghalatyab Notes) و Vazirmatn"
+              >
+                <SpellCheck size={12} />
+                <span>{spellCheckEnabled ? "Ghalatyab Notes" : "Vazirmatn"}</span>
+              </button>
               <span className="m01-compose-editor-size">14pt</span>
               <span className="m01-compose-editor-sep" />
               <button
@@ -918,10 +1015,37 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
               >
                 <Code size={14} />
               </button>
+              <button
+                type="button"
+                className="m01-compose-autofix-btn"
+                disabled={isFixingText || !draft.body.trim()}
+                onClick={() => void handleAutoFixText()}
+                title="اعمال اصلاحات پیشنهادی غلط‌یاب روی متن پیام"
+              >
+                <Wand2 size={13} />
+                <span>{isFixingText ? "در حال بررسی…" : "اصلاح خودکار"}</span>
+              </button>
             </div>
-            <EditorContent editor={editor} className="m01-compose-editor-content" />
+            <EditorContent
+              editor={editor}
+              className={`m01-compose-editor-content ${spellCheckEnabled ? "is-ghalatyab" : ""} ${ghalatyabFlip ? "is-calt-alt" : ""}`}
+            />
             <div className="m01-compose-counter">
               <span>{wordCount.toLocaleString("fa-IR")} کلمه</span>
+              {fixStatus && (
+                <span
+                  className={`m01-compose-fix-status ${
+                    fixStatus.kind === "warn"
+                      ? "is-warn"
+                      : fixStatus.kind === "idle"
+                        ? "is-idle"
+                        : ""
+                  }`}
+                  role="status"
+                >
+                  {fixStatus.text}
+                </span>
+              )}
               <span>{draft.body.length.toLocaleString("fa-IR")} کاراکتر</span>
             </div>
           </div>

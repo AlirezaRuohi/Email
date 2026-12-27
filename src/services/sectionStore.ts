@@ -2,27 +2,44 @@ import { useSyncExternalStore } from "react";
 import {
   ADDRESS_CONTACTS,
   ADDRESS_GROUPS,
+  DEFAULT_PREFERENCES,
   INITIAL_ALIASES,
+  INITIAL_APP_PASSWORDS,
+  INITIAL_CALENDARS,
+  INITIAL_DISTRIBUTION_LISTS,
   INITIAL_EVENTS,
   INITIAL_FILTERS,
   INITIAL_IDENTITIES,
+  INITIAL_QUARANTINE,
+  INITIAL_RESOURCES,
+  INITIAL_SECURITY_EVENTS,
   INITIAL_SESSIONS,
   INITIAL_SIGNATURES,
+  INITIAL_SPAM_POLICIES,
   INITIAL_TASKS,
   type AddressContact,
   type AddressGroup,
   type AliasItem,
+  type AppPasswordItem,
   type CalendarEvent,
+  type CalendarResource,
+  type CalendarSource,
+  type CustomFolderMeta,
+  type DistributionList,
   type FilterItem,
+  type GeneralPreferences,
   type IdentityItem,
+  type QuarantineItem,
+  type SecurityEvent,
   type SessionItem,
   type SignatureItem,
+  type SpamPolicyItem,
   type TaskItem,
 } from "../data/mockSections";
 
 /**
  * Development data store for the sections (contacts, calendar, settings,
- * security). It is the single source of truth for those pages so that
+ * security, folders). It is the single source of truth for those pages so that
  * navigating between sub-pages does not drop what the user changed, and the
  * data survives a page refresh (localStorage).
  *
@@ -34,6 +51,9 @@ import {
 export interface SectionData {
   contacts: AddressContact[];
   groups: AddressGroup[];
+  distributionLists: DistributionList[];
+  calendars: CalendarSource[];
+  resources: CalendarResource[];
   events: CalendarEvent[];
   tasks: TaskItem[];
   identities: IdentityItem[];
@@ -41,6 +61,12 @@ export interface SectionData {
   signatures: SignatureItem[];
   aliases: AliasItem[];
   sessions: SessionItem[];
+  appPasswords: AppPasswordItem[];
+  spamPolicies: SpamPolicyItem[];
+  quarantine: QuarantineItem[];
+  securityEvents: SecurityEvent[];
+  preferences: GeneralPreferences;
+  folderMeta: Record<string, CustomFolderMeta>;
   vacation: {
     enabled: boolean;
     message: string;
@@ -62,13 +88,25 @@ const STORAGE_KEY = "ustmb.mail.sections.v1";
 const seed = (): SectionData => ({
   contacts: ADDRESS_CONTACTS.map((c) => ({ ...c, groupIds: [...c.groupIds] })),
   groups: ADDRESS_GROUPS.map((g) => ({ ...g })),
-  events: INITIAL_EVENTS.map((e) => ({ ...e })),
+  distributionLists: INITIAL_DISTRIBUTION_LISTS.map((d) => ({ ...d, members: [...d.members] })),
+  calendars: INITIAL_CALENDARS.map((c) => ({ ...c })),
+  resources: INITIAL_RESOURCES.map((r) => ({ ...r, features: [...r.features] })),
+  events: INITIAL_EVENTS.map((e) => ({
+    ...e,
+    attendees: e.attendees ? [...e.attendees] : undefined,
+  })),
   tasks: INITIAL_TASKS.map((t) => ({ ...t })),
   identities: INITIAL_IDENTITIES.map((i) => ({ ...i })),
   filters: INITIAL_FILTERS.map((f) => ({ ...f })),
   signatures: INITIAL_SIGNATURES.map((s) => ({ ...s })),
   aliases: INITIAL_ALIASES.map((a) => ({ ...a })),
   sessions: INITIAL_SESSIONS.map((s) => ({ ...s })),
+  appPasswords: INITIAL_APP_PASSWORDS.map((a) => ({ ...a, protocols: [...a.protocols] })),
+  spamPolicies: INITIAL_SPAM_POLICIES.map((p) => ({ ...p })),
+  quarantine: INITIAL_QUARANTINE.map((q) => ({ ...q })),
+  securityEvents: INITIAL_SECURITY_EVENTS.map((e) => ({ ...e })),
+  preferences: { ...DEFAULT_PREFERENCES },
+  folderMeta: {},
   vacation: {
     enabled: false,
     message:
@@ -95,6 +133,8 @@ const readStored = (): SectionData => {
     return {
       ...base,
       ...parsed,
+      preferences: { ...base.preferences, ...(parsed.preferences ?? {}) },
+      folderMeta: { ...base.folderMeta, ...(parsed.folderMeta ?? {}) },
       vacation: { ...base.vacation, ...(parsed.vacation ?? {}) },
       profile: { ...base.profile, ...(parsed.profile ?? {}) },
     };
