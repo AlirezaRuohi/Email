@@ -57,8 +57,8 @@ const log = (n, ok, note) => console.log(`${ok ? "PASS" : "FAIL"} | ${n}${note ?
   await page.waitForTimeout(500);
   await page.locator('[data-nav-item="preferences"]').click();
   await page.waitForTimeout(700);
-  // collapse again (through the dialog switch) so the strip is visible for assertions
-  const dialogSwitch = page.locator('.m01-reader-settings-panel button[aria-label="جمع کردن سایدبار"]');
+  // collapse again (through the preferences checkbox) so the strip is visible for assertions
+  const dialogSwitch = page.locator('label:has-text("جمع شدن سایدبار") input[type="checkbox"]');
   if (await dialogSwitch.count()) {
     await dialogSwitch.first().click();
     await page.waitForTimeout(500);

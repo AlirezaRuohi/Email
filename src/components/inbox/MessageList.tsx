@@ -618,7 +618,35 @@ export const MessageList: React.FC<MessageListProps> = ({
   const [overflowOpen, setOverflowOpen] = useState(false);
   const [folderPickerMode, setFolderPickerMode] = useState<"move" | "copy" | null>(null);
   const [labelPickerOpen, setLabelPickerOpen] = useState(false);
+  const [advSearchOpen, setAdvSearchOpen] = useState(false);
+  const [advSender, setAdvSender] = useState("");
+  const [advSubject, setAdvSubject] = useState("");
+  const [advLabel, setAdvLabel] = useState("");
+  const [advOnlyAttachment, setAdvOnlyAttachment] = useState(false);
+  const [advOnlyUnread, setAdvOnlyUnread] = useState(false);
+  const [advOnlyStarred, setAdvOnlyStarred] = useState(false);
+  const [advOnlyPriority, setAdvOnlyPriority] = useState(false);
   const unselectTimerRef = useRef<number | null>(null);
+
+  const hasAdvFilters = Boolean(
+    advSender.trim() ||
+      advSubject.trim() ||
+      advLabel ||
+      advOnlyAttachment ||
+      advOnlyUnread ||
+      advOnlyStarred ||
+      advOnlyPriority,
+  );
+
+  const resetAdvFilters = () => {
+    setAdvSender("");
+    setAdvSubject("");
+    setAdvLabel("");
+    setAdvOnlyAttachment(false);
+    setAdvOnlyUnread(false);
+    setAdvOnlyStarred(false);
+    setAdvOnlyPriority(false);
+  };
 
   const markUnselecting = (id: string) => {
     setUnselectingId(id);
@@ -632,11 +660,20 @@ export const MessageList: React.FC<MessageListProps> = ({
   };
 
   const visibleMessages = React.useMemo(() => {
+    const senderQ = advSender.trim().toLowerCase();
+    const subjectQ = advSubject.trim().toLowerCase();
     const filtered = messages.filter((message) => {
-      if (filterMode === "unread") return message.isUnread;
-      if (filterMode === "starred") return message.isStarred;
-      if (filterMode === "attachment") return message.attachments.length > 0;
-      if (filterMode === "priority") return Boolean(message.isHighPriority);
+      if (filterMode === "unread" && !message.isUnread) return false;
+      if (filterMode === "starred" && !message.isStarred) return false;
+      if (filterMode === "attachment" && message.attachments.length === 0) return false;
+      if (filterMode === "priority" && !message.isHighPriority) return false;
+      if (senderQ && !`${message.senderName} ${message.senderEmail}`.toLowerCase().includes(senderQ)) return false;
+      if (subjectQ && !message.subject.toLowerCase().includes(subjectQ)) return false;
+      if (advLabel && !message.labels?.includes(advLabel)) return false;
+      if (advOnlyAttachment && message.attachments.length === 0) return false;
+      if (advOnlyUnread && !message.isUnread) return false;
+      if (advOnlyStarred && !message.isStarred) return false;
+      if (advOnlyPriority && !message.isHighPriority) return false;
       return true;
     });
     if (sortMode === "newest") return filtered;
@@ -661,7 +698,19 @@ export const MessageList: React.FC<MessageListProps> = ({
       list.reverse();
     }
     return list;
-  }, [messages, sortMode, sortReversed, filterMode]);
+  }, [
+    messages,
+    sortMode,
+    sortReversed,
+    filterMode,
+    advSender,
+    advSubject,
+    advLabel,
+    advOnlyAttachment,
+    advOnlyUnread,
+    advOnlyStarred,
+    advOnlyPriority,
+  ]);
 
   const REVERSIBLE_SORT_IDS = new Set(["unread", "sender", "subject"]);
 
@@ -1220,12 +1269,96 @@ export const MessageList: React.FC<MessageListProps> = ({
         <Search size={15} className="m01-local-search-icon" />
         <input
           type="text"
+          data-local-search-input="true"
           value={localSearch}
           onChange={(e) => onLocalSearchChange(e.target.value)}
-          placeholder="جست‌وجو در صندوق..."
+          placeholder="جست‌وجو در صندوق... (/)"
           className="m01-local-search-input"
         />
+        <button
+          type="button"
+          className={`m01-sec-icon-btn ${advSearchOpen || hasAdvFilters ? "m01-sec-icon-btn--star is-starred" : ""}`}
+          aria-expanded={advSearchOpen}
+          aria-label="جست‌وجوی پیشرفته"
+          title="فیلترهای جست‌وجوی پیشرفته"
+          onClick={() => setAdvSearchOpen((open) => !open)}
+        >
+          <Filter size={13} />
+        </button>
       </div>
+
+      {advSearchOpen && (
+        <div className="m01-adv-search-panel" aria-label="جست‌وجوی پیشرفته">
+          <label className="m01-adv-search-field">
+            <span>فرستنده</span>
+            <input
+              type="text"
+              value={advSender}
+              onChange={(e) => setAdvSender(e.target.value)}
+              placeholder="نام یا ایمیل فرستنده..."
+            />
+          </label>
+          <label className="m01-adv-search-field">
+            <span>موضوع</span>
+            <input
+              type="text"
+              value={advSubject}
+              onChange={(e) => setAdvSubject(e.target.value)}
+              placeholder="بخشی از موضوع..."
+            />
+          </label>
+          <label className="m01-adv-search-field" style={{ gridColumn: "1 / -1" }}>
+            <span>برچسب</span>
+            <select value={advLabel} onChange={(e) => setAdvLabel(e.target.value)}>
+              <option value="">همه برچسب‌ها</option>
+              {MAIL_LABELS.map((label) => (
+                <option key={label.id} value={label.id}>
+                  {label.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="m01-adv-search-toggles">
+            <button
+              type="button"
+              className={`m01-section-chip ${advOnlyUnread ? "is-active" : ""}`}
+              onClick={() => setAdvOnlyUnread((v) => !v)}
+            >
+              خوانده‌نشده
+            </button>
+            <button
+              type="button"
+              className={`m01-section-chip ${advOnlyStarred ? "is-active" : ""}`}
+              onClick={() => setAdvOnlyStarred((v) => !v)}
+            >
+              ستاره‌دار
+            </button>
+            <button
+              type="button"
+              className={`m01-section-chip ${advOnlyAttachment ? "is-active" : ""}`}
+              onClick={() => setAdvOnlyAttachment((v) => !v)}
+            >
+              دارای پیوست
+            </button>
+            <button
+              type="button"
+              className={`m01-section-chip ${advOnlyPriority ? "is-active" : ""}`}
+              onClick={() => setAdvOnlyPriority((v) => !v)}
+            >
+              اولویت بالا
+            </button>
+            {hasAdvFilters && (
+              <button
+                type="button"
+                className="m01-section-chip"
+                onClick={resetAdvFilters}
+              >
+                پاک‌کردن فیلترها
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {messages.length === 0 && (
         <div className="m01-folder-empty">

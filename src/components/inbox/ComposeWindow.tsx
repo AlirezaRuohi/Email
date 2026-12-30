@@ -5,19 +5,22 @@ import {
   X, Send, Save, Paperclip, Eye, ChevronDown, Pencil,
   Bold, Italic, Underline, Strikethrough, List, ListOrdered,
   Link2, Table, Code, AlignRight, AlignCenter, AlignLeft, FileUp,
-  Plus, SpellCheck, Settings2, LockKeyhole, Users, FileText, Mail, Wand2,
+  Plus, SpellCheck, Settings2, LockKeyhole, Users, FileText, Mail, Wand2, PenLine,
 } from "lucide-react";
-import { FAVORITE_CONTACTS } from "../../data/mockMessages";
 import type { MailTemplate } from "../../types/mail";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { TextAlign } from "@tiptap/extension-text-align";
 import { Table as TiptapTable, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import { Placeholder } from "@tiptap/extensions";
+import { useSectionData } from "../../services/sectionStore";
+import { isSafeUrl, sanitizeHtml } from "../../utils/sanitizeHtml";
 import { ComposeSchedulePicker } from "./ComposeSchedulePicker";
 import { isValidScheduledAt, type ComposeSchedule } from "./composeSchedule";
 import { loadGhalatyabFixer } from "../../utils/ghalatyabFix";
 import "../../styles/ghalatyab.css";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type CorrespondenceCategory = "educational" | "research" | "admin";
 
@@ -28,6 +31,7 @@ export interface ComposeDraft {
   bcc: string;
   subject: string;
   body: string;
+  bodyHtml?: string;
   isHighPriority: boolean;
   schedule: ComposeSchedule;
   scheduledAt?: string;
@@ -36,6 +40,10 @@ export interface ComposeDraft {
   sensitivity?: "normal" | "internal" | "confidential";
   requestReadReceipt?: boolean;
   requestDeliveryReceipt?: boolean;
+  fromIdentityId?: string;
+  fromName?: string;
+  fromEmail?: string;
+  signatureId?: string;
   attachments?: string[];
   attachmentFiles?: ComposeAttachment[];
 }
@@ -84,6 +92,8 @@ interface ComposeWindowProps {
   onClose: () => void;
   onSend: (draft: ComposeDraft) => void;
   onSaveDraft: (draft: ComposeDraft) => void;
+  /** Silent background auto-save that keeps Compose open and returns the draft id. */
+  onAutoSaveDraft?: (draft: ComposeDraft) => string;
   onDiscard?: (draftId?: string) => void;
   onPreview?: (draft: ComposeDraft) => void;
   templates: MailTemplate[];
@@ -170,12 +180,18 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   onClose,
   onSend,
   onSaveDraft,
+  onAutoSaveDraft,
   onDiscard,
   onPreview,
   templates,
   origin,
   isMuted = false,
 }) => {
+  const { contacts: storeContacts, identities, signatures, preferences } = useSectionData();
+  const defaultIdentity = useMemo(
+    () => identities.find((i) => i.isDefault) ?? identities[0],
+    [identities],
+  );
   const sound = (activity: Parameters<typeof playActivitySound>[0]) =>
     playActivitySound(activity, isMuted);
   const reduceMotion = useReducedMotion();
@@ -195,6 +211,21 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   }, [origin, reduceMotion]);
 
   const [draft, setDraft] = useState<ComposeDraft>(() => buildInitialDraft(request));
+  const [selectedIdentityId, setSelectedIdentityId] = useState<string>(
+    () => request.draft?.fromIdentityId ?? defaultIdentity?.id ?? "",
+  );
+  const [selectedSignatureId, setSelectedSignatureId] = useState<string>(
+    () => request.draft?.signatureId ?? defaultIdentity?.signatureId ?? "",
+  );
+  const activeIdentity = useMemo(
+    () => identities.find((i) => i.id === selectedIdentityId) ?? defaultIdentity,
+    [identities, selectedIdentityId, defaultIdentity],
+  );
+  const [isDirty, setIsDirty] = useState(false);
+  const [autoSaveState, setAutoSaveState] = useState<"unsaved" | "saving" | "saved">("unsaved");
+  const [autoSavedAt, setAutoSavedAt] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [showAutocomplete, setShowAutocomplete] = useState(false);
   const [showBcc, setShowBcc] = useState(!!request.draft?.bcc);
   const [quickMenu, setQuickMenu] = useState<"contacts" | "templates" | null>(null);
   const [spellCheckEnabled, setSpellCheckEnabled] = useState(() => {
@@ -231,7 +262,9 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
   const lastSyncedBodyRef = useRef(draft.body);
 
   const editor = useEditor({
-    content: plainTextToHtml(draft.body),
+    content: draft.bodyHtml?.trim()
+      ? sanitizeHtml(draft.bodyHtml)
+      : plainTextToHtml(draft.body),
     shouldRerenderOnTransaction: true,
     extensions: [
       StarterKit.configure({
@@ -262,8 +295,15 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
     },
     onUpdate: ({ editor: currentEditor }) => {
       const text = currentEditor.getText({ blockSeparator: "\n\n" });
+      const html = currentEditor.getHTML();
       lastSyncedBodyRef.current = text;
-      setDraft((prev) => (prev.body === text ? prev : { ...prev, body: text }));
+      setIsDirty(true);
+      setAutoSaveState("unsaved");
+      setDraft((prev) =>
+        prev.body === text && prev.bodyHtml === html
+          ? prev
+          : { ...prev, body: text, bodyHtml: html },
+      );
       // Chrome keeps stale OpenType `calt` underlines on neighboring letters
       // after edits; toggling two equivalent feature classes forces a repaint.
       setGhalatyabFlip((flip) => !flip);
@@ -363,24 +403,50 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key !== "Escape") return;
+      if (isPreviewOpen) {
+        event.stopPropagation();
         playActivitySound("section-close", isMuted);
-        onClose();
+        setIsPreviewOpen(false);
+        return;
       }
+      playActivitySound("section-close", isMuted);
+      onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [onClose, isMuted, editor]);
+  }, [onClose, isMuted, editor, isPreviewOpen]);
 
-  const update = (patch: Partial<ComposeDraft>) => setDraft((prev) => ({ ...prev, ...patch }));
+  const update = (patch: Partial<ComposeDraft>) => {
+    setIsDirty(true);
+    setAutoSaveState("unsaved");
+    setDraft((prev) => ({ ...prev, ...patch }));
+  };
 
   const recipients = useMemo(
     () => draft.to.split(/[,;]+/).map((address) => address.trim()).filter(Boolean),
     [draft.to],
   );
+
+  const invalidRecipients = useMemo(
+    () => recipients.filter((address) => !EMAIL_RE.test(address)),
+    [recipients],
+  );
+
+  const autocompleteMatches = useMemo(() => {
+    const q = recipientInput.trim().toLowerCase();
+    if (!q) return [];
+    return storeContacts
+      .filter(
+        (c) =>
+          !recipients.includes(c.email) &&
+          (c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)),
+      )
+      .slice(0, 6);
+  }, [recipientInput, storeContacts, recipients]);
 
   const wordCount = useMemo(() => draft.body.trim().split(/\s+/).filter(Boolean).length, [draft.body]);
   const readMinutes = Math.max(1, Math.ceil(wordCount / 200));
@@ -454,12 +520,65 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
     setAttachments((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const commitDraft = (): ComposeDraft => ({
-    ...draft,
-    isHighPriority: draft.isHighPriority || draft.priority === "urgent" || draft.priority === "critical",
-    attachments: attachments.map((item) => item.name),
-    attachmentFiles: attachments,
+  const commitDraft = (): ComposeDraft => {
+    // Synchronously flush any pending text in recipientInput to prevent the
+    // onBlur + Send click React state batching race condition.
+    const pendingToken = recipientInput.trim().replace(/[,;]+$/, "");
+    const effectiveRecipients = [...recipients];
+    if (pendingToken && !effectiveRecipients.includes(pendingToken)) {
+      effectiveRecipients.push(pendingToken);
+    }
+    const html = editor ? editor.getHTML() : draft.bodyHtml;
+    return {
+      ...draft,
+      to: effectiveRecipients.join(", "),
+      bodyHtml: html,
+      fromIdentityId: activeIdentity?.id,
+      fromName: activeIdentity?.name,
+      fromEmail: activeIdentity?.email,
+      signatureId: selectedSignatureId || undefined,
+      isHighPriority:
+        draft.isHighPriority ||
+        draft.priority === "urgent" ||
+        draft.priority === "critical",
+      attachments: attachments.map((item) => item.name),
+      attachmentFiles: attachments,
+    };
+  };
+
+  // Auto-save dirty drafts on interval (respects preferences.autoSaveMinutes, minimum 15s demo cadence)
+  const commitDraftRef = useRef(commitDraft);
+  useEffect(() => {
+    commitDraftRef.current = commitDraft;
   });
+
+  useEffect(() => {
+    if (!onAutoSaveDraft || !isDirty) return;
+    const hasContent = Boolean(draft.subject.trim() || draft.body.trim() || draft.to.trim());
+    if (!hasContent) return;
+    const delayMs = Math.max(15_000, Math.min((preferences.autoSaveMinutes || 2) * 60_000, 30_000));
+    const timer = window.setTimeout(() => {
+      setAutoSaveState("saving");
+      const savedId = onAutoSaveDraft(commitDraftRef.current());
+      setDraft((prev) => (prev.id === savedId ? prev : { ...prev, id: savedId }));
+      setIsDirty(false);
+      setAutoSaveState("saved");
+      setAutoSavedAt(
+        new Date().toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" }),
+      );
+    }, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [onAutoSaveDraft, isDirty, draft.subject, draft.body, draft.to, preferences.autoSaveMinutes]);
+
+  const insertSignature = (sigId: string) => {
+    setSelectedSignatureId(sigId);
+    const sig = signatures.find((s) => s.id === sigId);
+    if (!sig || !editor) return;
+    const nextBlock = `\n\n—\n${sig.body}`;
+    if (!draft.body.includes(sig.body)) {
+      editor.chain().focus("end").insertContent(plainTextToHtml(nextBlock)).run();
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -607,8 +726,8 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                 <span>مخاطبان</span>
               </button>
               {quickMenu === "contacts" && (
-                <div className="m01-compose-quick-menu" role="menu" aria-label="مخاطبان پرکاربرد">
-                  {FAVORITE_CONTACTS.map((contact) => (
+                <div className="m01-compose-quick-menu" role="menu" aria-label="مخاطبان">
+                  {storeContacts.map((contact) => (
                     <button
                       key={contact.id}
                       type="button"
@@ -639,35 +758,62 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
 
           <div className="m01-compose-fields">
             <div className="m01-compose-row">
-              <label>فرستنده</label>
+              <label htmlFor="compose-from">فرستنده</label>
               <div className="m01-compose-from">
-                <span className="m01-compose-from-avatar">مح</span>
-                <span className="m01-compose-from-name">محمد حسینی</span>
-                <span dir="ltr" className="m01-compose-from-address">m.hosseini@ustmb.ac.ir</span>
-                <ChevronDown size={14} className="m01-compose-from-caret" />
+                <span className="m01-compose-from-avatar">
+                  {(activeIdentity?.name ?? "مح").trim().slice(0, 2)}
+                </span>
+                <select
+                  id="compose-from"
+                  className="m01-compose-identity-select"
+                  value={activeIdentity?.id ?? ""}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setSelectedIdentityId(nextId);
+                    const found = identities.find((item) => item.id === nextId);
+                    if (found?.signatureId) setSelectedSignatureId(found.signatureId);
+                    setIsDirty(true);
+                  }}
+                >
+                  {identities.map((identity) => (
+                    <option key={identity.id} value={identity.id}>
+                      {identity.name} — {identity.email}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={14} className="m01-compose-from-caret" aria-hidden="true" />
               </div>
             </div>
 
             <div className="m01-compose-row">
               <label htmlFor="compose-to">گیرنده (To)</label>
               <div className="m01-compose-recipient-line">
-                <div className="m01-compose-recipients">
-                  {recipients.map((address) => (
-                    <span key={address} className="m01-compose-recipient-chip">
-                      <span dir="ltr">{address}</span>
-                      <button type="button" onClick={() => removeRecipient(address)} aria-label={`حذف گیرنده ${address}`}>
-                        <X size={11} />
-                      </button>
-                    </span>
-                  ))}
+                <div className="m01-compose-recipients m01-compose-autocomplete-anchor">
+                  {recipients.map((address) => {
+                    const isInvalid = !EMAIL_RE.test(address);
+                    return (
+                      <span
+                        key={address}
+                        className={`m01-compose-recipient-chip ${isInvalid ? "is-invalid" : ""}`}
+                        title={isInvalid ? "قالب ایمیل نامعتبر است" : undefined}
+                      >
+                        <span dir="ltr">{address}</span>
+                        <button type="button" onClick={() => removeRecipient(address)} aria-label={`حذف گیرنده ${address}`}>
+                          <X size={11} />
+                        </button>
+                      </span>
+                    );
+                  })}
                   <input
                     ref={recipientInputRef}
                     id="compose-to"
                     type="text"
                     dir="ltr"
                     value={recipientInput}
+                    onFocus={() => setShowAutocomplete(true)}
                     onChange={(event) => {
                       const value = event.target.value;
+                      setShowAutocomplete(true);
                       if (value.endsWith(",") || value.endsWith(";")) {
                         setRecipientInput(value);
                         requestAnimationFrame(addRecipient);
@@ -678,18 +824,49 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                     onKeyDown={(event) => {
                       if (event.key === "Enter") {
                         event.preventDefault();
-                        addRecipient();
+                        if (autocompleteMatches.length > 0 && !recipientInput.includes("@")) {
+                          addContactRecipient(autocompleteMatches[0].email);
+                        } else {
+                          addRecipient();
+                        }
                       }
                     }}
-                    onBlur={addRecipient}
+                    onBlur={() => {
+                      window.setTimeout(() => setShowAutocomplete(false), 150);
+                      addRecipient();
+                    }}
                     placeholder={recipients.length ? "گیرنده بعدی…" : "نام، آدرس ایمیل یا گروه را وارد کنید…"}
                   />
+                  {showAutocomplete && autocompleteMatches.length > 0 && (
+                    <div className="m01-compose-autocomplete" role="listbox" aria-label="پیشنهاد مخاطبان">
+                      {autocompleteMatches.map((contact) => (
+                        <button
+                          key={contact.id}
+                          type="button"
+                          role="option"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            addContactRecipient(contact.email);
+                            setShowAutocomplete(false);
+                          }}
+                        >
+                          <strong>{contact.name}</strong>
+                          <span dir="ltr">{contact.email}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <button type="button" className="m01-compose-add-recipient" onClick={() => { sound("select-card"); handleAddRecipient(); }}>
                   <Plus size={13} />
                   <span>افزودن گیرنده</span>
                 </button>
               </div>
+              {invalidRecipients.length > 0 && (
+                <span className="m01-compose-inline-warn" role="alert">
+                  نشانی نامعتبر: {invalidRecipients.join("، ")}
+                </span>
+              )}
             </div>
 
             <div className="m01-compose-row">
@@ -972,9 +1149,15 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                   if (url === null) return;
                   sound("select-card");
                   if (!url.trim()) {
+                    setLinkError(null);
                     editor.chain().focus().extendMarkRange("link").unsetLink().run();
                     return;
                   }
+                  if (!isSafeUrl(url.trim())) {
+                    setLinkError("فقط نشانی‌های http، https، mailto و tel مجاز هستند.");
+                    return;
+                  }
+                  setLinkError(null);
                   editor
                     .chain()
                     .focus()
@@ -1015,6 +1198,28 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
               >
                 <Code size={14} />
               </button>
+              {signatures.length > 0 && (
+                <label className="m01-compose-sig-wrap" title="درج امضای انتخابی">
+                  <PenLine size={12} />
+                  <select
+                    className="m01-compose-sig-select"
+                    aria-label="انتخاب امضا"
+                    value={selectedSignatureId}
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      if (id) insertSignature(id);
+                      else setSelectedSignatureId("");
+                    }}
+                  >
+                    <option value="">درج امضا…</option>
+                    {signatures.map((sig) => (
+                      <option key={sig.id} value={sig.id}>
+                        {sig.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <button
                 type="button"
                 className="m01-compose-autofix-btn"
@@ -1032,7 +1237,12 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
             />
             <div className="m01-compose-counter">
               <span>{wordCount.toLocaleString("fa-IR")} کلمه</span>
-              {fixStatus && (
+              {linkError && (
+                <span className="m01-compose-fix-status is-warn" role="alert">
+                  {linkError}
+                </span>
+              )}
+              {!linkError && fixStatus && (
                 <span
                   className={`m01-compose-fix-status ${
                     fixStatus.kind === "warn"
@@ -1120,8 +1330,16 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                 <span>انصراف</span>
               </button>
               <span className="m01-compose-footer-status">
-                <span className="m01-compose-saved-dot" />
-                ذخیره‌نشده
+                <span
+                  className={`m01-compose-saved-dot ${
+                    autoSaveState === "saved" ? "is-saved" : autoSaveState === "saving" ? "is-saving" : ""
+                  }`}
+                />
+                {autoSaveState === "saved" && autoSavedAt
+                  ? `ذخیره شده در ${autoSavedAt}`
+                  : autoSaveState === "saving"
+                    ? "در حال ذخیره…"
+                    : "ذخیره‌نشده"}
               </span>
             </div>
             <div className="m01-compose-actions">
@@ -1189,8 +1407,8 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                   </button>
                 </header>
                 <dl className="m01-compose-preview-meta">
-                  <div><dt>فرستنده</dt><dd dir="ltr">m.hosseini@ustmb.ac.ir</dd></div>
-                  <div><dt>گیرنده</dt><dd dir="ltr">{draft.to || "—"}</dd></div>
+                  <div><dt>فرستنده</dt><dd dir="ltr">{activeIdentity?.email ?? "m.hosseini@ustmb.ac.ir"}</dd></div>
+                  <div><dt>گیرنده</dt><dd dir="ltr">{commitDraft().to || "—"}</dd></div>
                   <div><dt>رونوشت</dt><dd dir="ltr">{draft.cc || "—"}</dd></div>
                   <div><dt>رونوشت مخفی</dt><dd dir="ltr">{draft.bcc || "—"}</dd></div>
                   <div><dt>موضوع</dt><dd>{draft.subject || "—"}</dd></div>
@@ -1199,7 +1417,15 @@ export const ComposeWindow: React.FC<ComposeWindowProps> = ({
                   <div><dt>پیوست‌ها</dt><dd dir="auto">{attachments.length ? attachments.map((a) => a.name).join("، ") : "—"}</dd></div>
                 </dl>
                 <div className="m01-compose-preview-body" dir="rtl">
-                  {draft.body.trim() ? draft.body : "بدون متن"}
+                  {editor && draft.body.trim() ? (
+                    <div
+                      dangerouslySetInnerHTML={{
+                        __html: sanitizeHtml(editor.getHTML(), { allowRemoteImages: false }),
+                      }}
+                    />
+                  ) : (
+                    "بدون متن"
+                  )}
                 </div>
               </div>
             </div>

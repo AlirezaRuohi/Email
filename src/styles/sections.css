@@ -1109,6 +1109,31 @@
   color: #111111;
 }
 
+.m01-calendar-cell.is-holiday .m01-calendar-day {
+  color: #B91C1C;
+}
+
+.utl-night .m01-calendar-cell.is-holiday .m01-calendar-day {
+  color: #FCA5A5;
+}
+
+.m01-calendar-holiday {
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #B91C1C;
+  background-color: rgba(220, 38, 38, 0.08);
+  border-radius: 5px;
+  padding: 1px 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.utl-night .m01-calendar-holiday {
+  color: #FCA5A5;
+  background-color: rgba(239, 68, 68, 0.16);
+}
+
 .m01-calendar-event {
   font-family: inherit;
   font-size: 0.65rem;

@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { InboxSoundActivity } from "../utils/soundEffects";
+import { getLastActivitySoundAt, type InboxSoundActivity } from "../utils/soundEffects";
 
 export interface SoundContextValue {
   isMuted: boolean;
@@ -28,10 +28,8 @@ export const isLiveControl = (element: Element): boolean => {
 };
 
 /**
- * Plays the sound for a click anywhere in the app, without touching each
- * handler: buttons, tabs, options, switches, checkboxes, file pickers and
- * menu items all answer. Text inputs and sliders stay silent (typing has its
- * own cues).
+ * Plays a fallback click sound for controls that did not trigger their own
+ * activity sound during the same click event, preventing double playback.
  */
 export const installGlobalClickSounds = (
   play: (activity: InboxSoundActivity) => void,
@@ -44,7 +42,12 @@ export const installGlobalClickSounds = (
     );
     if (!control || !isLiveControl(control)) return;
     if (control.getAttribute("aria-disabled") === "true") return;
-    play("default");
+    const capturedAt = getLastActivitySoundAt();
+    window.setTimeout(() => {
+      if (getLastActivitySoundAt() === capturedAt) {
+        play("default");
+      }
+    }, 0);
   };
   document.addEventListener("click", handler, true);
   return () => document.removeEventListener("click", handler, true);

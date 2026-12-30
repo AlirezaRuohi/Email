@@ -62,6 +62,12 @@ interface SettingsPageProps {
   initialTab: SettingsTab;
   onClose: () => void;
   onToast: (message: string) => void;
+  wordTargetEnabled?: boolean;
+  onToggleWordTarget?: () => void;
+  sidebarCollapsed?: boolean;
+  onToggleSidebarCollapsed?: () => void;
+  favoriteContactsMode?: "move" | "hidden";
+  onChangeFavoriteContactsMode?: (mode: "move" | "hidden") => void;
 }
 
 const emptyIdentity = (): IdentityItem => ({
@@ -101,6 +107,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   initialTab,
   onClose,
   onToast,
+  wordTargetEnabled = true,
+  onToggleWordTarget,
+  sidebarCollapsed = false,
+  onToggleSidebarCollapsed,
+  favoriteContactsMode = "move",
+  onChangeFavoriteContactsMode,
 }) => {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const [syncedInitialTab, setSyncedInitialTab] = useState(initialTab);
@@ -801,6 +813,57 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </label>
             </div>
           </fieldset>
+
+          {(onToggleWordTarget || onToggleSidebarCollapsed || onChangeFavoriteContactsMode) && (
+            <fieldset className="m01-section-fieldset">
+              <legend>مطالعه و چیدمان سایدبار</legend>
+              <div className="m01-section-form-grid">
+                {onToggleWordTarget && (
+                  <label className="m01-section-toggle-row">
+                    <input
+                      type="checkbox"
+                      checked={wordTargetEnabled}
+                      onChange={onToggleWordTarget}
+                    />
+                    <span>نشانگر هوشمند کلمات هنگام مطالعه نامه</span>
+                  </label>
+                )}
+                {onToggleSidebarCollapsed && (
+                  <label className="m01-section-toggle-row">
+                    <input
+                      type="checkbox"
+                      checked={sidebarCollapsed}
+                      onChange={onToggleSidebarCollapsed}
+                    />
+                    <span>جمع شدن سایدبار</span>
+                  </label>
+                )}
+                {onChangeFavoriteContactsMode && (
+                  <div className="m01-section-field m01-section-form-span-2">
+                    <span>رفتار مخاطبان برگزیده در حالت سایدبار جمع‌شده</span>
+                    <div className="m01-section-chips" role="group" aria-label="رفتار مخاطبان برگزیده">
+                      <button
+                        type="button"
+                        className={`m01-section-chip ${favoriteContactsMode === "move" ? "is-active" : ""}`}
+                        aria-pressed={favoriteContactsMode === "move"}
+                        onClick={() => onChangeFavoriteContactsMode("move")}
+                      >
+                        انتقال به جای سایدبار
+                      </button>
+                      <button
+                        type="button"
+                        className={`m01-section-chip ${favoriteContactsMode === "hidden" ? "is-active" : ""}`}
+                        aria-pressed={favoriteContactsMode === "hidden"}
+                        onClick={() => onChangeFavoriteContactsMode("hidden")}
+                      >
+                        نمایش داده نشود
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </fieldset>
+          )}
 
           <div>
             <button

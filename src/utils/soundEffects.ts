@@ -18,6 +18,11 @@ export type InboxSoundActivity =
 
 let sharedAudioCtx: AudioContext | null = null;
 let cachedNoiseBuffer: AudioBuffer | null = null;
+let lastActivitySoundAt = 0;
+
+export function getLastActivitySoundAt(): number {
+  return lastActivitySoundAt;
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -142,6 +147,7 @@ export function playActivitySound(
   activity: InboxSoundActivity,
   isMuted = false
 ): void {
+  lastActivitySoundAt = Date.now();
   if (isMuted) return;
   const ctx = getAudioContext();
   if (!ctx) return;

@@ -17,6 +17,12 @@ interface SectionRouterProps {
   userName: string;
   userEmail: string;
   userRole?: string;
+  wordTargetEnabled?: boolean;
+  onToggleWordTarget?: () => void;
+  sidebarCollapsed?: boolean;
+  onToggleSidebarCollapsed?: () => void;
+  favoriteContactsMode?: "move" | "hidden";
+  onChangeFavoriteContactsMode?: (mode: "move" | "hidden") => void;
   onCreateFolder: (name: string) => void;
   onRenameFolder: (id: CustomFolder["id"], name: string) => void;
   onDeleteFolder: (id: CustomFolder["id"]) => void;
@@ -64,6 +70,12 @@ export const SectionRouter: React.FC<SectionRouterProps> = ({
   userName,
   userEmail,
   userRole,
+  wordTargetEnabled,
+  onToggleWordTarget,
+  sidebarCollapsed,
+  onToggleSidebarCollapsed,
+  favoriteContactsMode,
+  onChangeFavoriteContactsMode,
   onCreateFolder,
   onRenameFolder,
   onDeleteFolder,
@@ -138,6 +150,12 @@ export const SectionRouter: React.FC<SectionRouterProps> = ({
         initialTab={settingsTab(item)}
         onClose={onClose}
         onToast={onToast}
+        wordTargetEnabled={wordTargetEnabled}
+        onToggleWordTarget={onToggleWordTarget}
+        sidebarCollapsed={sidebarCollapsed}
+        onToggleSidebarCollapsed={onToggleSidebarCollapsed}
+        favoriteContactsMode={favoriteContactsMode}
+        onChangeFavoriteContactsMode={onChangeFavoriteContactsMode}
       />
     );
   }
@@ -147,6 +165,12 @@ export const SectionRouter: React.FC<SectionRouterProps> = ({
       initialTab={settingsTab(item)}
       onClose={onClose}
       onToast={onToast}
+      wordTargetEnabled={wordTargetEnabled}
+      onToggleWordTarget={onToggleWordTarget}
+      sidebarCollapsed={sidebarCollapsed}
+      onToggleSidebarCollapsed={onToggleSidebarCollapsed}
+      favoriteContactsMode={favoriteContactsMode}
+      onChangeFavoriteContactsMode={onChangeFavoriteContactsMode}
     />
   );
 };

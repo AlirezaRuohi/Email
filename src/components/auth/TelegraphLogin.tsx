@@ -266,6 +266,7 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
   }, []);
 
   useEffect(() => {
+    const processedPulses = processedPulsesRef.current;
     return () => {
       if (tapTimeoutRef.current) clearTimeout(tapTimeoutRef.current);
       if (inspectTimeoutRef.current) clearTimeout(inspectTimeoutRef.current);
@@ -274,7 +275,7 @@ export const TelegraphLogin: React.FC<TelegraphLoginProps> = ({
       morseQueueRef.current = [];
       isProcessingQueueRef.current = false;
       morseProductionStoppedRef.current = true;
-      processedPulsesRef.current.clear();
+      processedPulses.clear();
       if (fieldAlertTimerRef.current) clearTimeout(fieldAlertTimerRef.current);
       if (inspectorCharTimerRef.current)
         clearTimeout(inspectorCharTimerRef.current);

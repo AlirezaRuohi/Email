@@ -23,6 +23,8 @@ import {
 import type { MailFolder, MailMessage } from "../../types/mail";
 import { EmptyReaderState } from "./EmptyReaderState";
 import { printLetter } from "../../utils/printLetter";
+import { sanitizeHtml } from "../../utils/sanitizeHtml";
+import { useSectionData } from "../../services/sectionStore";
 import {
   OverflowActions,
   type OverflowActionItem,
@@ -63,6 +65,9 @@ const WordTargetText: React.FC<{
 interface MessageReaderProps {
   message: MailMessage | undefined;
   folder: MailFolder;
+  /** Other messages in the same normalized subject thread. */
+  threadMessages?: MailMessage[];
+  onSelectThreadMessage?: (id: string) => void;
   onToggleStar: (id: string, e: React.MouseEvent) => void;
   onActionFeedback: (actionLabel: string) => void;
   onComposeClick?: (origin?: { x: number; y: number }) => void;
@@ -82,6 +87,8 @@ interface MessageReaderProps {
 export const MessageReader: React.FC<MessageReaderProps> = ({
   message,
   folder,
+  threadMessages = [],
+  onSelectThreadMessage,
   onToggleStar,
   onActionFeedback,
   onComposeClick,
@@ -98,6 +105,8 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
   onEditDraft,
 }) => {
   const [overflowOpen, setOverflowOpen] = React.useState(false);
+  const { preferences } = useSectionData();
+  const [allowRemoteOnce, setAllowRemoteOnce] = React.useState(false);
 
   if (!message) {
     return (
@@ -233,21 +242,74 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
         >
           <h2 className="m01-reader-subject">{message.subject}</h2>
 
+          {threadMessages.length > 1 && onSelectThreadMessage && (
+            <div className="m01-thread-strip" aria-label="رشته گفتگو">
+              <span className="m01-thread-strip-title">
+                رشته گفتگو ({threadMessages.length.toLocaleString("fa-IR")} پیام مرتبط)
+              </span>
+              <div className="m01-thread-items">
+                {threadMessages.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`m01-thread-item ${item.id === message.id ? "is-current" : ""}`}
+                    onClick={() => onSelectThreadMessage(item.id)}
+                  >
+                    <span>{item.senderName}</span>
+                    <span className="m01-section-muted">{item.timestamp}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* باکس پیام با اسکرول اختصاصی در صورت طولانی شدن */}
           <div
             className={`m01-letter-grid-box m01-custom-scroll ${
               wordTargetEnabled ? "m01-letter-grid-box--reading" : ""
             }`}
           >
-            <WordTargetText text={greeting} className="m01-letter-greeting" enabled={wordTargetEnabled} />
-            {message.bodyParagraphs.map((para, idx) => (
-              <WordTargetText
-                key={idx}
-                text={para}
-                className="m01-letter-paragraph"
-                enabled={wordTargetEnabled}
-              />
-            ))}
+            {message.bodyHtml?.trim() ? (
+              <>
+                {preferences.showImages !== "always" &&
+                  !allowRemoteOnce &&
+                  /<img\b[^>]*src=["']https?:\/\//i.test(message.bodyHtml) && (
+                    <div className="m01-thread-strip" style={{ marginBottom: 8 }}>
+                      <span className="m01-section-muted">
+                        تصاویر خارجی برای حفظ حریم خصوصی مسدود شده‌اند.
+                      </span>
+                      <button
+                        type="button"
+                        className="m01-thread-item"
+                        onClick={() => setAllowRemoteOnce(true)}
+                      >
+                        نمایش تصاویر این پیام
+                      </button>
+                    </div>
+                  )}
+                <div
+                  className="m01-rich-body"
+                  dangerouslySetInnerHTML={{
+                    __html: sanitizeHtml(message.bodyHtml, {
+                      allowRemoteImages:
+                        preferences.showImages === "always" || allowRemoteOnce,
+                    }),
+                  }}
+                />
+              </>
+            ) : (
+              <>
+                <WordTargetText text={greeting} className="m01-letter-greeting" enabled={wordTargetEnabled} />
+                {message.bodyParagraphs.map((para, idx) => (
+                  <WordTargetText
+                    key={idx}
+                    text={para}
+                    className="m01-letter-paragraph"
+                    enabled={wordTargetEnabled}
+                  />
+                ))}
+              </>
+            )}
             {message.tables?.map((table, tableIndex) => (
               <div key={tableIndex} className="m01-letter-table-wrap">
                 {table.caption ? (
@@ -285,7 +347,12 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
                   : ""
               }`}
             >
-              {message.attachments.map((att) => (
+              {message.attachments.map((att, attIndex) => {
+                const findStoredAttachment = () =>
+                  message.attachmentFiles?.find((file) => file.id && file.id === att.id) ??
+                  message.attachmentFiles?.[attIndex] ??
+                  message.attachmentFiles?.find((file) => file.name === att.name);
+                return (
                 <div key={att.id} className="m01-attachment-card">
                   <div className="m01-att-right">
                     <span
@@ -308,16 +375,14 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        const stored = message.attachmentFiles?.find(
-                          (file) => file.name === att.name,
-                        );
+                        const stored = findStoredAttachment();
                         if (stored?.file) {
                           const url = URL.createObjectURL(stored.file);
                           const anchor = document.createElement("a");
                           anchor.href = url;
                           anchor.download = stored.file.name;
                           anchor.click();
-                          URL.revokeObjectURL(url);
+                          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
                           onActionFeedback(`دانلود ${att.name}`);
                           return;
                         }
@@ -341,9 +406,7 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        const stored = message.attachmentFiles?.find(
-                          (file) => file.name === att.name,
-                        );
+                        const stored = findStoredAttachment();
                         if (stored?.file) {
                           const url = URL.createObjectURL(stored.file);
                           window.open(url, "_blank", "noopener,noreferrer");
@@ -368,7 +431,8 @@ export const MessageReader: React.FC<MessageReaderProps> = ({
                     <span className="m01-att-size">({att.size})</span>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </motion.div>

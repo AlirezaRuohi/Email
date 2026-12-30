@@ -25,6 +25,15 @@ import type {
   TaskItem,
 } from "../../data/mockSections";
 import { sectionStore, useSectionData } from "../../services/sectionStore";
+import {
+  dateToJalali,
+  formatJalaliMonthYear,
+  getIranSolarHoliday,
+  isoToJalaliLabel,
+  jalaliMonthLength,
+  jalaliToDate,
+  jalaliToISO,
+} from "../../utils/jalali";
 import { SectionShell } from "./SectionShell";
 
 export type CalendarTab = "calendar" | "agenda" | "tasks" | "shared" | "resources";
@@ -72,7 +81,12 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
   }
 
   const [cursor, setCursor] = useState(() => new Date());
-  const { events, tasks, calendars, resources } = useSectionData();
+  const { events, tasks, calendars, resources, preferences, profile } = useSectionData();
+  const isJalali = preferences.dateFormat !== "gregorian";
+  const [jalaliCursor, setJalaliCursor] = useState(() => {
+    const today = dateToJalali(new Date());
+    return { jy: today.jy, jm: today.jm };
+  });
 
   const setEvents = (updater: (prev: CalendarEvent[]) => CalendarEvent[]) =>
     sectionStore.update((draft) => ({ ...draft, events: updater(draft.events) }));
@@ -120,24 +134,84 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
     calendars.find((c) => c.id === id) ?? calendars[0];
 
   const monthLabel = useMemo(
-    () => cursor.toLocaleDateString("fa-IR", { month: "long", year: "numeric" }),
-    [cursor],
+    () =>
+      isJalali
+        ? formatJalaliMonthYear(jalaliCursor.jy, jalaliCursor.jm)
+        : cursor.toLocaleDateString("fa-IR", { month: "long", year: "numeric" }),
+    [isJalali, jalaliCursor, cursor],
   );
 
+  type CalendarCell = {
+    iso: string;
+    dayLabel: number;
+    holiday: string | null;
+  } | null;
+
   // Persian week starts on Saturday (JS getDay(): Sun=0 .. Sat=6 -> Sat=0 .. Fri=6)
-  const cells = useMemo(() => {
+  const cells = useMemo<CalendarCell[]>(() => {
+    if (isJalali) {
+      const firstDate = jalaliToDate(jalaliCursor.jy, jalaliCursor.jm, 1);
+      const startOffset = (firstDate.getDay() + 1) % 7;
+      const daysInMonth = jalaliMonthLength(jalaliCursor.jy, jalaliCursor.jm);
+      const list: CalendarCell[] = Array.from({ length: startOffset }, () => null);
+      for (let jd = 1; jd <= daysInMonth; jd += 1) {
+        list.push({
+          iso: jalaliToISO(jalaliCursor.jy, jalaliCursor.jm, jd),
+          dayLabel: jd,
+          holiday: getIranSolarHoliday(jalaliCursor.jm, jd),
+        });
+      }
+      while (list.length % 7 !== 0) list.push(null);
+      return list;
+    }
+
     const year = cursor.getFullYear();
     const month = cursor.getMonth();
     const first = new Date(year, month, 1);
     const startOffset = (first.getDay() + 1) % 7;
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const list: (Date | null)[] = Array.from({ length: startOffset }, () => null);
+    const list: CalendarCell[] = Array.from({ length: startOffset }, () => null);
     for (let day = 1; day <= daysInMonth; day += 1) {
-      list.push(new Date(year, month, day));
+      const d = new Date(year, month, day);
+      const j = dateToJalali(d);
+      list.push({
+        iso: toISO(d),
+        dayLabel: day,
+        holiday: getIranSolarHoliday(j.jm, j.jd),
+      });
     }
     while (list.length % 7 !== 0) list.push(null);
     return list;
-  }, [cursor]);
+  }, [isJalali, jalaliCursor, cursor]);
+
+  const shiftMonth = (delta: number) => {
+    if (isJalali) {
+      setJalaliCursor((prev) => {
+        let jm = prev.jm + delta;
+        let jy = prev.jy;
+        if (jm > 12) {
+          jm = 1;
+          jy += 1;
+        } else if (jm < 1) {
+          jm = 12;
+          jy -= 1;
+        }
+        return { jy, jm };
+      });
+    } else {
+      setCursor((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
+    }
+  };
+
+  const jumpToToday = () => {
+    const now = new Date();
+    setCursor(now);
+    const j = dateToJalali(now);
+    setJalaliCursor({ jy: j.jy, jm: j.jm });
+  };
+
+  const formatDateDisplay = (iso: string) =>
+    isJalali ? isoToJalaliLabel(iso) : iso;
 
   const eventsByDate = useMemo(() => {
     const map = new Map<string, CalendarEvent[]>();
@@ -183,10 +257,6 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
       resources.filter((r) => resourceFilter === "all" || r.type === resourceFilter),
     [resources, resourceFilter],
   );
-
-  const shiftMonth = (delta: number) => {
-    setCursor((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
-  };
 
   const openNewEvent = (iso = toISO(new Date()), preset?: { location?: string; resourceId?: string }) => {
     setEditingEventId(null);
@@ -345,7 +415,22 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                 <button
                   type="button"
                   className="m01-section-btn m01-section-btn--sm"
-                  onClick={() => setCursor(new Date())}
+                  onClick={() =>
+                    sectionStore.update((draft) => ({
+                      ...draft,
+                      preferences: {
+                        ...draft.preferences,
+                        dateFormat: isJalali ? "gregorian" : "jalali",
+                      },
+                    }))
+                  }
+                >
+                  {isJalali ? "نمای میلادی" : "نمای شمسی"}
+                </button>
+                <button
+                  type="button"
+                  className="m01-section-btn m01-section-btn--sm"
+                  onClick={jumpToToday}
                 >
                   امروز
                 </button>
@@ -358,26 +443,32 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                   {day}
                 </span>
               ))}
-              {cells.map((date, index) => {
-                if (!date) {
+              {cells.map((cell, index) => {
+                if (!cell) {
                   return <span key={`empty-${index}`} className="m01-calendar-cell is-empty" />;
                 }
-                const iso = toISO(date);
+                const { iso, dayLabel, holiday } = cell;
                 const dayEvents = eventsByDate.get(iso) ?? [];
                 const isToday = iso === todayIso;
+                const isFriday = index % 7 === 6;
                 return (
                   <div
                     key={iso}
-                    className={`m01-calendar-cell ${isToday ? "is-today" : ""}`}
+                    className={`m01-calendar-cell ${isToday ? "is-today" : ""} ${holiday || isFriday ? "is-holiday" : ""}`}
                   >
                     <button
                       type="button"
                       className="m01-calendar-day"
                       onClick={() => openNewEvent(iso)}
-                      title="افزودن رویداد"
+                      title={holiday ? `افزودن رویداد — ${holiday}` : "افزودن رویداد"}
                     >
-                      {date.getDate().toLocaleString("fa-IR")}
+                      {dayLabel.toLocaleString("fa-IR")}
                     </button>
+                    {holiday && (
+                      <span className="m01-calendar-holiday" title={holiday}>
+                        {holiday}
+                      </span>
+                    )}
                     {dayEvents.map((event) => {
                       const cal = calById(event.calendarId);
                       const color = cal?.color ?? "#2563EB";
@@ -482,7 +573,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
               <div key={date} className="m01-agenda-group">
                 <span className="m01-agenda-date">
                   <CalendarDays size={13} />
-                  <span dir="ltr">{date}</span>
+                  <span>{formatDateDisplay(date)}</span>
                   {date === todayIso && <span className="m01-badge-info">امروز</span>}
                 </span>
                 {dayEvents.map((ev) => {
@@ -774,11 +865,11 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
                     id,
                     name: newCalName.trim(),
                     color: newCalColor,
-                    owner: "m.hosseini@ustmb.ac.ir",
+                    owner: profile.email || "m.hosseini@ustmb.ac.ir",
                     kind: "personal",
                     access: "owner",
                     visible: true,
-                    calDavPath: `https://mail.ustmb.ac.ir/SOGo/dav/m.hosseini@ustmb.ac.ir/Calendar/${id}/`,
+                    calDavPath: `https://mail.ustmb.ac.ir/SOGo/dav/${profile.email || "m.hosseini@ustmb.ac.ir"}/Calendar/${id}/`,
                   },
                 ]);
                 setNewCalName("");
@@ -882,7 +973,7 @@ export const CalendarPage: React.FC<CalendarPageProps> = ({
               <h3>
                 <CalendarDays size={18} />
                 <span>
-                  {editingEventId ? "ویرایش رویداد" : "رویداد جدید"} — {editingDate}
+                  {editingEventId ? "ویرایش رویداد" : "رویداد جدید"} — {formatDateDisplay(editingDate)}
                 </span>
               </h3>
               <button

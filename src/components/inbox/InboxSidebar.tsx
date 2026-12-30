@@ -391,14 +391,11 @@ export const InboxSidebar: React.FC<InboxSidebarProps> = ({
       onSelectFolder(entry.folder);
       return;
     }
-    // A section entry opens the section route in the parent.
     // A section entry belongs to its own group: open that group so the
-    // selection is visible, and let the parent own the active route.
+    // selection is visible, and let the parent own the active route without
+    // churning the active mail folder.
     lastSectionGroupRef.current = group.id;
     setOpenId(group.id);
-    // Leaving a section: clear the open section route so the mail workspace
-    // (message list + reader) comes back instead of the old section page.
-    onSelectFolder("inbox");
     onNavigate?.(group.label, entry.label);
   };
 

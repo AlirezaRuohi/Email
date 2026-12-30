@@ -81,12 +81,20 @@ export interface MailMessage {
   greeting: string;
   bodyGreeting?: string;
   bodyParagraphs: string[];
+  /** Optional sanitized rich HTML version of the message body. */
+  bodyHtml?: string;
   signature: string;
   bodySignOff?: string;
   timestamp: string;
   category: Exclude<MailCategory, "all">;
   categoryLabel: string;
   isHighPriority?: boolean;
+  priority?: "normal" | "important" | "urgent" | "critical";
+  sensitivity?: "normal" | "internal" | "confidential";
+  requestReadReceipt?: boolean;
+  requestDeliveryReceipt?: boolean;
+  fromIdentityId?: string;
+  signatureId?: string;
   isStarred: boolean;
   isUnread: boolean;
   labels?: string[];
@@ -101,6 +109,8 @@ export interface MailMessage {
   attachments: MailAttachment[];
   /** Attachment payloads: File in memory, blobUrl when restored from IndexedDB. */
   attachmentFiles?: {
+    id?: string;
+    storageId?: string;
     name: string;
     size: number;
     type: string;

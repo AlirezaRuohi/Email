@@ -1,22 +1,32 @@
-import React, { useCallback, useEffect, useState, useMemo, useRef } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { InboxSidebar } from "./InboxSidebar";
 import { FavoriteContacts } from "./FavoriteContacts";
 import { useSidebarPrefs } from "./useSidebarPrefs";
-import { useEffect as useEffectMeasure, useRef as useRefMeasure, useState as useStateMeasure } from "react";
 import { deleteAttachment, listAttachmentIds, putAttachment, blobUrlForAttachment } from "../../services/attachmentStore";
+import { useSectionData } from "../../services/sectionStore";
 import { Mail, Users, FolderOpen } from "lucide-react";
 import type { GlassSearchItem, GlassSearchLayer } from "../shared/GlassSearch";
 import type { AppNotification } from "../shared/NotificationBell";
 import { MessageList } from "./MessageList";
-import { ContactStoryViewer } from "./ContactStoryViewer";
 import { AddFavoriteContactModal } from "./AddFavoriteContactModal";
 import { MessageReader } from "./MessageReader";
-import { TemplateGallery } from "./TemplateGallery";
-import { SectionRouter, type ActiveSection } from "../sections/SectionRouter";
-import { ComposeWindow } from "./ComposeWindow";
+import type { ActiveSection } from "../sections/SectionRouter";
 import type { ComposeDraft, ComposeRequest } from "./ComposeWindow";
 import { formatScheduledDateTime } from "./composeSchedule";
+
+const ContactStoryViewer = lazy(() =>
+  import("./ContactStoryViewer").then((m) => ({ default: m.ContactStoryViewer })),
+);
+const TemplateGallery = lazy(() =>
+  import("./TemplateGallery").then((m) => ({ default: m.TemplateGallery })),
+);
+const SectionRouter = lazy(() =>
+  import("../sections/SectionRouter").then((m) => ({ default: m.SectionRouter })),
+);
+const ComposeWindow = lazy(() =>
+  import("./ComposeWindow").then((m) => ({ default: m.ComposeWindow })),
+);
 import {
   FAVORITE_CONTACTS,
   INITIAL_MESSAGES,
@@ -42,12 +52,27 @@ import "../../styles/sections.css";
 
 interface InboxM01PageProps {
   userName?: string;
+  userEmail?: string;
   isNightShift: boolean;
   onToggleNightShift: () => void;
   onLogout: () => void;
 }
 
 let localMessageSeq = 0;
+
+const seedLocalMessageSeq = (list: MailMessage[]): number =>
+  list.reduce((max, msg) => {
+    const localMatch = /^local-(\d+)$/.exec(msg.id);
+    const copyMatch = /-copy-(\d+)$/.exec(msg.id);
+    const num = localMatch ? Number(localMatch[1]) : copyMatch ? Number(copyMatch[1]) : 0;
+    return Math.max(max, num);
+  }, 0);
+
+const normalizeThreadSubject = (subject: string): string =>
+  (subject ?? "")
+    .replace(/^(\s*(پاسخ|ارجاع|re|fwd|fw)\s*[:：]\s*)+/i, "")
+    .trim()
+    .toLocaleLowerCase();
 
 const MESSAGES_STORAGE_KEY = "ustmb.mail.messages.v1";
 
@@ -57,17 +82,31 @@ const CORRESPONDENCE_CATEGORY_LABELS = {
   admin: "اداری",
 } satisfies Record<NonNullable<ComposeDraft["category"]>, string>;
 
-const buildMessageFromDraft = (draft: ComposeDraft, folder: MailFolder): MailMessage => {
-  localMessageSeq += 1;
+const splitAddresses = (value: string): string[] =>
+  value
+    .split(/[,;\s]+/)
+    .map((address) => address.trim())
+    .filter(Boolean);
+
+const buildMessageFromDraft = (
+  draft: ComposeDraft,
+  folder: MailFolder,
+  fallbackUser: { name: string; email: string; role: string },
+  explicitId?: string,
+): MailMessage => {
+  const id = explicitId ?? `local-${(localMessageSeq += 1)}`;
   const category = draft.category ?? "admin";
-  const recipients = draft.to
-    .split(/[,;\s]+/)
-    .map((address) => address.trim())
-    .filter(Boolean);
-  const ccRecipients = draft.cc
-    .split(/[,;\s]+/)
-    .map((address) => address.trim())
-    .filter(Boolean);
+  const senderName = draft.fromName?.trim() || fallbackUser.name;
+  const senderEmail = draft.fromEmail?.trim() || fallbackUser.email;
+  const recipients = splitAddresses(draft.to);
+  const ccRecipients = splitAddresses(draft.cc);
+  const bccRecipients = splitAddresses(draft.bcc);
+  const priority = draft.priority ?? (draft.isHighPriority ? "urgent" : "normal");
+  const isHighPriority =
+    draft.isHighPriority ||
+    priority === "important" ||
+    priority === "urgent" ||
+    priority === "critical";
   const scheduledLabel =
     draft.schedule === "custom" && draft.scheduledAt
       ? formatScheduledDateTime(draft.scheduledAt)
@@ -76,13 +115,14 @@ const buildMessageFromDraft = (draft: ComposeDraft, folder: MailFolder): MailMes
         : draft.schedule === "next-week"
           ? "شنبه هفته آینده ۰۸:۰۰"
           : undefined;
+  const built = attachmentsFromDraft(draft, `att-${id}`);
   return {
-    id: `local-${localMessageSeq}`,
-    senderName: "محمد حسینی",
-    senderDepartment: "گروه مهندسی کامپیوتر",
-    senderDept: "گروه مهندسی کامپیوتر",
-    senderEmail: "m.hosseini@ustmb.ac.ir",
-    senderInitials: "مح",
+    id,
+    senderName,
+    senderDepartment: fallbackUser.role,
+    senderDept: fallbackUser.role,
+    senderEmail,
+    senderInitials: senderName.trim().slice(0, 2) || "مح",
     letterCode:
       folder === "outbox"
         ? draft.schedule === "now"
@@ -96,23 +136,30 @@ const buildMessageFromDraft = (draft: ComposeDraft, folder: MailFolder): MailMes
     greeting: "",
     bodyGreeting: "",
     bodyParagraphs: draft.body.split(/\n{2,}/).filter(Boolean),
+    bodyHtml: draft.bodyHtml,
     signature: "",
     bodySignOff: "",
     timestamp: folder === "outbox" && scheduledLabel ? scheduledLabel : "همین حالا",
     category,
     categoryLabel: CORRESPONDENCE_CATEGORY_LABELS[category],
-    isHighPriority: draft.isHighPriority,
+    isHighPriority,
+    priority,
+    sensitivity: draft.sensitivity ?? "normal",
+    requestReadReceipt: Boolean(draft.requestReadReceipt),
+    requestDeliveryReceipt: Boolean(draft.requestDeliveryReceipt),
+    fromIdentityId: draft.fromIdentityId,
+    signatureId: draft.signatureId,
     isStarred: false,
     isUnread: false,
     folder,
-    toRecipients: ccRecipients.length ? [...recipients, ...ccRecipients] : recipients,
+    toRecipients: recipients,
+    ccRecipients: ccRecipients.length ? ccRecipients : undefined,
+    bccRecipients: bccRecipients.length ? bccRecipients : undefined,
     outboxState:
       folder === "outbox" ? (draft.schedule === "now" ? "queued" : "scheduled") : undefined,
     scheduledFor: scheduledLabel,
-    ...(() => {
-      const built = attachmentsFromDraft(draft, `att-${localMessageSeq}`);
-      return { attachments: built.list, attachmentFiles: built.files };
-    })(),
+    attachments: built.list,
+    attachmentFiles: built.files,
   };
 };
 
@@ -143,55 +190,88 @@ const attachmentsFromDraft = (
       : lower.endsWith(".docx")
         ? "docx"
         : "pdf";
+    const stableId =
+      (att as { id?: string }).id || `${idPrefix}-${index}`;
     return {
-      id: `${idPrefix}-${index}`,
+      id: stableId,
       name: att.name,
       size: formatAttachmentBytes(att.size),
       type,
     };
   });
-  const files = source.map((att) => ({
-    name: att.name,
-    size: att.size,
-    type: att.type,
-    file: (att as { file?: File }).file,
-  }));
+  const files = source.map((att, index) => {
+    const stableId =
+      (att as { id?: string }).id || `${idPrefix}-${index}`;
+    const existingStorageId = (att as { storageId?: string }).storageId;
+    return {
+      id: stableId,
+      storageId: existingStorageId ?? stableId,
+      name: att.name,
+      size: att.size,
+      type: att.type,
+      file: (att as { file?: File }).file,
+      blobUrl: (att as { blobUrl?: string }).blobUrl,
+    };
+  });
   return { list, files };
 };
 
 export const InboxM01Page: React.FC<InboxM01PageProps> = ({
-  userName = "محمد حسینی",
+  userName: propUserName,
+  userEmail: propUserEmail,
   isNightShift,
   onToggleNightShift,
   onLogout,
 }) => {
+  const { profile } = useSectionData();
+  const userName = profile.name || propUserName || "محمد حسینی";
+  const userEmail = profile.email || propUserEmail || "m.hosseini@ustmb.ac.ir";
+  const userRole = profile.role || "کارشناس آموزش";
+  const currentUser = useMemo(
+    () => ({ name: userName, email: userEmail, role: userRole }),
+    [userName, userEmail, userRole],
+  );
+
   const [messages, setMessages] = useState<MailMessage[]>(() => {
     const seed = sortMessagesNewestFirst([...INITIAL_MESSAGES, ...FOLDER_MESSAGES]);
-    if (typeof window === "undefined") return seed;
-    try {
-      const raw = window.localStorage.getItem(MESSAGES_STORAGE_KEY);
-      if (!raw) return seed;
-      const stored = JSON.parse(raw) as MailMessage[];
-      if (!Array.isArray(stored) || stored.length === 0) return seed;
-      // File objects cannot be serialized; the payload lives in IndexedDB and
-      // is re-linked (blobUrl) by the hydration effect below.
-      return stored;
-    } catch {
-      return seed;
+    let initial = seed;
+    if (typeof window !== "undefined") {
+      try {
+        const raw = window.localStorage.getItem(MESSAGES_STORAGE_KEY);
+        if (raw) {
+          const stored = JSON.parse(raw) as MailMessage[];
+          if (Array.isArray(stored) && stored.length > 0) {
+            initial = stored;
+          }
+        }
+      } catch {
+        /* fallback to seed */
+      }
     }
+    // Restore the sequence counter above any persisted local-* / -copy-* ids
+    // so new messages created after a reload never collide.
+    localMessageSeq = Math.max(localMessageSeq, seedLocalMessageSeq(initial));
+    return initial;
   });
-  const attachmentId = (messageId: string, index: number, name: string) =>
-    `${messageId}::${index}::${name}`;
+
+  const persistedAttachmentIdsRef = useRef<Set<string>>(new Set());
+
+  const getStorageId = (
+    messageId: string,
+    index: number,
+    file: NonNullable<MailMessage["attachmentFiles"]>[number],
+  ) => file.storageId ?? file.id ?? `${messageId}::${index}::${file.name}`;
 
   useEffect(() => {
     const serializable = messages.map((message) => ({
       ...message,
       attachmentFiles: message.attachmentFiles?.map((file, index) => ({
+        id: file.id,
         name: file.name,
         size: file.size,
         type: file.type,
-        // File objects cannot be serialized; IndexedDB keeps the payload.
-        storageId: attachmentId(message.id, index, file.name),
+        // Stable storageId per attachment (survives deleting earlier items).
+        storageId: getStorageId(message.id, index, file),
         blobUrl: undefined,
       })),
     }));
@@ -200,12 +280,16 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     } catch {
       /* storage unavailable: the mailbox stays in memory for this session */
     }
-    // Persist attachment payloads in IndexedDB.
+    // Persist only newly attached File payloads into IndexedDB (avoid redundant rewrites).
     messages.forEach((message) => {
       message.attachmentFiles?.forEach((file, index) => {
-        if (file.file) {
-          void putAttachment(attachmentId(message.id, index, file.name), file.file);
-        }
+        if (!file.file) return;
+        const sid = getStorageId(message.id, index, file);
+        if (persistedAttachmentIdsRef.current.has(sid)) return;
+        persistedAttachmentIdsRef.current.add(sid);
+        void putAttachment(sid, file.file).then((ok) => {
+          if (!ok) persistedAttachmentIdsRef.current.delete(sid);
+        });
       });
     });
   }, [messages]);
@@ -215,7 +299,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     const ids = new Set<string>();
     messages.forEach((message) => {
       message.attachmentFiles?.forEach((file, index) => {
-        ids.add(attachmentId(message.id, index, file.name));
+        ids.add(getStorageId(message.id, index, file));
       });
     });
     return ids;
@@ -225,7 +309,10 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     void listAttachmentIds().then((stored) => {
       if (cancelled) return;
       stored.forEach((id) => {
-        if (!liveAttachmentIds.has(id)) void deleteAttachment(id);
+        if (!liveAttachmentIds.has(id)) {
+          persistedAttachmentIdsRef.current.delete(id);
+          void deleteAttachment(id);
+        }
       });
     });
     return () => {
@@ -235,17 +322,20 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   // After a reload the attachment payloads come back from IndexedDB as object URLs.
   useEffect(() => {
     let cancelled = false;
+    const createdUrls: string[] = [];
     const hydrate = async () => {
       const restored: { messageId: string; index: number; blobUrl: string }[] = [];
       for (const message of messages) {
         const files = message.attachmentFiles ?? [];
         for (let index = 0; index < files.length; index += 1) {
           const file = files[index];
-          const storageId = (file as { storageId?: string }).storageId;
+          const storageId = file.storageId;
           if (!storageId || file.file || file.blobUrl) continue;
           const url = await blobUrlForAttachment(storageId);
           if (!url) continue;
-          if (url) restored.push({ messageId: message.id, index, blobUrl: url });
+          createdUrls.push(url);
+          persistedAttachmentIdsRef.current.add(storageId);
+          restored.push({ messageId: message.id, index, blobUrl: url });
         }
       }
       if (cancelled || restored.length === 0) return;
@@ -266,6 +356,7 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     void hydrate();
     return () => {
       cancelled = true;
+      createdUrls.forEach((url) => URL.revokeObjectURL(url));
     };
     // Only once on mount: later changes are already in memory.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -305,10 +396,11 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
   const [activeSection, setActiveSection] = useState<ActiveSection | null>(null);
   // Measure the relocated favourites strip so the list column starts below it
   // (both share the same grid cell while the sidebar is collapsed).
-  const relocatedContactsRef = useRefMeasure<HTMLDivElement>(null);
-  const [relocatedContactsHeight, setRelocatedContactsHeight] = useStateMeasure(0);
+  const relocatedContactsRef = useRef<HTMLDivElement>(null);
+  const [relocatedContactsHeight, setRelocatedContactsHeight] = useState(0);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const relocatedContactsVisible = sidebarCollapsed && favoriteContactsMode === "move";
-  useEffectMeasure(() => {
+  useEffect(() => {
     const node = relocatedContactsRef.current;
     if (!relocatedContactsVisible || !node) {
       setRelocatedContactsHeight(0);
@@ -652,6 +744,14 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     [selectedMessageId, filteredMessages],
   );
 
+  // Conversation threading: gather all messages sharing the normalized subject.
+  const activeThreadMessages = useMemo(() => {
+    if (!activeMessage) return [];
+    const key = normalizeThreadSubject(activeMessage.subject);
+    if (!key) return [activeMessage];
+    return messages.filter((m) => normalizeThreadSubject(m.subject) === key);
+  }, [activeMessage, messages]);
+
   // Browser history: opening a section, a folder or a message pushes a history
   // entry so Back/Forward move through them instead of leaving the app.
   // A popstate restore changes several state values at once; the "restoring"
@@ -713,23 +813,6 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      if (
-        composeRequest ||
-        storyContactEmail ||
-        isAddContactOpen ||
-        isReaderSettingsOpen
-      ) {
-        return;
-      }
-      setSelectedMessageId(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [composeRequest, storyContactEmail, isAddContactOpen, isReaderSettingsOpen]);
-
   const handleToggleStar = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     playUiButtonClick("toggle");
@@ -767,12 +850,19 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
         bcc: message.bccRecipients?.join(", ") ?? "",
         subject: message.subject,
         body: message.bodyParagraphs.join("\n\n"),
+        bodyHtml: message.bodyHtml,
         isHighPriority: !!message.isHighPriority,
+        priority: message.priority ?? "normal",
+        sensitivity: message.sensitivity ?? "normal",
+        requestReadReceipt: Boolean(message.requestReadReceipt),
+        requestDeliveryReceipt: Boolean(message.requestDeliveryReceipt),
+        fromIdentityId: message.fromIdentityId,
+        signatureId: message.signatureId,
         schedule: "now",
         category: message.category,
         attachments: message.attachments?.map((att) => att.name) ?? [],
         attachmentFiles: (message.attachmentFiles ?? []).map((file, index) => ({
-          id: `restored-${index}`,
+          id: file.id ?? `restored-${index}`,
           name: file.name,
           size: file.size,
           type: file.type,
@@ -862,6 +952,95 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
     });
     triggerToast("ارسال لغو و به پیش‌نویس‌ها منتقل شد");
   };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (isShortcutsOpen) {
+          setIsShortcutsOpen(false);
+          return;
+        }
+        if (
+          composeRequest ||
+          storyContactEmail ||
+          isAddContactOpen ||
+          isReaderSettingsOpen
+        ) {
+          return;
+        }
+        setSelectedMessageId(null);
+        return;
+      }
+
+      // Skip single-key mail shortcuts while typing or when a modal/section is open
+      const target = event.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+      if (
+        isTyping ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        composeRequest ||
+        storyContactEmail ||
+        isAddContactOpen ||
+        isReaderSettingsOpen ||
+        activeSection
+      ) {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      if (event.key === "?") {
+        event.preventDefault();
+        setIsShortcutsOpen((open) => !open);
+      } else if (key === "/") {
+        event.preventDefault();
+        document
+          .querySelector<HTMLInputElement>('[data-local-search-input="true"]')
+          ?.focus();
+      } else if (key === "c") {
+        event.preventDefault();
+        setEditingTemplateId(null);
+        setComposeOrigin(null);
+        setComposeRequest({ mode: "new" });
+      } else if (key === "j" || key === "k") {
+        if (filteredMessages.length === 0) return;
+        event.preventDefault();
+        const currentIdx = filteredMessages.findIndex((m) => m.id === selectedMessageId);
+        const nextIdx =
+          key === "j"
+            ? currentIdx < 0
+              ? 0
+              : Math.min(filteredMessages.length - 1, currentIdx + 1)
+            : currentIdx <= 0
+              ? 0
+              : currentIdx - 1;
+        const targetMsg = filteredMessages[nextIdx];
+        if (targetMsg) handleSelectMessage(targetMsg.id);
+      } else if (key === "r" && activeMessage) {
+        event.preventDefault();
+        openReplyComposer("reply");
+      } else if (key === "e" && activeMessage) {
+        event.preventDefault();
+        handleArchive();
+      } else if (key === "s" && activeMessage) {
+        event.preventDefault();
+        setMessages((prev) =>
+          prev.map((m) => (m.id === activeMessage.id ? { ...m, isStarred: !m.isStarred } : m)),
+        );
+      } else if ((event.key === "#" || event.key === "Delete") && activeMessage) {
+        event.preventDefault();
+        handleDelete(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
   const notifications = useMemo<AppNotification[]>(() => {
     const items: AppNotification[] = [];
@@ -987,22 +1166,56 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       saveTemplateFromDraft(draft);
       return;
     }
+    const snapshot = messages;
+    const folder: MailFolder = draft.schedule === "now" ? "sent" : "outbox";
+    const built = buildMessageFromDraft(draft, folder, currentUser);
     setMessages((prev) => {
       const next = [...prev];
       if (draft.id) {
         const index = next.findIndex((m) => m.id === draft.id);
         if (index >= 0) next.splice(index, 1);
       }
-      const folder: MailFolder = draft.schedule === "now" ? "sent" : "outbox";
-      const message = buildMessageFromDraft(draft, folder);
-      return [message, ...next];
+      return [built, ...next];
     });
     setComposeRequest(null);
-    triggerToast(
-      draft.schedule === "now"
-        ? "نامه ارسال شد"
-        : "نامه در صف ارسال زمان‌بندی شد",
-    );
+    if (draft.schedule === "now") {
+      // Undo Send window (5s) lets the user pull the letter back into Compose.
+      triggerBulkToast("نامه ارسال شد — می‌توانید ظرف ۵ ثانیه آن را لغو کنید", () => {
+        setMessages(snapshot);
+        setComposeRequest({ mode: "draft", draftId: draft.id, draft });
+      });
+    } else {
+      triggerToast("نامه در صف ارسال زمان‌بندی شد");
+    }
+  };
+
+  const applyDraftFields = (draft: ComposeDraft, targetId: string): Partial<MailMessage> => {
+    const built = attachmentsFromDraft(draft, `att-${targetId}`);
+    const priority = draft.priority ?? (draft.isHighPriority ? "urgent" : "normal");
+    return {
+      subject: draft.subject || "(بدون موضوع)",
+      preview: draft.body.slice(0, 80) || "(بدون متن)",
+      bodyParagraphs: draft.body.split(/\n{2,}/).filter(Boolean),
+      bodyHtml: draft.bodyHtml,
+      toRecipients: splitAddresses(draft.to),
+      ccRecipients: splitAddresses(draft.cc),
+      bccRecipients: splitAddresses(draft.bcc),
+      isHighPriority:
+        draft.isHighPriority ||
+        priority === "important" ||
+        priority === "urgent" ||
+        priority === "critical",
+      priority,
+      sensitivity: draft.sensitivity ?? "normal",
+      requestReadReceipt: Boolean(draft.requestReadReceipt),
+      requestDeliveryReceipt: Boolean(draft.requestDeliveryReceipt),
+      fromIdentityId: draft.fromIdentityId,
+      signatureId: draft.signatureId,
+      category: draft.category ?? "admin",
+      categoryLabel: CORRESPONDENCE_CATEGORY_LABELS[draft.category ?? "admin"],
+      attachments: built.list,
+      attachmentFiles: built.files,
+    };
   };
 
   const handleSaveDraft = (draft: ComposeDraft) => {
@@ -1011,27 +1224,23 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       return;
     }
     if (draft.id) {
-      patchMessage(draft.id, {
-        subject: draft.subject || "(بدون موضوع)",
-        preview: draft.body.slice(0, 80) || "(بدون متن)",
-        bodyParagraphs: draft.body.split(/\n{2,}/).filter(Boolean),
-        toRecipients: draft.to.split(/[,;\s]+/).filter(Boolean),
-        ccRecipients: draft.cc.split(/[,;\s]+/).filter(Boolean),
-        bccRecipients: draft.bcc.split(/[,;\s]+/).filter(Boolean),
-        isHighPriority: draft.isHighPriority,
-        category: draft.category ?? "admin",
-        categoryLabel:
-          CORRESPONDENCE_CATEGORY_LABELS[draft.category ?? "admin"],
-        ...(() => {
-          const built = attachmentsFromDraft(draft, `att-${draft.id}`);
-          return { attachments: built.list, attachmentFiles: built.files };
-        })(),
-      });
+      patchMessage(draft.id, applyDraftFields(draft, draft.id));
     } else {
-      setMessages((prev) => [buildMessageFromDraft(draft, "drafts"), ...prev]);
+      setMessages((prev) => [buildMessageFromDraft(draft, "drafts", currentUser), ...prev]);
     }
     setComposeRequest(null);
     triggerToast("پیش‌نویس ذخیره شد");
+  };
+
+  const handleAutoSaveDraft = (draft: ComposeDraft): string => {
+    if (draft.id) {
+      patchMessage(draft.id, applyDraftFields(draft, draft.id));
+      return draft.id;
+    }
+    const newId = `local-${(localMessageSeq += 1)}`;
+    const message = buildMessageFromDraft(draft, "drafts", currentUser, newId);
+    setMessages((prev) => [message, ...prev]);
+    return newId;
   };
 
   const handleDiscardCompose = (draftId?: string) => {
@@ -1285,6 +1494,8 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
       >
         <InboxSidebar
           userName={userName}
+          userEmail={userEmail}
+          userRole={userRole}
           searchLayers={searchLayers}
           onSearchAction={handleSearchAction}
           isNightShift={isNightShift}
@@ -1328,11 +1539,6 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             onLogout();
           }}
           onNavigate={(section, item) => {
-            if (section === "تنظیمات" && item === "ترجیحات عمومی") {
-              playUiButtonClick("default");
-              setIsReaderSettingsOpen(true);
-              return;
-            }
             playUiButtonClick("default");
             setActiveSection({ group: section, item });
           }}
@@ -1360,21 +1566,30 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
         )}
 
         {activeSection ? (
-          <SectionRouter
-            key={`${activeSection.group}::${activeSection.item}`}
-            section={activeSection}
-            customFolders={customFolders}
-            userName={userName}
-            userEmail="m.hosseini@ustmb.ac.ir"
-            userRole="کارشناس آموزش"
-            onCreateFolder={handleCreateFolder}
-            onRenameFolder={handleRenameFolder}
-            onDeleteFolder={handleDeleteFolder}
-            onClose={() => setActiveSection(null)}
-            onToast={triggerToast}
-          />
+          <Suspense fallback={<div className="m01-section-page" style={{ display: "grid", placeItems: "center", padding: 32 }}>در حال بارگذاری…</div>}>
+            <SectionRouter
+              key={`${activeSection.group}::${activeSection.item}`}
+              section={activeSection}
+              customFolders={customFolders}
+              userName={userName}
+              userEmail={userEmail}
+              userRole={userRole}
+              wordTargetEnabled={wordTargetEnabled}
+              onToggleWordTarget={() => setWordTargetEnabled((v) => !v)}
+              sidebarCollapsed={sidebarCollapsed}
+              onToggleSidebarCollapsed={toggleSidebarCollapsed}
+              favoriteContactsMode={favoriteContactsMode}
+              onChangeFavoriteContactsMode={setFavoriteContactsMode}
+              onCreateFolder={handleCreateFolder}
+              onRenameFolder={handleRenameFolder}
+              onDeleteFolder={handleDeleteFolder}
+              onClose={() => setActiveSection(null)}
+              onToast={triggerToast}
+            />
+          </Suspense>
         ) : activeFolder === "templates" ? (
-          <TemplateGallery
+          <Suspense fallback={null}>
+            <TemplateGallery
             templates={templates}
             onUse={(template) => {
               playUiButtonClick("default");
@@ -1411,23 +1626,24 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
               setTemplates((prev) => prev.filter((t) => t.id !== template.id));
               triggerToast(`قالب «${template.title}» حذف شد`);
             }}
-            onCreate={() => {
-              playUiButtonClick("default");
-              setEditingTemplateId("new");
-              setComposeRequest({
-                mode: "draft",
-                draft: {
-                  to: "",
-                  cc: "",
-                  bcc: "",
-                  subject: "",
-                  body: "",
-                  isHighPriority: false,
-                  schedule: "now",
-                },
-              });
-            }}
-          />
+              onCreate={() => {
+                playUiButtonClick("default");
+                setEditingTemplateId("new");
+                setComposeRequest({
+                  mode: "draft",
+                  draft: {
+                    to: "",
+                    cc: "",
+                    bcc: "",
+                    subject: "",
+                    body: "",
+                    isHighPriority: false,
+                    schedule: "now",
+                  },
+                });
+              }}
+            />
+          </Suspense>
         ) : (
           <>
             <MessageList
@@ -1523,6 +1739,13 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
             <MessageReader
               message={readerSuspended ? undefined : activeMessage}
               folder={activeFolder as MailFolder}
+              threadMessages={activeThreadMessages}
+              onSelectThreadMessage={(id) => {
+                setReaderSuspended(false);
+                const found = messages.find((m) => m.id === id);
+                if (found?.folder) setActiveFolder(found.folder);
+                setSelectedMessageId(id);
+              }}
               onToggleStar={handleToggleStar}
               onActionFeedback={triggerToast}
               hasMessages={filteredMessages.length > 0}
@@ -1586,50 +1809,89 @@ export const InboxM01Page: React.FC<InboxM01PageProps> = ({
 
       <AnimatePresence>
         {composeRequest && (
-          <ComposeWindow
-            key="compose"
-            request={composeRequest}
-            origin={composeOrigin}
-            onClose={() => {
-              setComposeRequest(null);
-              setEditingTemplateId(null);
-            }}
-            onSend={handleSendCompose}
-            onSaveDraft={handleSaveDraft}
-            onDiscard={handleDiscardCompose}
-            isMuted={isMuted}
-            templates={templates}
-          />
+          <Suspense fallback={null}>
+            <ComposeWindow
+              key="compose"
+              request={composeRequest}
+              origin={composeOrigin}
+              onClose={() => {
+                setComposeRequest(null);
+                setEditingTemplateId(null);
+              }}
+              onSend={handleSendCompose}
+              onSaveDraft={handleSaveDraft}
+              onAutoSaveDraft={editingTemplateId ? undefined : handleAutoSaveDraft}
+              onDiscard={handleDiscardCompose}
+              isMuted={isMuted}
+              templates={templates}
+            />
+          </Suspense>
         )}
       </AnimatePresence>
 
       <AnimatePresence>
         {storyContactEmail && storySlides.length > 0 && (
-          <ContactStoryViewer
-            key="contact-story-viewer"
-            contact={
-              favoriteContacts.find(
-                (contact) => contact.email === storyContactEmail,
-              ) ?? {
-                id: storyContactEmail,
-                name: storySlides[0]?.senderName ?? storyContactEmail,
-                role: storySlides[0]?.senderDepartment ?? "",
-                email: storyContactEmail,
-                initials: storySlides[0]?.senderInitials ?? "",
-                badgeColor: "#E8E6F8",
-                isOnline: false,
+          <Suspense fallback={null}>
+            <ContactStoryViewer
+              key="contact-story-viewer"
+              contact={
+                favoriteContacts.find(
+                  (contact) => contact.email === storyContactEmail,
+                ) ?? {
+                  id: storyContactEmail,
+                  name: storySlides[0]?.senderName ?? storyContactEmail,
+                  role: storySlides[0]?.senderDepartment ?? "",
+                  email: storyContactEmail,
+                  initials: storySlides[0]?.senderInitials ?? "",
+                  badgeColor: "#E8E6F8",
+                  isOnline: false,
+                }
               }
-            }
-            stories={storySlides}
-            origin={storyOrigin}
-            isMuted={isMuted}
-            onClose={() => setStoryContactEmail(null)}
-            onViewFullMessage={handleViewStoryFullMessage}
-            onMarkStorySeen={markStorySeen}
-            onQuickReply={handleQuickReplyToContact}
-          />
+              stories={storySlides}
+              origin={storyOrigin}
+              isMuted={isMuted}
+              onClose={() => setStoryContactEmail(null)}
+              onViewFullMessage={handleViewStoryFullMessage}
+              onMarkStorySeen={markStorySeen}
+              onQuickReply={handleQuickReplyToContact}
+            />
+          </Suspense>
         )}
       </AnimatePresence>
+
+      {isShortcutsOpen && (
+        <div
+          className="m01-section-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="میانبرهای صفحه‌کلید"
+          onClick={() => setIsShortcutsOpen(false)}
+        >
+          <div className="m01-section-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="m01-section-modal-header">
+              <h3>میانبرهای صفحه‌کلید</h3>
+              <button
+                type="button"
+                className="m01-sec-icon-btn"
+                aria-label="بستن"
+                onClick={() => setIsShortcutsOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <ul className="m01-shortcuts-list">
+              <li><span>نامه جدید</span><kbd>C</kbd></li>
+              <li><span>جست‌وجو در صندوق</span><kbd>/</kbd></li>
+              <li><span>پیام بعدی / قبلی</span><kbd>J / K</kbd></li>
+              <li><span>پاسخ به نامه</span><kbd>R</kbd></li>
+              <li><span>بایگانی</span><kbd>E</kbd></li>
+              <li><span>نشان کردن (ستاره)</span><kbd>S</kbd></li>
+              <li><span>انتقال به زباله‌دان</span><kbd>Delete</kbd></li>
+              <li><span>نمایش این راهنما</span><kbd>?</kbd></li>
+            </ul>
+          </div>
+        </div>
+      )}
 
       <AnimatePresence>
         {isReaderSettingsOpen && (

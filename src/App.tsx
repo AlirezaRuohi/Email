@@ -21,7 +21,8 @@ const readStoredTheme = (): boolean => {
 
 export function App() {
   const [isNightShift, setIsNightShift] = useState<boolean>(readStoredTheme);
-  const [isAuthenticated, setIsAuthenticated] = useState(() => readSession() !== null);
+  const [sessionUser, setSessionUser] = useState(() => readSession()?.user ?? null);
+  const isAuthenticated = sessionUser !== null;
   const [sparks, setSparks] = useState<BackgroundSpark[]>([]);
   const [sessionExpired, setSessionExpired] = useState(false);
   const sparkIdRef = useRef(0);
@@ -39,9 +40,10 @@ export function App() {
   }, [isNightShift]);
 
   useEffect(() => {
+    const timers = timersRef.current;
     return () => {
-      timersRef.current.forEach((timer) => window.clearTimeout(timer));
-      timersRef.current.clear();
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
     };
   }, []);
 
@@ -50,7 +52,7 @@ export function App() {
   const checkSession = useCallback(() => {
     if (isAuthenticated && readSession() === null) {
       clearSession();
-      setIsAuthenticated(false);
+      setSessionUser(null);
       setSessionExpired(true);
       playActivitySound("logout-confirm", isMutedRef.current);
     }
@@ -112,16 +114,18 @@ export function App() {
       }
       onLoginSuccess={() => {
         setSessionExpired(false);
-        setIsAuthenticated(true);
+        setSessionUser(readSession()?.user ?? { email: "m.hosseini@ustmb.ac.ir", name: "محمد حسینی" });
       }}
     />
   ) : (
     <InboxM01Page
+      userName={sessionUser?.name}
+      userEmail={sessionUser?.email}
       isNightShift={isNightShift}
       onToggleNightShift={toggleNightShift}
       onLogout={() => {
         clearSession();
-        setIsAuthenticated(false);
+        setSessionUser(null);
       }}
     />
   );
